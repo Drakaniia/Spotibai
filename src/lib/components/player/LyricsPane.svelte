@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { api, artistLine, type LyricLine, type LyricsResult, type Track } from '$lib/ipc';
 	import { activeLineIndex, LyricClock, wordProgress } from '$lib/lyrics/clock';
 	import { player } from '$lib/state/player.svelte';
@@ -54,18 +55,24 @@
 		}
 	}
 
+	const videoId = $derived(track.videoId);
+
 	// Fetch whenever the playing track or source preferences change while lyrics pane is shown.
 	$effect(() => {
 		if (!visible) return;
-		const t = track;
+		// Key on videoId: snapshots replace the track object every tick, same song must not refetch.
+		videoId;
 		prefKey;
-		result = null;
-		lineEls.length = 0;
-		userScrolled = false;
-		lastScrolledIdx = -1;
-		clock.hold(player.positionMs, performance.now());
-		displayMs = player.positionMs;
-		void loadLyrics(t, false);
+		// untrack: position/duration ticks must not refetch and blank the lyrics.
+		untrack(() => {
+			result = null;
+			lineEls.length = 0;
+			userScrolled = false;
+			lastScrolledIdx = -1;
+			clock.hold(player.positionMs, performance.now());
+			displayMs = player.positionMs;
+			void loadLyrics(track, false);
+		});
 	});
 
 	// Drive smooth 60fps lyric timing while playing and visible.
