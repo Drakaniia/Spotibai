@@ -88,9 +88,12 @@ export class LyricClock {
 			return;
 		}
 		const elapsed = takenAt - this.anchorAtMs;
-		if (Math.abs(reportedMs - (this.anchorMs + elapsed * this.rate)) <= this.tolerance(elapsed)) {
+		const predicted = this.anchorMs + elapsed * this.rate;
+		if (Math.abs(reportedMs - predicted) <= this.tolerance(elapsed)) {
 			this.clearSuspect();
 			this.anchor(takenAt, reportedMs, true);
+			// IPC arrival jitter makes each 1s report noisy; steer the anchor gently instead of snapping to it.
+			this.anchorMs = predicted + (reportedMs - predicted) * ANCHOR_BLEND;
 			return;
 		}
 		const sinceSuspect = takenAt - this.suspectAtMs;
@@ -247,6 +250,7 @@ const MIN_PAIR_SPAN_MS = 300;
 const PAIR_LEARNING = 0.5;
 const MIN_RATE = 0.25;
 const MAX_RATE = 4;
+const ANCHOR_BLEND = 0.3;
 const CORRECTION_MS = 600;
 const MAX_SLEW = 0.25;
 const MAX_SLOW = 0.5;

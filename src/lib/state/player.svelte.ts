@@ -184,6 +184,13 @@ export class PlayerState {
 		}
 	}
 
+	/** Shuffle (detail pages): a random first track, with shuffle on for the rest. */
+	shufflePlay(list: Track[], sourceTitle: string) {
+		if (!list.length) return;
+		this.play(list[Math.floor(Math.random() * list.length)]!, list, sourceTitle);
+		if (!this.shuffle) this.toggleShuffle();
+	}
+
 	enqueue(track: Track, playNext = true) {
 		void api.playerEnqueue(track, playNext).catch((e) => (this.error = String(e)));
 	}

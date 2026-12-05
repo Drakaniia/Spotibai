@@ -55,8 +55,14 @@ export const SEED_COLORS: readonly { name: string; hex: string }[] = [
 	{ name: 'Rose', hex: '#d6337a' }
 ];
 
+export type PageTone = 'auto' | 'dark' | 'light';
+
 export interface PersistedSettings {
 	pureBlack: boolean;
+	/** Liquid Glass lens on the floating dock and mini player (Chromium only). */
+	liquidGlass: boolean;
+	/** Detail-page tint: the artwork's own colour, or always a dark or light shade of it. */
+	pageTone: PageTone;
 	artworkAccent: boolean;
 	seedColor: string;
 	reducedMotion: boolean;
@@ -73,6 +79,8 @@ const DEFAULT_ORDER = LYRICS_SOURCES.map((s) => s.id);
 export function defaultSettings(): PersistedSettings {
 	return {
 		pureBlack: true,
+		liquidGlass: true,
+		pageTone: 'auto',
 		artworkAccent: true,
 		seedColor: '#e53935',
 		reducedMotion: false,
@@ -109,6 +117,10 @@ function loadFromStorage(): PersistedSettings {
 		const valid = new Set(DEFAULT_ORDER);
 		return {
 			pureBlack: typeof parsed.pureBlack === 'boolean' ? parsed.pureBlack : base.pureBlack,
+			liquidGlass: typeof parsed.liquidGlass === 'boolean' ? parsed.liquidGlass : base.liquidGlass,
+			pageTone: (['auto', 'dark', 'light'] as const).includes(parsed.pageTone as PageTone)
+				? (parsed.pageTone as PageTone)
+				: base.pageTone,
 			artworkAccent:
 				typeof parsed.artworkAccent === 'boolean' ? parsed.artworkAccent : base.artworkAccent,
 			seedColor:
@@ -135,6 +147,8 @@ function loadFromStorage(): PersistedSettings {
 
 export class SettingsState {
 	pureBlack = $state(true);
+	liquidGlass = $state(true);
+	pageTone = $state<PageTone>('auto');
 	artworkAccent = $state(true);
 	seedColor = $state('#e53935');
 	reducedMotion = $state(false);
@@ -150,6 +164,8 @@ export class SettingsState {
 	hydrate() {
 		const s = loadFromStorage();
 		this.pureBlack = s.pureBlack;
+		this.liquidGlass = s.liquidGlass;
+		this.pageTone = s.pageTone;
 		this.artworkAccent = s.artworkAccent;
 		this.seedColor = s.seedColor;
 		this.reducedMotion = s.reducedMotion;
@@ -163,6 +179,8 @@ export class SettingsState {
 		if (typeof localStorage === 'undefined') return;
 		const payload: PersistedSettings = {
 			pureBlack: this.pureBlack,
+			liquidGlass: this.liquidGlass,
+			pageTone: this.pageTone,
 			artworkAccent: this.artworkAccent,
 			seedColor: this.seedColor,
 			reducedMotion: this.reducedMotion,
@@ -180,6 +198,16 @@ export class SettingsState {
 
 	setPureBlack(value: boolean) {
 		this.pureBlack = value;
+		this.#save();
+	}
+
+	setLiquidGlass(value: boolean) {
+		this.liquidGlass = value;
+		this.#save();
+	}
+
+	setPageTone(value: PageTone) {
+		this.pageTone = value;
 		this.#save();
 	}
 
