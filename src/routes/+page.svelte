@@ -1,3 +1,4 @@
+<!-- Layout from OpenTune (GPL-3.0): web/app/src/pages/HomePage.tsx. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts" module>
 	import type { Shelf } from '$lib/ipc';
 	// Cache across tab switches so navigating back to Home is instant; invalidated on auth changes.
@@ -7,7 +8,11 @@
 </script>
 
 <script lang="ts">
-	import PageTitle from '$lib/components/PageTitle.svelte';
+	import ListMusic from '@lucide/svelte/icons/list-music';
+	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+	import Search from '@lucide/svelte/icons/search';
+	import Settings from '@lucide/svelte/icons/settings';
+	import PageState from '$lib/components/music/PageState.svelte';
 	import ShelfRow from '$lib/components/ShelfRow.svelte';
 	import { api } from '$lib/ipc';
 	import { auth } from '$lib/state/auth.svelte';
@@ -17,6 +22,31 @@
 	let loading = $state(cachedShelves.length === 0);
 	let loadingMore = $state(false);
 	let error = $state<string | null>(null);
+	let sentinel: HTMLDivElement | undefined = $state();
+
+	const hour = new Date().getHours();
+	const greeting = hour < 5 ? 'Late night' : hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+
+	// Loads the next shelves before the bottom comes into view.
+	$effect(() => {
+		const el = sentinel;
+		if (!el || !continuation) return;
+		const observer = new IntersectionObserver(
+			([entry]) => {
+				if (entry?.isIntersecting) void loadMore();
+			},
+			{ root: document.getElementById('scrollable-page'), rootMargin: '600px' }
+		);
+		observer.observe(el);
+		return () => observer.disconnect();
+	});
+
+	function refresh() {
+		cachedShelves = [];
+		cachedContinuation = null;
+		continuation = null;
+		void load(auth.signedIn);
+	}
 
 	async function load(signedInSnapshot: boolean) {
 		loading = true;
@@ -65,48 +95,50 @@
 	});
 </script>
 
-<PageTitle title="Home" />
+<div class="ot-home">
+	<!-- The accent glow behind the top of the page (dark mode). -->
+	<div class="ot-home-glow" aria-hidden="true"><i></i><i></i><i></i></div>
+	<header class="ot-home-heading">
+		<div>
+			<p>{greeting}</p>
+			<h1>What's playing?</h1>
+		</div>
+		<div>
+			<button class="ot-circle-button" aria-label="Refresh recommendations" disabled={loading} onclick={refresh}>
+				<RefreshCw size={20} class={loading ? 'animate-spin' : ''} />
+			</button>
+		</div>
+	</header>
+	<div class="ot-home-links">
+		<a href="/search"><Search size={18} />Search</a>
+		<a href="/library"><ListMusic size={18} />Your library</a>
+		<a href="/settings"><Settings size={18} />Settings</a>
+	</div>
 
-{#if loading && shelves.length === 0}
-	<div class="space-y-6 px-6">
-		{#each [0, 1] as row (row)}
-			<div>
-				<div class="mb-3 h-6 w-36 animate-pulse rounded-sm bg-surface-container-high"></div>
-				<div class="flex gap-3 overflow-hidden">
-					{#each [0, 1, 2] as card (card)}
-						<div class="w-36 shrink-0">
-							<div class="size-36 animate-pulse rounded-md bg-surface-container-high"></div>
-							<div class="mt-2 h-4 w-28 animate-pulse rounded-xs bg-surface-container"></div>
+	{#if loading && shelves.length === 0}
+		<!-- Skeleton shelves while the feed loads. -->
+		{#each [0, 1, 2] as n (n)}
+			<section class="pt-9" aria-hidden="true">
+				<div class="mx-(--body-gutter) mb-3.5 h-[22px] w-40 animate-shimmer rounded-md bg-quinary"></div>
+				<div class="flex gap-2.5 overflow-hidden px-(--body-gutter)">
+					{#each [0, 1, 2, 3] as c (c)}
+						<div class="w-[144px] shrink-0">
+							<div class="aspect-square animate-shimmer rounded-artwork-md bg-quinary"></div>
+							<div class="mt-2 h-3.5 w-24 animate-shimmer rounded-sm bg-quinary"></div>
 						</div>
 					{/each}
 				</div>
-			</div>
+			</section>
 		{/each}
-	</div>
-{:else if error && shelves.length === 0}
-	<div class="px-6 py-12 text-center">
-		<p class="text-body-lg text-on-surface">Could not load Home</p>
-		<p class="mt-1 text-body-sm text-on-surface-variant">{error}</p>
-		<button
-			class="mt-4 h-12 rounded-full bg-surface-container-high px-6 text-title-sm active:opacity-80"
-			onclick={() => void load(auth.signedIn)}
-		>
-			Retry
-		</button>
-	</div>
-{:else}
-	{#each shelves as shelf, i (`${shelf.title}-${i}`)}
-		<ShelfRow {shelf} />
-	{/each}
-	{#if continuation}
-		<div class="px-6 pb-6">
-			<button
-				class="h-12 w-full rounded-full bg-surface-container-high text-title-sm active:opacity-80 disabled:opacity-50"
-				disabled={loadingMore}
-				onclick={() => void loadMore()}
-			>
-				{loadingMore ? 'Loading…' : 'Load more'}
-			</button>
-		</div>
+	{:else if error && shelves.length === 0}
+		<PageState title="Couldn’t load Home" detail={error} onretry={() => void load(auth.signedIn)} />
+	{:else}
+		{#each shelves as shelf, i (`${shelf.title}-${i}`)}
+			<ShelfRow {shelf} />
+		{/each}
+		{#if continuation}
+			<div bind:this={sentinel}></div>
+			{#if loadingMore}<PageState loading />{/if}
+		{/if}
 	{/if}
-{/if}
+</div>

@@ -1,7 +1,16 @@
+<!-- Layout from OpenTune (GPL-3.0): web/app/src/pages/ArtistPage.tsx. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
 	import { page } from '$app/state';
+	import Check from '@lucide/svelte/icons/check';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import Plus from '@lucide/svelte/icons/plus';
+	import Shuffle from '@lucide/svelte/icons/shuffle';
 	import Artwork from '$lib/components/Artwork.svelte';
-	import Icon from '$lib/components/Icon.svelte';
+	import PlayIcon from '$lib/components/icons/PlayIcon.svelte';
+	import DetailBar from '$lib/components/music/DetailBar.svelte';
+	import PageState from '$lib/components/music/PageState.svelte';
+	import { shelfHeader } from '$lib/components/music/shelf';
+	import { usePageTint } from '$lib/usePageTint.svelte';
 	import ShelfRow from '$lib/components/ShelfRow.svelte';
 	import TrackRow from '$lib/components/TrackRow.svelte';
 	import { api, type ArtistPage } from '$lib/ipc';
@@ -11,12 +20,15 @@
 	let artist = $state<ArtistPage | null>(null);
 	let loading = $state(true);
 	let error = $state<string | null>(null);
+	let attempt = $state(0);
+	let heading: HTMLHeadingElement | undefined = $state();
 
 	const id = $derived(decodeURIComponent(page.params.id ?? ''));
 	const saved = $derived(id ? library.isSaved('artist', id) : false);
 
 	$effect(() => {
 		if (!id) return;
+		void attempt;
 		let cancelled = false;
 		loading = true;
 		error = null;
@@ -47,83 +59,109 @@
 			thumbnail: artist.heroImage
 		});
 	}
+	usePageTint(() => artist?.heroImage);
+
+	let wide = $state(false);
+	$effect(() => {
+		const query = matchMedia('(min-width: 768px)');
+		const onChange = () => (wide = query.matches);
+		onChange();
+		query.addEventListener('change', onChange);
+		return () => query.removeEventListener('change', onChange);
+	});
+
+	const seeAll = $derived.by(() => {
+		const link = artist?.topSongsSeeAll;
+		if (!link) return null;
+		const q = new URLSearchParams({ id: link.browseId, title: 'Top Songs' });
+		if (link.params) q.set('params', link.params);
+		return `/browse?${q.toString()}`;
+	});
+
+	/** The smaller round buttons either side of Play, glass over the photograph. */
+	const heroSide =
+		'ot-press grid size-10 place-items-center rounded-[999px] bg-[#0000004d] text-white [backdrop-filter:blur(20px)_saturate(1.6)] transition-[scale,background-color] disabled:opacity-40 enabled:hover:bg-[#00000066]';
 </script>
 
-<header class="sticky top-0 z-10 flex items-center gap-3 bg-background/90 px-4 pt-[calc(var(--safe-top,env(safe-area-inset-top,0px))+8px)] pb-2 backdrop-blur-md">
-	<button
-		aria-label="Back"
-		class="grid size-12 shrink-0 place-items-center rounded-full bg-surface-container-high active:opacity-80"
-		onclick={() => history.back()}
-	>
-		<Icon name="back" />
-	</button>
-	<span class="min-w-0 flex-1 truncate text-title-md">{artist?.name ?? ''}</span>
-</header>
-
 {#if loading}
-	<div class="space-y-4 px-6 pt-2">
-		<div class="aspect-[16/9] w-full animate-pulse rounded-lg bg-surface-container-high"></div>
-		<div class="h-8 w-48 animate-pulse rounded-sm bg-surface-container-high"></div>
-	</div>
+	<PageState loading />
 {:else if error}
-	<div class="px-6 py-12 text-center">
-		<p class="text-body-lg text-on-surface">Could not load artist</p>
-		<p class="mt-1 text-body-sm text-on-surface-variant">{error}</p>
-	</div>
+	<PageState title="Couldn’t load this artist" detail={error} onretry={() => attempt++} />
 {:else if artist}
-	<div class="px-4 pb-6">
-		<div class="relative overflow-hidden rounded-lg">
-			<Artwork src={artist.heroImage} seed={artist.id} class="aspect-[16/10] w-full" />
-			<div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent"></div>
-			<div class="absolute right-4 bottom-4 left-4">
-				<h1 class="text-headline-lg">{artist.name}</h1>
-				{#if artist.audience}
-					<p class="mt-0.5 text-body-md text-on-surface/80">{artist.audience}</p>
-				{/if}
+	{@const a = artist}
+	<DetailBar
+		title={a.name}
+		thumbnail={a.heroImage}
+		watch={heading}
+		round
+		overPhoto
+		canPlay={a.topSongs.length > 0}
+		onplay={() => player.play(a.topSongs[0]!, a.topSongs, a.name)}
+	/>
+	<!-- The hero: full-bleed, the name and actions centred near the bottom. -->
+	<header class="relative max-h-[70vh] overflow-hidden">
+		<div class="ot-parallax relative w-full">
+			<!-- Square on phones (Apple Music on iOS); OpenTune web's wide 1165:604 from tablet width up. -->
+			<Artwork src={a.heroImage} width={1200} aspect={wide ? 1165 / 604 : 1} eager radius="0" />
+		</div>
+		<!-- The image melts into the page at the bottom. -->
+		<div
+			class="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,transparent_45%,color-mix(in_srgb,var(--page-tint,var(--pageBG))_70%,transparent)_80%,var(--page-tint,var(--pageBG))_100%)]"
+			aria-hidden="true"
+		></div>
+		<div class="ot-detail-text absolute inset-x-0 bottom-6 flex flex-col items-center gap-1.5 px-(--body-gutter) text-center">
+			<h1 bind:this={heading} class="type-header-emphasized text-[clamp(34px,9vw,64px)] leading-[1.05] [text-shadow:0_2px_20px_#00000059]">{a.name}</h1>
+			{#if a.audience}<p class="type-callout-emphasized text-secondary">{a.audience}</p>{/if}
+			<!-- Shuffle · Play · Save. -->
+			<div class="mt-2.5 flex items-center gap-4">
+				<button class={heroSide} aria-label="Shuffle {a.name}" disabled={!a.topSongs.length} onclick={() => player.shufflePlay(a.topSongs, a.name)}>
+					<Shuffle size={18} strokeWidth={2.2} />
+				</button>
+				<button
+					class="ot-press grid size-14 place-items-center rounded-full bg-key-bg text-white shadow-[0_10px_28px_-10px_#000a,inset_0_0_2px_#ffffff1a] disabled:opacity-40 enabled:hover:brightness-110"
+					aria-label="Play {a.name}"
+					disabled={!a.topSongs.length}
+					onclick={() => player.play(a.topSongs[0]!, a.topSongs, a.name)}
+				>
+					<PlayIcon size={26} />
+				</button>
+				<button class={heroSide} aria-label={saved ? `Remove ${a.name} from Library` : `Add ${a.name} to Library`} aria-pressed={saved} onclick={toggleSave}>
+					{#if saved}<Check size={18} strokeWidth={2.4} />{:else}<Plus size={18} strokeWidth={2.4} />{/if}
+				</button>
 			</div>
 		</div>
+	</header>
 
-		<div class="mt-4 flex items-center gap-3 px-2">
-			{#if artist.topSongs.length > 0}
-				<button
-					class="flex h-12 items-center gap-2 rounded-full bg-on-surface px-7 text-title-md text-background active:scale-95 transition-transform"
-					onclick={() => player.play(artist!.topSongs[0]!, artist!.topSongs, artist!.name)}
-				>
-					<Icon name="play" size={22} />
-					Play
-				</button>
-			{/if}
-			<button
-				class="flex h-12 items-center gap-2 rounded-full bg-surface-container-high px-5 text-title-sm active:opacity-80"
-				aria-pressed={saved}
-				onclick={toggleSave}
-			>
-				<Icon name={saved ? 'check' : 'add'} size={20} />
-				{saved ? 'Saved' : 'Save'}
-			</button>
-		</div>
-	</div>
-
-	{#if artist.topSongs.length > 0}
-		<section class="pb-6">
-			<h2 class="px-6 pb-2 text-title-lg">Top songs</h2>
-			{#each artist.topSongs as track (track.videoId)}
-				<TrackRow
-					{track}
-					onplay={() => player.play(track, artist!.topSongs, artist!.name)}
-				/>
-			{/each}
+	{#if a.topSongs.length > 0}
+		<section class="pt-9" aria-label="Top Songs">
+			<div class={shelfHeader}>
+				<h2 class="type-title-2-emphasized tracking-[-0.01em]">
+					{#if seeAll}
+						<a href={seeAll} class="group/title inline-flex items-center gap-0.5">
+							Top Songs
+							<ChevronRight size={18} strokeWidth={2.6} class="text-secondary transition-[translate,color] duration-200 group-hover/title:translate-x-0.5 group-hover/title:text-primary" />
+						</a>
+					{:else}
+						Top Songs
+					{/if}
+				</h2>
+			</div>
+			<div class="px-(--body-gutter)" role="list">
+				{#each a.topSongs.slice(0, 5) as track (track.videoId)}
+					<TrackRow {track} onplay={() => player.play(track, a.topSongs, a.name)} />
+				{/each}
+			</div>
 		</section>
 	{/if}
 
-	{#each artist.shelves as shelf, i (`${shelf.title}-${i}`)}
+	{#each a.shelves as shelf, i (`${shelf.title}-${i}`)}
 		<ShelfRow {shelf} />
 	{/each}
 
-	{#if artist.description}
-		<section class="px-6 pb-6">
-			<h2 class="pb-2 text-title-lg">About</h2>
-			<p class="text-body-md text-on-surface-variant">{artist.description}</p>
+	{#if a.description}
+		<section class="mx-(--body-gutter) mt-9 mb-10" aria-label="About {a.name}">
+			<h2 class="type-title-2-emphasized">About {a.name}</h2>
+			<p class="mt-2 max-w-[720px] type-body-tall whitespace-pre-line text-secondary">{a.description}</p>
 		</section>
 	{/if}
 {/if}

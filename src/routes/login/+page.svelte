@@ -1,6 +1,8 @@
+<!-- Styled after OpenTune (GPL-3.0): web/app/src/shell/AllowGate.tsx. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import Icon from '$lib/components/Icon.svelte';
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import LogoMark from '$lib/components/icons/LogoMark.svelte';
 	import { auth } from '$lib/state/auth.svelte';
 
 	$effect(() => {
@@ -8,78 +10,53 @@
 			void goto('/library', { replaceState: true });
 		}
 	});
+	const primary =
+		'ot-press inline-flex h-11 w-full items-center justify-center rounded-pill bg-key-bg px-6 type-title-3-emphasized text-white shadow-[0_8px_24px_-8px_rgb(0_0_0/0.45)] disabled:opacity-50';
+	const quiet = 'inline-flex h-11 w-full items-center justify-center rounded-pill bg-quinary px-6 type-body-emphasized text-primary active:bg-quaternary';
 </script>
 
-<header class="sticky top-0 z-10 flex items-center gap-3 bg-background px-4 pt-[calc(var(--safe-top,env(safe-area-inset-top,0px))+8px)] pb-2">
+<div class="relative min-h-full overflow-hidden">
+	<!-- The accent glow, as on Home. -->
+	<div class="ot-home-glow" aria-hidden="true"><i></i><i></i><i></i></div>
 	<button
 		aria-label="Back"
-		class="grid size-12 shrink-0 place-items-center rounded-full bg-surface-container-high active:opacity-80"
+		class="ot-detail-back absolute top-3 left-(--body-gutter) z-1"
 		onclick={() => {
 			if (auth.loginInProgress) void auth.cancelLogin();
 			history.back();
 		}}
 	>
-		<Icon name="back" />
+		<ChevronLeft size={22} strokeWidth={2.4} />
 	</button>
-	<span class="text-title-md">YouTube Music</span>
-</header>
 
-<div class="mx-auto flex max-w-md flex-col items-center px-6 pt-10 pb-12 text-center">
-	<div class="grid size-16 place-items-center rounded-full bg-[#ff0033]/15 text-[#ff0033]">
-		<Icon name="play" size={32} />
-	</div>
+	<div class="ot-hero-in relative mx-auto flex max-w-md flex-col items-center px-(--body-gutter) pt-20 pb-12 text-center">
+		<LogoMark size={64} class="rounded-[18px] shadow-[0_16px_40px_-12px_#000c]" />
+		<h1 class="mt-6 type-large-title-emphasized text-balance">Your music, from YouTube Music</h1>
+		<p class="mt-2 type-body-tall text-secondary">Your playlists, liked songs, albums and artists, and a Home made for you.</p>
 
-	<h1 class="mt-6 text-headline-md">Sign in to YouTube Music</h1>
-	<p class="mt-2 text-body-lg text-on-surface-variant">
-		Access your playlists, liked songs, albums, artists, and personalised Home recommendations.
-	</p>
-
-	{#if auth.error}
-		<div
-			role="alert"
-			class="mt-6 w-full rounded-md bg-surface-container-high p-4 text-left text-body-md text-on-surface"
-		>
-			{auth.error}
-		</div>
-	{/if}
-
-	<div class="mt-8 flex w-full flex-col gap-3">
-		{#if !auth.loginInProgress}
-			<button
-				class="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-on-surface px-6 text-title-md text-background active:opacity-85 disabled:opacity-50"
-				disabled={auth.busy}
-				onclick={() => void auth.openLogin()}
-			>
-				{auth.busy ? 'Opening Google sign-in…' : 'Sign in with Google'}
-			</button>
-		{:else}
-			<div class="rounded-md bg-surface-container p-4 text-body-md text-on-surface-variant">
-				Complete sign-in in the Google window. Spotibai will close it automatically once YouTube Music loads.
-			</div>
-			<button
-				class="flex h-12 w-full items-center justify-center rounded-full bg-on-surface px-6 text-title-md text-background active:opacity-85 disabled:opacity-50"
-				disabled={auth.busy}
-				onclick={() => void auth.checkLogin()}
-			>
-				{auth.busy ? 'Checking session…' : "I've signed in"}
-			</button>
-			<button
-				class="flex h-12 w-full items-center justify-center rounded-full bg-surface-container-high px-6 text-title-sm active:opacity-80"
-				onclick={() => void auth.cancelLogin()}
-			>
-				Cancel
-			</button>
+		{#if auth.error}
+			<p role="alert" class="mt-6 w-full rounded-[14px] bg-quinary p-4 text-left type-callout text-red">{auth.error}</p>
 		{/if}
 
-		<a
-			href="/"
-			class="flex h-12 w-full items-center justify-center rounded-full text-title-sm text-on-surface-variant active:bg-on-surface/10"
-		>
-			Continue signed out
-		</a>
-	</div>
+		<div class="mt-8 flex w-full flex-col gap-2.5">
+			{#if !auth.loginInProgress}
+				<button class={primary} disabled={auth.busy} onclick={() => void auth.openLogin()}>
+					{auth.busy ? 'Opening Google…' : 'Sign in with Google'}
+				</button>
+			{:else}
+				<p class="rounded-[14px] bg-quinary p-4 type-callout text-secondary">
+					Finish signing in in the Google window. Spotibai closes it once YouTube Music loads.
+				</p>
+				<button class={primary} disabled={auth.busy} onclick={() => void auth.checkLogin()}>
+					{auth.busy ? 'Checking…' : 'I’ve Signed In'}
+				</button>
+				<button class={quiet} onclick={() => void auth.cancelLogin()}>Cancel</button>
+			{/if}
+			<a href="/" class="inline-flex h-11 w-full items-center justify-center type-body-emphasized text-key">Not Now</a>
+		</div>
 
-	<p class="mt-8 text-body-sm text-on-surface-variant">
-		Your password only ever goes to Google's sign-in page. Your session cookie is stored in OS secure storage and wiped when you sign out.
-	</p>
+		<p class="mt-8 type-footnote text-tertiary">
+			Your password only goes to Google. Spotibai keeps the session in the system’s secure storage and erases it when you sign out.
+		</p>
+	</div>
 </div>

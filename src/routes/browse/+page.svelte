@@ -1,10 +1,13 @@
+<!-- Layout from OpenTune (GPL-3.0): web/app/src/pages/BrowsePage.tsx. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
 	import { page } from '$app/state';
-	import Artwork from '$lib/components/Artwork.svelte';
-	import Icon from '$lib/components/Icon.svelte';
+	import PageTitle from '$lib/components/PageTitle.svelte';
+	import Lockup from '$lib/components/music/Lockup.svelte';
+	import PageState from '$lib/components/music/PageState.svelte';
+	import { seeAllGrid } from '$lib/components/music/shelf';
 	import ShelfRow from '$lib/components/ShelfRow.svelte';
 	import TrackRow from '$lib/components/TrackRow.svelte';
-	import { api, artistLine, itemHref, trackFromMusicItem, type BrowsePage } from '$lib/ipc';
+	import { api, trackFromMusicItem, type BrowsePage } from '$lib/ipc';
 	import { player } from '$lib/state/player.svelte';
 
 	let browse = $state<BrowsePage | null>(null);
@@ -36,70 +39,40 @@
 			cancelled = true;
 		};
 	});
+
+	const playable = $derived((browse?.grid ?? []).filter((i) => i.kind === 'song' || i.kind === 'video').map(trackFromMusicItem));
 </script>
 
-<header class="sticky top-0 z-10 flex items-center gap-3 bg-background/90 px-4 pt-[calc(var(--safe-top,env(safe-area-inset-top,0px))+8px)] pb-2 backdrop-blur-md">
-	<button
-		aria-label="Back"
-		class="grid size-12 shrink-0 place-items-center rounded-full bg-surface-container-high active:opacity-80"
-		onclick={() => history.back()}
-	>
-		<Icon name="back" />
-	</button>
-	<span class="min-w-0 flex-1 truncate text-title-md">{browse?.title ?? fallbackTitle}</span>
-</header>
+<PageTitle title={browse?.title || fallbackTitle} />
 
 {#if loading}
-	<div class="grid grid-cols-2 gap-3 px-4 pt-3">
-		{#each [0, 1, 2, 3] as i (i)}
-			<div class="aspect-square animate-pulse rounded-md bg-surface-container-high"></div>
-		{/each}
-	</div>
+	<PageState loading />
 {:else if error}
-	<div class="px-6 py-12 text-center">
-		<p class="text-body-lg text-on-surface">Could not load page</p>
-		<p class="mt-1 text-body-sm text-on-surface-variant">{error}</p>
-	</div>
+	<PageState title="Couldn’t load this page" detail={error} />
 {:else if browse}
-	{#each browse.shelves as shelf, i (`${shelf.title}-${i}`)}
-		<ShelfRow {shelf} />
-	{/each}
-
-	{#if browse.grid.length > 0}
-		<div class="grid grid-cols-2 gap-3 px-4 pb-6">
-			{#each browse.grid as item (item.id)}
-				{@const href = itemHref(item)}
-				{#if href}
-					<a {href} class="block text-left active:scale-95 transition-transform">
-						<Artwork
-							src={item.thumbnail}
-							seed={item.id}
-							class="aspect-square w-full {item.kind === 'artist' ? 'rounded-full' : 'rounded-md'}"
-						/>
-						<div class="mt-2 truncate text-title-sm">{item.title}</div>
-						<div class="truncate text-body-sm text-on-surface-variant">
-							{item.subtitle || artistLine(item.artists)}
-						</div>
-					</a>
-				{:else}
-					<button
-						class="block text-left active:scale-95 transition-transform"
-						onclick={() => player.play(trackFromMusicItem(item))}
-					>
-						<Artwork src={item.thumbnail} seed={item.id} class="aspect-square w-full rounded-md" />
-						<div class="mt-2 truncate text-title-sm">{item.title}</div>
-						<div class="truncate text-body-sm text-on-surface-variant">{item.subtitle}</div>
-					</button>
-				{/if}
+	{@const b = browse}
+	{#if !b.grid.length && !b.tracks.length && !b.shelves.length}
+		<PageState title="Nothing here yet" />
+	{/if}
+	{#if b.grid.length > 0}
+		<ul class="{seeAllGrid} ot-shelf" data-wide={b.grid.every((i) => i.wide) || undefined}>
+			{#each b.grid as item, i (`${item.id}-${i}`)}
+				<li>
+					<Lockup {item} width={180} onplay={() => player.play(trackFromMusicItem(item), playable, b.title)} />
+				</li>
+			{/each}
+		</ul>
+	{/if}
+	{#if b.tracks.length > 0}
+		<div class="px-(--body-gutter) pt-7" role="list">
+			{#each b.tracks as track (track.videoId)}
+				<TrackRow {track} onplay={() => player.play(track, b.tracks, b.title)} />
 			{/each}
 		</div>
 	{/if}
-
-	{#if browse.tracks.length > 0}
-		<div class="pb-6">
-			{#each browse.tracks as track (track.videoId)}
-				<TrackRow {track} onplay={() => player.play(track, browse!.tracks, browse!.title)} />
-			{/each}
-		</div>
+	{#if !b.grid.length}
+		{#each b.shelves as shelf, i (`${shelf.title}-${i}`)}
+			<ShelfRow {shelf} />
+		{/each}
 	{/if}
 {/if}

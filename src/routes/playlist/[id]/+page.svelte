@@ -1,9 +1,12 @@
+<!-- Layout from OpenTune (GPL-3.0): web/app/src/pages/PlaylistPage.tsx. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import Artwork from '$lib/components/Artwork.svelte';
-	import Icon from '$lib/components/Icon.svelte';
+	import Pencil from '@lucide/svelte/icons/pencil';
+	import Trash from '@lucide/svelte/icons/trash';
 	import TrackRow from '$lib/components/TrackRow.svelte';
+	import DetailHeader from '$lib/components/music/DetailHeader.svelte';
+	import PageState from '$lib/components/music/PageState.svelte';
 	import { api, type PlaylistPage } from '$lib/ipc';
 	import { library } from '$lib/state/library.svelte';
 	import { player } from '$lib/state/player.svelte';
@@ -70,102 +73,49 @@
 	}
 </script>
 
-<header class="sticky top-0 z-10 flex items-center gap-3 bg-background/90 px-4 pt-[calc(var(--safe-top,env(safe-area-inset-top,0px))+8px)] pb-2 backdrop-blur-md">
-	<button
-		aria-label="Back"
-		class="grid size-12 shrink-0 place-items-center rounded-full bg-surface-container-high active:opacity-80"
-		onclick={() => history.back()}
-	>
-		<Icon name="back" />
-	</button>
-	<span class="min-w-0 flex-1 truncate text-title-md">{playlist?.title ?? ''}</span>
-	{#if playlist?.isLocal}
-		<button
-			aria-label="Rename playlist"
-			class="grid size-12 place-items-center rounded-full active:bg-on-surface/10"
-			onclick={() => (renaming = !renaming)}
-		>
-			<Icon name="edit" size={20} />
-		</button>
-		<button
-			aria-label="Delete playlist"
-			class="grid size-12 place-items-center rounded-full text-on-surface-variant active:bg-on-surface/10"
-			onclick={() => void deleteLocal()}
-		>
-			<Icon name="delete" size={20} />
-		</button>
-	{/if}
-</header>
-
 {#if loading}
-	<div class="flex flex-col items-center px-6 pt-4">
-		<div class="size-52 animate-pulse rounded-lg bg-surface-container-high"></div>
-		<div class="mt-4 h-7 w-44 animate-pulse rounded-sm bg-surface-container-high"></div>
-	</div>
+	<PageState loading />
 {:else if error}
-	<div class="px-6 py-12 text-center">
-		<p class="text-body-lg text-on-surface">Could not load playlist</p>
-		<p class="mt-1 text-body-sm text-on-surface-variant">{error}</p>
-	</div>
+	<PageState title="Couldn’t load this playlist" detail={error} onretry={() => void load(id)} />
 {:else if playlist}
-	<div class="flex flex-col items-center px-6 pt-2 pb-6 text-center">
-		<Artwork src={playlist.thumbnail} seed={playlist.id} class="size-52 rounded-lg shadow-xl" />
-		{#if renaming}
-			<form class="mt-4 flex w-full max-w-xs gap-2" onsubmit={submitRename}>
-				<input
-					type="text"
-					bind:value={draftTitle}
-					aria-label="Playlist title"
-					class="h-12 flex-1 rounded-full bg-surface-container-high px-4 text-body-md text-on-surface focus:outline-none"
-				/>
-				<button type="submit" class="h-12 rounded-full bg-on-surface px-5 text-title-sm text-background">
-					Save
+	{@const p = playlist}
+	{@const circle = 'ot-press grid size-10 place-items-center rounded-full border-[0.75px] border-quaternary bg-quinary text-primary backdrop-blur-xl transition-[scale,background-color] enabled:hover:bg-quaternary'}
+	<DetailHeader
+		info={p}
+		canPlay={p.tracks.length > 0}
+		onplay={() => player.play(p.tracks[0]!, p.tracks, p.title)}
+		onshuffle={() => player.shufflePlay(p.tracks, p.title)}
+		saved={p.isLocal ? null : saved}
+		ontogglesave={toggleSave}
+	>
+		{#snippet extra()}
+			{#if p.isLocal}
+				<button class={circle} aria-label="Rename playlist" aria-pressed={renaming} onclick={() => (renaming = !renaming)}>
+					<Pencil size={17} strokeWidth={2.2} />
 				</button>
-			</form>
-		{:else}
-			<h1 class="mt-5 text-headline-sm">{playlist.title}</h1>
-		{/if}
-		{#if playlist.subtitle}
-			<p class="mt-1 text-body-md text-on-surface-variant">{playlist.subtitle}</p>
-		{/if}
-		{#if playlist.meta}
-			<p class="mt-0.5 text-body-sm text-on-surface-variant">{playlist.meta}</p>
-		{/if}
-
-		<div class="mt-5 flex items-center gap-3">
-			{#if playlist.tracks.length > 0}
-				<button
-					class="flex h-12 items-center gap-2 rounded-full bg-on-surface px-7 text-title-md text-background active:scale-95 transition-transform"
-					onclick={() => player.play(playlist!.tracks[0]!, playlist!.tracks, playlist!.title)}
-				>
-					<Icon name="play" size={22} />
-					Play
+				<button class={circle} aria-label="Delete playlist" onclick={() => void deleteLocal()}>
+					<Trash size={17} strokeWidth={2.2} />
 				</button>
 			{/if}
-			{#if !playlist.isLocal}
-				<button
-					class="flex h-12 items-center gap-2 rounded-full bg-surface-container-high px-5 text-title-sm active:opacity-80"
-					aria-pressed={saved}
-					onclick={toggleSave}
-				>
-					<Icon name={saved ? 'check' : 'add'} size={20} />
-					{saved ? 'Saved' : 'Save'}
-				</button>
-			{/if}
-		</div>
-	</div>
+		{/snippet}
+	</DetailHeader>
+	{#if renaming}
+		<form class="mx-(--body-gutter) mb-6 flex max-w-md gap-2" onsubmit={submitRename}>
+			<!-- svelte-ignore a11y_autofocus -->
+			<input type="text" bind:value={draftTitle} aria-label="Playlist title" class="ot-field h-10 flex-1" autofocus />
+			<button type="submit" class="h-10 rounded-pill bg-key-bg px-5 type-body-emphasized text-white">Save</button>
+		</form>
+	{/if}
 
-	{#if playlist.tracks.length === 0}
-		<p class="px-6 py-8 text-center text-body-md text-on-surface-variant">
-			No tracks yet.{playlist.isLocal ? ' Use the playlist button in the player to add songs.' : ''}
-		</p>
+	{#if p.tracks.length === 0}
+		<PageState title="No songs yet" detail={p.isLocal ? 'Add songs from the player’s menu.' : ''} />
 	{:else}
-		<div class="pb-6">
-			{#each playlist.tracks as track (track.videoId)}
+		<div class="px-(--body-gutter)" role="list">
+			{#each p.tracks as track (track.videoId)}
 				<TrackRow
 					{track}
-					removable={playlist.isLocal || (library.snapshot.isRemote && Boolean(track.setVideoId))}
-					onplay={() => player.play(track, playlist!.tracks, playlist!.title)}
+					removable={p.isLocal || (library.snapshot.isRemote && Boolean(track.setVideoId))}
+					onplay={() => player.play(track, p.tracks, p.title)}
 					onremove={() => void removeTrack(track.videoId, track.setVideoId)}
 				/>
 			{/each}

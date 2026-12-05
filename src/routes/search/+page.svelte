@@ -1,3 +1,4 @@
+<!-- Layout from OpenTune (GPL-3.0): web/app/src/pages/SearchPage.tsx and components/music/SearchField.tsx. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts" module>
 	import type { SearchResults } from '$lib/ipc';
 	let cachedQuery = '';
@@ -5,15 +6,19 @@
 </script>
 
 <script lang="ts">
+	import Clock from '@lucide/svelte/icons/clock';
+	import SearchIcon from '@lucide/svelte/icons/search';
+	import X from '@lucide/svelte/icons/x';
 	import Artwork from '$lib/components/Artwork.svelte';
-	import Icon from '$lib/components/Icon.svelte';
-	import TrackRow from '$lib/components/TrackRow.svelte';
+	import PageState from '$lib/components/music/PageState.svelte';
+	import ShelfRow from '$lib/components/ShelfRow.svelte';
 	import {
 		api,
 		artistLine,
 		itemHref,
 		trackFromMusicItem,
 		type MusicItem,
+		type Shelf,
 		type Suggestions
 	} from '$lib/ipc';
 	import { player } from '$lib/state/player.svelte';
@@ -24,7 +29,6 @@
 	let results = $state<SearchResults | null>(cachedResults);
 	let loading = $state(false);
 	let error = $state<string | null>(null);
-	let filter = $state<'all' | 'songs' | 'albums' | 'artists' | 'playlists'>('all');
 
 	let debounceTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -63,7 +67,6 @@
 		clearTimeout(debounceTimer);
 		loading = true;
 		error = null;
-		filter = 'all';
 		try {
 			const [res, rec] = await Promise.all([
 				api.searchCatalog(q),
@@ -100,263 +103,152 @@
 		player.play(trackFromMusicItem(item), tracks, `Search: ${query}`);
 	}
 
-	const filterTabs: { id: typeof filter; label: string }[] = [
-		{ id: 'all', label: 'All' },
-		{ id: 'songs', label: 'Songs' },
-		{ id: 'albums', label: 'Albums' },
-		{ id: 'artists', label: 'Artists' },
-		{ id: 'playlists', label: 'Playlists' }
-	];
+	const KIND_LABEL: Record<string, string> = { song: 'Song', video: 'Video', album: 'Album', playlist: 'Playlist', artist: 'Artist', podcast: 'Podcast', episode: 'Episode' };
+
+	/** Results grouped by kind, as shelves in Apple's order. */
+	const shelves = $derived.by((): Shelf[] => {
+		if (!results) return [];
+		const shelf = (title: string, items: MusicItem[], layout: Shelf['layout']): Shelf | null =>
+			items.length ? { title, strapline: null, layout, items, seeAll: null } : null;
+		return [
+			shelf('Artists', results.artists, 'circle'),
+			shelf('Albums', results.albums, 'square'),
+			shelf('Songs', results.songs, 'tracks'),
+			shelf('Playlists', results.playlists, 'square'),
+			shelf('Videos', results.videos, 'video')
+		].filter((x): x is Shelf => !!x);
+	});
+
+	function clearQuery() {
+		query = '';
+		results = null;
+		cachedQuery = '';
+		cachedResults = null;
+		suggestions = { queries: [], items: [] };
+	}
+
+	const top =
+		'grid min-h-[96px] w-full grid-cols-[72px_minmax(0,1fr)] items-center gap-x-3.5 rounded-[12px] bg-quinary px-3 py-3 text-left active:bg-quaternary';
+	const row = 'flex w-full items-center gap-3 rounded-[10px] px-2 py-2 text-left active:bg-quinary';
 </script>
 
-<header class="sticky top-0 z-10 flex items-center gap-1 bg-background px-2 pt-[calc(var(--safe-top,env(safe-area-inset-top,0px))+8px)] pb-2">
-	<a href="/" aria-label="Back" class="grid size-12 shrink-0 place-items-center rounded-full active:bg-on-surface/10">
-		<Icon name="back" />
-	</a>
+<!-- The sticky bar holding the field; its glass sits on a layer behind it so what's inside blurs the page. -->
+<div class="sticky top-0 z-10 px-(--body-gutter) pt-3 pb-3 before:absolute before:inset-0 before:-z-1 before:bg-header-material before:[backdrop-filter:saturate(180%)_blur(20px)]">
 	<form
-		class="relative flex flex-1 items-center"
+		class="relative flex items-center"
+		role="search"
 		onsubmit={(e) => {
 			e.preventDefault();
 			void runSearch();
 		}}
 	>
+		<SearchIcon size={16} strokeWidth={2.4} class="pointer-events-none absolute left-3 text-secondary" aria-hidden="true" />
+		<!-- svelte-ignore a11y_autofocus -->
 		<input
-			type="text"
-			inputmode="search"
+			type="search"
 			enterkeyhint="search"
+			autofocus={!results}
 			bind:value={query}
 			oninput={onInput}
-			placeholder="Search songs, albums, artists"
+			placeholder="Artists, Songs, Albums and More"
 			aria-label="Search"
-			class="h-12 w-full rounded-full bg-surface-container-high pr-12 pl-4 text-body-lg text-on-surface placeholder:text-on-surface-variant focus:outline-none"
+			class="h-11 w-full rounded-pill border border-search-border bg-page pr-10 pl-9 type-body text-primary placeholder:text-tertiary [&::-webkit-search-cancel-button]:hidden"
 		/>
 		{#if query}
-			<button
-				type="button"
-				aria-label="Clear search"
-				class="absolute right-0 grid size-12 place-items-center rounded-full text-on-surface-variant active:bg-on-surface/10"
-				onclick={() => {
-					query = '';
-					results = null;
-					cachedQuery = '';
-					cachedResults = null;
-					suggestions = { queries: [], items: [] };
-				}}
-			>
-				<Icon name="close" size={20} />
+			<button type="button" aria-label="Clear search" class="absolute right-2.5 grid size-5 place-items-center rounded-full bg-tertiary text-page" onclick={clearQuery}>
+				<X size={12} strokeWidth={3} />
 			</button>
 		{/if}
 	</form>
-</header>
+</div>
 
 {#if loading}
-	<div class="space-y-3 px-4 pt-4">
-		{#each [0, 1, 2, 3, 4] as i (i)}
-			<div class="flex items-center gap-3.5 py-1.5">
-				<div class="size-13 animate-pulse rounded-sm bg-surface-container-high"></div>
-				<div class="flex-1 space-y-2">
-					<div class="h-4 w-44 animate-pulse rounded-xs bg-surface-container-high"></div>
-					<div class="h-3.5 w-28 animate-pulse rounded-xs bg-surface-container"></div>
-				</div>
-			</div>
-		{/each}
-	</div>
+	<PageState loading />
 {:else if error}
-	<div class="px-6 py-12 text-center">
-		<p class="text-body-lg text-on-surface">Search failed</p>
-		<p class="mt-1 text-body-sm text-on-surface-variant">{error}</p>
-		<button
-			class="mt-4 h-12 rounded-full bg-surface-container-high px-6 text-title-sm"
-			onclick={() => void runSearch()}
-		>
-			Retry
-		</button>
-	</div>
+	<PageState title="Search failed" detail={error} onretry={() => void runSearch()} />
 {:else if results}
-	<div class="flex gap-2 overflow-x-auto px-4 pt-1 pb-3 [scrollbar-width:none]">
-		{#each filterTabs as tab (tab.id)}
-			<button
-				class="h-12 shrink-0 rounded-full px-4 text-title-sm transition-colors {filter === tab.id
-					? 'bg-on-surface text-background'
-					: 'bg-surface-container-high'}"
-				aria-pressed={filter === tab.id}
-				onclick={() => (filter = tab.id)}
-			>
-				{tab.label}
-			</button>
-		{/each}
-	</div>
-
-	{#if filter === 'all' && results.top.length > 0}
-		<section class="pb-4">
-			<h2 class="px-6 pb-2 text-title-md text-on-surface-variant">Top results</h2>
-			{#each results.top as item (item.id)}
-				{@const href = itemHref(item)}
-				{#if href}
-					<a {href} class="flex items-center gap-3.5 px-4 py-2 active:bg-on-surface/10">
-						<Artwork
-							src={item.thumbnail}
-							seed={item.id}
-							class="size-14 {item.kind === 'artist' ? 'rounded-full' : 'rounded-sm'}"
-						/>
-						<div class="min-w-0 flex-1">
-							<div class="truncate text-body-lg">{item.title}</div>
-							<div class="truncate text-body-md text-on-surface-variant">
-								{item.subtitle || item.kind}
-							</div>
+	{#if !results.top.length && !shelves.length}
+		<PageState title="No Results" detail="Try a new search for something other than “{query}”." />
+	{/if}
+	{#if results.top.length > 0}
+		<section aria-label="Top Results">
+			<h2 class="mx-(--body-gutter) mt-3 type-title-2-emphasized">Top Results</h2>
+			<div class="mx-(--body-gutter) mt-3 mb-2 grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2">
+				{#each results.top as item (item.id)}
+					{@const href = itemHref(item)}
+					{#snippet body()}
+						<div class="w-[72px]">
+							<Artwork src={item.thumbnail} width={72} radius={item.kind === 'artist' ? '50%' : 'var(--radius-artwork-small)'} />
 						</div>
-					</a>
-				{:else}
-					<TrackRow
-						track={trackFromMusicItem(item)}
-						onplay={() => playSong(item, results?.songs ?? [item])}
-					/>
-				{/if}
-			{/each}
-		</section>
-	{/if}
-
-	{#if (filter === 'all' || filter === 'songs') && results.songs.length > 0}
-		<section class="pb-4">
-			<h2 class="px-6 pb-2 text-title-md text-on-surface-variant">Songs</h2>
-			{#each filter === 'all' ? results.songs.slice(0, 6) : results.songs as song (song.id)}
-				<TrackRow
-					track={trackFromMusicItem(song)}
-					onplay={() => playSong(song, results?.songs ?? [song])}
-				/>
-			{/each}
-		</section>
-	{/if}
-
-	{#if (filter === 'all' || filter === 'albums') && results.albums.length > 0}
-		<section class="pb-4">
-			<h2 class="px-6 pb-2 text-title-md text-on-surface-variant">Albums</h2>
-			{#each filter === 'all' ? results.albums.slice(0, 5) : results.albums as item (item.id)}
-				<a href="/album/{encodeURIComponent(item.id)}" class="flex items-center gap-3.5 px-4 py-2 active:bg-on-surface/10">
-					<Artwork src={item.thumbnail} seed={item.id} class="size-14 rounded-sm" />
-					<div class="min-w-0 flex-1">
-						<div class="truncate text-body-lg">{item.title}</div>
-						<div class="truncate text-body-md text-on-surface-variant">
-							{item.subtitle || artistLine(item.artists)}
+						<div class="flex min-w-0 flex-col gap-0.5">
+							<span class="line-clamp-2 type-title-3">{item.title}</span>
+							<span class="truncate type-callout text-secondary">
+								{[KIND_LABEL[item.kind], item.kind === 'artist' ? null : artistLine(item.artists, item.subtitle)].filter(Boolean).join(' · ')}
+							</span>
 						</div>
-					</div>
-				</a>
-			{/each}
+					{/snippet}
+					{#if href}
+						<a {href} class={top}>{@render body()}</a>
+					{:else}
+						<button class={top} onclick={() => playSong(item, results?.songs.length ? results.songs : [item])}>{@render body()}</button>
+					{/if}
+				{/each}
+			</div>
 		</section>
 	{/if}
-
-	{#if (filter === 'all' || filter === 'artists') && results.artists.length > 0}
-		<section class="pb-4">
-			<h2 class="px-6 pb-2 text-title-md text-on-surface-variant">Artists</h2>
-			{#each filter === 'all' ? results.artists.slice(0, 5) : results.artists as item (item.id)}
-				<a href="/artist/{encodeURIComponent(item.id)}" class="flex items-center gap-3.5 px-4 py-2 active:bg-on-surface/10">
-					<Artwork src={item.thumbnail} seed={item.id} class="size-14 rounded-full" />
-					<div class="min-w-0 flex-1">
-						<div class="truncate text-body-lg">{item.title}</div>
-						<div class="truncate text-body-md text-on-surface-variant">{item.subtitle || 'Artist'}</div>
-					</div>
-				</a>
-			{/each}
-		</section>
-	{/if}
-
-	{#if (filter === 'all' || filter === 'playlists') && results.playlists.length > 0}
-		<section class="pb-4">
-			<h2 class="px-6 pb-2 text-title-md text-on-surface-variant">Playlists</h2>
-			{#each filter === 'all' ? results.playlists.slice(0, 5) : results.playlists as item (item.id)}
-				<a href="/playlist/{encodeURIComponent(item.id)}" class="flex items-center gap-3.5 px-4 py-2 active:bg-on-surface/10">
-					<Artwork src={item.thumbnail} seed={item.id} class="size-14 rounded-sm" />
-					<div class="min-w-0 flex-1">
-						<div class="truncate text-body-lg">{item.title}</div>
-						<div class="truncate text-body-md text-on-surface-variant">{item.subtitle || 'Playlist'}</div>
-					</div>
-				</a>
-			{/each}
-		</section>
-	{/if}
+	{#each shelves as shelf (shelf.title)}
+		<ShelfRow {shelf} />
+	{/each}
 {:else if query.trim() && (suggestions.queries.length > 0 || suggestions.items.length > 0)}
-	<ul class="px-2 pt-1">
+	<ul class="mx-(--body-gutter) mt-1">
 		{#each suggestions.queries as sug (sug.text)}
 			<li>
-				<button
-					class="flex h-12 w-full items-center gap-3.5 rounded-sm px-3 text-left active:bg-on-surface/10"
-					onclick={() => void runSearch(sug.text)}
-				>
-					<Icon name="search" size={20} />
-					<span class="truncate text-body-lg">
-						<span class="font-semibold text-on-surface">{sug.typed}</span><span class="text-on-surface-variant">{sug.rest || (sug.typed ? '' : sug.text)}</span>
-					</span>
+				<button class="{row} type-body" onclick={() => void runSearch(sug.text)}>
+					<SearchIcon size={16} class="flex-none text-tertiary" />
+					<span class="truncate">{sug.text}</span>
 				</button>
 			</li>
 		{/each}
 		{#each suggestions.items as item (item.id)}
 			{@const href = itemHref(item)}
+			{#snippet body()}
+				<div class="w-10 flex-none">
+					<Artwork src={item.thumbnail} width={40} radius={item.kind === 'artist' ? '50%' : 'var(--radius-artwork-small)'} />
+				</div>
+				<div class="flex min-w-0 flex-col">
+					<span class="truncate type-body">{item.title}</span>
+					<span class="truncate type-callout text-secondary">{[KIND_LABEL[item.kind], artistLine(item.artists, item.subtitle)].filter(Boolean).join(' · ')}</span>
+				</div>
+			{/snippet}
 			<li>
 				{#if href}
-					<a {href} class="flex items-center gap-3.5 rounded-sm px-3 py-2 active:bg-on-surface/10">
-						<Artwork
-							src={item.thumbnail}
-							seed={item.id}
-							class="size-11 {item.kind === 'artist' ? 'rounded-full' : 'rounded-sm'}"
-						/>
-						<div class="min-w-0 flex-1">
-							<div class="truncate text-body-md">{item.title}</div>
-							<div class="truncate text-body-sm text-on-surface-variant">{item.subtitle}</div>
-						</div>
-					</a>
+					<a {href} class={row}>{@render body()}</a>
 				{:else}
-					<button
-						class="flex w-full items-center gap-3.5 rounded-sm px-3 py-2 text-left active:bg-on-surface/10"
-						onclick={() => playSong(item, [item])}
-					>
-						<Artwork src={item.thumbnail} seed={item.id} class="size-11 rounded-sm" />
-						<div class="min-w-0 flex-1">
-							<div class="truncate text-body-md">{item.title}</div>
-							<div class="truncate text-body-sm text-on-surface-variant">
-								{artistLine(item.artists, item.subtitle)}
-							</div>
-						</div>
-					</button>
+					<button class={row} onclick={() => playSong(item, [item])}>{@render body()}</button>
 				{/if}
 			</li>
 		{/each}
 	</ul>
+{:else if recent.length > 0}
+	<section class="mx-(--body-gutter) mt-4" aria-label="Recent searches">
+		<div class="mb-1 flex items-center justify-between px-2">
+			<h2 class="type-title-2-emphasized">Recent</h2>
+			<button class="type-body text-key active:opacity-75" onclick={() => void clearRecent()}>Clear</button>
+		</div>
+		<ul>
+			{#each recent as item (item)}
+				<li class="flex items-center">
+					<button class="{row} flex-1 type-body" onclick={() => void runSearch(item)}>
+						<Clock size={16} class="flex-none text-tertiary" />
+						<span class="truncate">{item}</span>
+					</button>
+					<button class="grid size-10 flex-none place-items-center rounded-full text-tertiary active:bg-quinary" aria-label="Remove {item}" onclick={() => void removeRecent(item)}>
+						<X size={16} />
+					</button>
+				</li>
+			{/each}
+		</ul>
+	</section>
 {:else}
-	<div class="px-4 pt-3">
-		{#if recent.length > 0}
-			<div class="flex items-center justify-between px-2 pb-2">
-				<h2 class="text-title-md text-on-surface-variant">Recent searches</h2>
-				<button
-					class="flex h-12 items-center px-3 text-label-lg text-on-surface-variant active:text-on-surface"
-					onclick={() => void clearRecent()}
-				>
-					Clear
-				</button>
-			</div>
-			<ul>
-				{#each recent as item (item)}
-					<li class="flex items-center">
-						<button
-							class="flex h-12 min-w-0 flex-1 items-center gap-3.5 rounded-sm px-2 text-left active:bg-on-surface/10"
-							onclick={() => void runSearch(item)}
-						>
-							<Icon name="history" size={20} />
-							<span class="truncate text-body-lg">{item}</span>
-						</button>
-						<button
-							class="grid size-12 shrink-0 place-items-center rounded-full text-on-surface-variant active:bg-on-surface/10"
-							aria-label="Remove {item}"
-							onclick={() => void removeRecent(item)}
-						>
-							<Icon name="close" size={18} />
-						</button>
-					</li>
-				{/each}
-			</ul>
-		{:else}
-			<p class="px-2 pt-8 text-center text-body-md text-on-surface-variant">
-				Search YouTube Music for songs, albums, artists and playlists.
-			</p>
-		{/if}
-	</div>
+	<PageState title="Search YouTube Music" detail="Find songs, albums, artists and playlists." />
 {/if}
