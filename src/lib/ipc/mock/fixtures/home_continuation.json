@@ -1,0 +1,384 @@
+{
+  "shelves": [
+    {
+      "title": "Take it easy",
+      "strapline": null,
+      "layout": "square",
+      "items": [
+        {
+          "kind": "playlist",
+          "id": "VLRDCLAK5uy_nFzY_pDRDZ3L9q-x7azgP17XYtE8QxSZc",
+          "title": "Laid-Back 70s Hits",
+          "subtitle": "Barry Manilow, David Cassidy, Rod Stewart, ABBA",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/KRzpdXGmsn2K4jCeN1dC-cu6JsIav_HicxDdNcDIvssjneJ-6KJZvBGACkzHK5D6TqqdLPEDsbVnFjE=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "playlist",
+          "id": "VLRDCLAK5uy_nDL8KeBrUagwyISwNmyEiSfYgz1gVCesg",
+          "title": "Mellow Pop Classics",
+          "subtitle": "Lewis Capaldi, Robbie Williams, Avril Lavigne, Ed Sheeran",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/WIpNILSEB_Fs-esO3Z_jRiQgkRvHK41un394zFPHwG49pO1Kn9qVI_ud_J2BuGaoJiRVAUjOKOE9kRmN=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "playlist",
+          "id": "VLRDCLAK5uy_kluqSMlnog1GDp3fK-kzf787f9DMW8LB0",
+          "title": "All-Time Easy Acoustics",
+          "subtitle": "The Beatles, Bob Dylan, Neil Young, Ed Sheeran",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/t9xcLjNlSeEJMQKHLC4r8ToQACpGuX2Rocmd-V4bLefZ9ltYzzgNtOrYjigjprXGZwDqTz17k5V4zl4=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "playlist",
+          "id": "VLRDCLAK5uy_mwxGoOtv8258D3gdLZ0i0clri0O1-MhKU",
+          "title": "Laid-Back 00s Hits",
+          "subtitle": "Coldplay, Beyoncé, Amy Winehouse, Corinne Bailey Rae",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/wIzD0qkrJap_OcipaEM23ZQ-niUHR0QN9bMAtWAf94QOOp2onpRRYTDN0xZOXjiv7w5mBMFl8im9AQ=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "playlist",
+          "id": "VLRDCLAK5uy_kvzSF-chVVpH1r55Frc3fuHXCyRc01sYg",
+          "title": "Relaxing 80s Rock",
+          "subtitle": "Toto, Fleetwood Mac, The Police, UB40",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/HoJO8oJOEr3rHyOKyhoQRi98lMFPpAOGb3vLlR6AF4_jA5DB5f6vAx1UFzBKYTf4zIPhpgjTsiaY5g=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "playlist",
+          "id": "VLRDCLAK5uy_mX4JK0m7lhZ8Egv1E7bbXox_e0k6rGejo",
+          "title": "Chill R&B",
+          "subtitle": "SZA, Summer Walker, Daniel Caesar, Masego",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/os2tezdGFEBR345LVPDbBsyUgnMBu2yXtl8-1DPZg1vu7LYikXg_yot_y1VmYZ8Jl2gK8UVq74T3WA=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "playlist",
+          "id": "VLRDCLAK5uy_njvsGKIUycy_a4h7zTS8upbKhHcMVzHFM",
+          "title": "Easy-Going Pop & Rock",
+          "subtitle": "Coldplay, Alex Warren, sombr, Bruno Mars",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/j5IpK4riMymgVlZOMQrxo4WkLTFofJ-JG_-_Zca2epcu7EvTfXbdwtcGO4oO3-qdobVS_mmYJmjVUuM=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "playlist",
+          "id": "VLRDCLAK5uy_nyKVppE-RpLkeCcwLct4rvN9e8AAsS_qw",
+          "title": "Soft Rock Ballads",
+          "subtitle": "Fleetwood Mac, Eagles, Bruce Springsteen, Bon Jovi",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/kIOCCx-ipN4FIOR4DXED5Ag-i0Y_EHMRdHki5M_wvENLMuoD7lDN1eAo4Fd400NY5b4GtamjIsti9Q=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "playlist",
+          "id": "VLRDCLAK5uy_kGHYAi69KWgIEaGH9-sYOJKbvhuUovJUM",
+          "title": "OPM Acoustic",
+          "subtitle": "6cyclemind, Sabrina, Iñigo Pascual, Moira Dela Torre",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/3bI-KddNxAvs6uiF2b1xeWA0PfhkAK_e-zbSguVa6FMQuw1MTkdiEb5sOlopBURqEyu8q8vFdy0hUdc=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "playlist",
+          "id": "VLRDCLAK5uy_kb7EBi6y3GrtJri4_ZH56Ms786DFEimbM",
+          "title": "Lofi Loft",
+          "subtitle": "Evil Needle, Brenk Sinatra, Kupla, Philanthrope",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/9I45SYZAfTeR17ByV9i2yDpWhQ5DTWMCrW3Lei8vMIiZzeyUnf2zRFUDBob4TGwgUkXAAR_x1Xa8VA=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        }
+      ],
+      "seeAll": null
+    },
+    {
+      "title": "New releases",
+      "strapline": null,
+      "layout": "square",
+      "items": [
+        {
+          "kind": "playlist",
+          "id": "VLRDTMAK5uy_lr0LWzGrq6FU9GIxWvFHTRPQD2LHMqlFA",
+          "title": "New Release Mix",
+          "subtitle": "Sahara, CocoMellow Music",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://music.youtube.com/image/mixart?r=ENgEGNgEMiAIBxoNL2cvMTF2ejNyZm5kcxoNL2cvMTF6XzY4c3MwcmIICgYKBAoCZW4",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_0jztP6rFCLf",
+          "title": "Na Para Bang",
+          "subtitle": "Single • SUNDAY GRIT PH",
+          "artists": [
+            {
+              "name": "SUNDAY GRIT PH",
+              "id": "UCXzg18rrlkp4mV9IwsPTdkg"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/x4LmWxjVpWWextSRTfw6mqNNIzC8F9qa33ssg4PJGpYNQl6cxeIub-3hZIXqFW820lDd6CtH7kpqLf6HOg=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_8yuZGctGiBa",
+          "title": "hate that i made you love me (live from the eternal sunshine tour)",
+          "subtitle": "Single • Ariana Grande",
+          "artists": [
+            {
+              "name": "Ariana Grande",
+              "id": "UC0076UMUgEng8HORUw_MYHA"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/KnzYt38yCnmLtmkL_Yh8mDZcOnH4n22ogqPW2IPIYJllh9hH6AsQ31KTIbNLh9vMgdN1EUKIAtzNqaw=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_NswJLLOHGe5",
+          "title": "Kabit Kabit/Taban Taban",
+          "subtitle": "Single • Seth Pacaanas",
+          "artists": [
+            {
+              "name": "Seth Pacaanas",
+              "id": "UCEjGlaf9V03C2I73gds_oGA"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/dm49PAufuuaJ1Lr1CXppChHl0gt-Z9gHu5TPRvGn7oImGr7dVS6XYGSb8V8S_OdOY1DLA6OLnSKc1bmpwg=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_WyPSZkVKwHV",
+          "title": "Hindi Ako Mawawala - Stripped",
+          "subtitle": "Single • El Manu",
+          "artists": [
+            {
+              "name": "El Manu",
+              "id": "UC7llhk76kGE6jeB3_FZDjbA"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/hNuuFVwdMTVP0S6oEyjScYRpspa6def6qc7jb1xZF4dlrjRsbkS1XE-8LhJpFC63a1VXHPjqyYl1Epvq=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_e3h5sVO63IM",
+          "title": "Father and Son (feat. Nate Alcasid)",
+          "subtitle": "Single • Ogie Alcasid",
+          "artists": [
+            {
+              "name": "Ogie Alcasid",
+              "id": "UCiBJqN-7FHmrJmA6vWGE-Rg"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/hicfpBey8jpnyqEcw612TT9THNX8vFvOz2FBYGkVYLnifLuJwaaw7qsTTMex8RdmoVEX-Q9tRdFKwEM2=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_gZr2IdMZ47j",
+          "title": "Pwede Bang Bukas",
+          "subtitle": "Single • This Band",
+          "artists": [
+            {
+              "name": "This Band",
+              "id": "UC1vxvk_KcZf1wZ6CY2STGkw"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/02oFLoarlbE_j1VA0lL9dCfFesxn0oaYmAHyRDoncL7UuNL_Ejhi_fYf8s4-VslRMTGlMS--ougXP5cI=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_qEh3UcGZH6J",
+          "title": "Handa Akong Subukan",
+          "subtitle": "Single • Cup of Joe & Wilbert Ross",
+          "artists": [
+            {
+              "name": "Cup of Joe",
+              "id": "UCgz-JXAkpKjIli7OTg_QM5g"
+            },
+            {
+              "name": "Wilbert Ross",
+              "id": "UCTdLPN8qCEoLHeBi1PeE86A"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/BQe6N5OtGrc-sVSlQKUZ79RCZUtOVZuANhYSEuMX4dhXGDxGu7nLL42M7hO_doQuDY4dNPthhEih3B47=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_4q6n9K0m1JB",
+          "title": "One Last Song",
+          "subtitle": "Single • Serenade Studio",
+          "artists": [
+            {
+              "name": "Serenade Studio",
+              "id": "UCVBvQsI7Z6lpJjjzx7MXHCQ"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/7Kjrfp6bXbwCliqwqqk4ZDcaLUC3Q4dQVBWYLr_rrwAr04q76-X4mVJu6WFbM1WpAxzjiT0NgprckII=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_2xo0zCwJKzH",
+          "title": "You Bring My Soul to Life",
+          "subtitle": "Album • Salotune",
+          "artists": [
+            {
+              "name": "Salotune",
+              "id": "UCs4A_-aIc4aSPMlezq21dFg"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/3uLe1fLDCXTcoPI1b142lWfidIC12Xpt0SbPaK39Q4MyNA4C1mYFzRoaB1F_2z-SMJONgSaHDzb134A=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        }
+      ],
+      "seeAll": {
+        "browseId": "FEmusic_new_releases_albums",
+        "params": "ggMEgALSAg%3D%3D"
+      }
+    },
+    {
+      "title": "Featured playlists for you",
+      "strapline": null,
+      "layout": "square",
+      "items": [
+        {
+          "kind": "playlist",
+          "id": "VLOLAK5uy_nN8piXt8hZIPgs8INtq87-E3qGs9G3x04",
+          "title": "Trending 20 Philippines",
+          "subtitle": "Chart • YouTube Charts",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/TkFNq5K5IEUkTnN9FLv0BHWnQfQmTyvHzJvooB41j4Z4ZKOyHuPDpGMvKpf04wEepLF3RW7sF3U=s576",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "playlist",
+          "id": "VLPL4fGSI1pDJn6Om_YVOh3AFFutgCzWQkk2",
+          "title": "Daily Top Music Videos - Philippines",
+          "subtitle": "Chart • YouTube Charts",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/oBs0dBwJMgidd-im0WJ0mo3CUeklTlrb8_d4KXyCT_kQl-opjzrDaKDEwaykCMuWRtG4dfZONA=s576",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "playlist",
+          "id": "VLPL4fGSI1pDJn77tAbm8_DdZ0KdWSWYJlS4",
+          "title": "Top 100 Music Videos Philippines",
+          "subtitle": "Chart • YouTube Charts",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/eoE4piO0cO1gxCP5tfOhGR8P4TQ2ZxSODrYJkLkjNRSsGKqI-SrwB4kly794nGNOmGAVfCi7zBA=s576",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "playlist",
+          "id": "VLPL4fGSI1pDJn5kI81J1fYWK5eZRl1zJ5kM",
+          "title": "Top 100 Music Videos Global",
+          "subtitle": "Chart • YouTube Charts",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/x6JcZ7ufy1H-OCTKz48CUx4Y3TnN8jiVlJEJalW_KOMWX_n-f-c0s_Qns1ekA8avDcAQj9IbLDw=s576",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "playlist",
+          "id": "VLPL4fGSI1pDJn6t3TXLGiiJdD-sZbrG3tG0",
+          "title": "Daily Top Music Videos - Global",
+          "subtitle": "Chart • YouTube Charts",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/ORToKooW7nfTNxPvP-BigXvxuG3gatbS4Rxahgq9PemPPxNFgzeyUg_mQz0XGKTdQIE5DXc5Hww=s576",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        }
+      ],
+      "seeAll": {
+        "browseId": "FEmusic_moods_and_genres",
+        "params": "ggMEgAK5Ag%3D%3D"
+      }
+    }
+  ],
+  "continuation": "4qmFsgKhAhIMRkVtdXNpY19ob21lGpACQ0FaNnh3RkhURU5IZERWdFJuWktaMFJYYjBWQ1EyNDRTMHBJYkRCWU0wSm9XakpXWm1NeU5XaGpTRTV2WWpOU1ptSllWbnBoVjA1bVkwZEdibHBXT1hsYVYyUndZakkxYUdKQ1NXWldWRUpFVkZNeFQwMHhTWGRZTW5SWldqQjRhV0pJVWpSaWExWlFWbGRPUWxkVmFFZFphM0JEWW5odk1sUllWbnBoVjA1RllWaE9hbUl6V214amJteFJXVmRrYkZVeVZubGtiV3hxV2xNeFNGcFlVa2xpTWpGc1ZVZEdibHBSUVVKQlIxWjFRVUZHVmxWM1FVSlZSV2RCUVZGRlJDMXdla2gyVVd0RFEwRmo%3D"
+}

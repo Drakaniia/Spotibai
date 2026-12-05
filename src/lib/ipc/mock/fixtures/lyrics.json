@@ -1,0 +1,2148 @@
+{
+  "source": "lrc-red",
+  "label": "lrc.red",
+  "lines": [
+    {
+      "timeMs": 0,
+      "text": "",
+      "words": [],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 27395,
+      "text": "I been tryna call",
+      "words": [
+        {
+          "startMs": 27395,
+          "endMs": 27549,
+          "text": "I",
+          "syllables": []
+        },
+        {
+          "startMs": 27549,
+          "endMs": 27740,
+          "text": "been",
+          "syllables": []
+        },
+        {
+          "startMs": 27740,
+          "endMs": 28077,
+          "text": "tryna",
+          "syllables": []
+        },
+        {
+          "startMs": 28077,
+          "endMs": 28960,
+          "text": "call",
+          "syllables": []
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 30189,
+      "text": "I've been on my own for long enough",
+      "words": [
+        {
+          "startMs": 30189,
+          "endMs": 30396,
+          "text": "I've",
+          "syllables": []
+        },
+        {
+          "startMs": 30396,
+          "endMs": 30642,
+          "text": "been",
+          "syllables": []
+        },
+        {
+          "startMs": 30642,
+          "endMs": 30799,
+          "text": "on",
+          "syllables": []
+        },
+        {
+          "startMs": 30799,
+          "endMs": 30984,
+          "text": "my",
+          "syllables": []
+        },
+        {
+          "startMs": 30984,
+          "endMs": 31245,
+          "text": "own",
+          "syllables": []
+        },
+        {
+          "startMs": 31245,
+          "endMs": 31498,
+          "text": "for",
+          "syllables": []
+        },
+        {
+          "startMs": 31498,
+          "endMs": 31839,
+          "text": "long",
+          "syllables": []
+        },
+        {
+          "startMs": 31839,
+          "endMs": 32529,
+          "text": "enough",
+          "syllables": [
+            {
+              "startMs": 31839,
+              "endMs": 31996,
+              "startChar": 0,
+              "endChar": 1
+            },
+            {
+              "startMs": 31996,
+              "endMs": 32529,
+              "startChar": 1,
+              "endChar": 6
+            }
+          ]
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 32873,
+      "text": "Maybe you can show me how to love, maybe",
+      "words": [
+        {
+          "startMs": 32873,
+          "endMs": 33346,
+          "text": "Maybe",
+          "syllables": []
+        },
+        {
+          "startMs": 33346,
+          "endMs": 33513,
+          "text": "you",
+          "syllables": []
+        },
+        {
+          "startMs": 33513,
+          "endMs": 33691,
+          "text": "can",
+          "syllables": []
+        },
+        {
+          "startMs": 33691,
+          "endMs": 34057,
+          "text": "show",
+          "syllables": []
+        },
+        {
+          "startMs": 34057,
+          "endMs": 34260,
+          "text": "me",
+          "syllables": []
+        },
+        {
+          "startMs": 34260,
+          "endMs": 34628,
+          "text": "how",
+          "syllables": []
+        },
+        {
+          "startMs": 34628,
+          "endMs": 34800,
+          "text": "to",
+          "syllables": []
+        },
+        {
+          "startMs": 34800,
+          "endMs": 35382,
+          "text": "love,",
+          "syllables": []
+        },
+        {
+          "startMs": 35729,
+          "endMs": 37394,
+          "text": "maybe",
+          "syllables": [
+            {
+              "startMs": 35729,
+              "endMs": 36489,
+              "startChar": 0,
+              "endChar": 3
+            },
+            {
+              "startMs": 36489,
+              "endMs": 37394,
+              "startChar": 3,
+              "endChar": 5
+            }
+          ]
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 38466,
+      "text": "I'm going through withdrawals",
+      "words": [
+        {
+          "startMs": 38466,
+          "endMs": 38675,
+          "text": "I'm",
+          "syllables": []
+        },
+        {
+          "startMs": 38675,
+          "endMs": 38972,
+          "text": "going",
+          "syllables": []
+        },
+        {
+          "startMs": 38972,
+          "endMs": 39164,
+          "text": "through",
+          "syllables": []
+        },
+        {
+          "startMs": 39164,
+          "endMs": 40259,
+          "text": "withdrawals",
+          "syllables": [
+            {
+              "startMs": 39164,
+              "endMs": 39307,
+              "startChar": 0,
+              "endChar": 4
+            },
+            {
+              "startMs": 39307,
+              "endMs": 40259,
+              "startChar": 4,
+              "endChar": 11
+            }
+          ]
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 41419,
+      "text": "You don't even have to do too much",
+      "words": [
+        {
+          "startMs": 41419,
+          "endMs": 41639,
+          "text": "You",
+          "syllables": []
+        },
+        {
+          "startMs": 41639,
+          "endMs": 41838,
+          "text": "don't",
+          "syllables": []
+        },
+        {
+          "startMs": 41838,
+          "endMs": 42144,
+          "text": "even",
+          "syllables": []
+        },
+        {
+          "startMs": 42144,
+          "endMs": 42499,
+          "text": "have",
+          "syllables": []
+        },
+        {
+          "startMs": 42499,
+          "endMs": 42677,
+          "text": "to",
+          "syllables": []
+        },
+        {
+          "startMs": 42677,
+          "endMs": 42972,
+          "text": "do",
+          "syllables": []
+        },
+        {
+          "startMs": 42972,
+          "endMs": 43215,
+          "text": "too",
+          "syllables": []
+        },
+        {
+          "startMs": 43215,
+          "endMs": 43887,
+          "text": "much",
+          "syllables": []
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 44215,
+      "text": "You can turn me on with just a touch, baby",
+      "words": [
+        {
+          "startMs": 44215,
+          "endMs": 44426,
+          "text": "You",
+          "syllables": []
+        },
+        {
+          "startMs": 44426,
+          "endMs": 44592,
+          "text": "can",
+          "syllables": []
+        },
+        {
+          "startMs": 44592,
+          "endMs": 44781,
+          "text": "turn",
+          "syllables": []
+        },
+        {
+          "startMs": 44781,
+          "endMs": 45030,
+          "text": "me",
+          "syllables": []
+        },
+        {
+          "startMs": 45030,
+          "endMs": 45279,
+          "text": "on",
+          "syllables": []
+        },
+        {
+          "startMs": 45279,
+          "endMs": 45481,
+          "text": "with",
+          "syllables": []
+        },
+        {
+          "startMs": 45481,
+          "endMs": 45828,
+          "text": "just",
+          "syllables": []
+        },
+        {
+          "startMs": 45828,
+          "endMs": 45983,
+          "text": "a",
+          "syllables": []
+        },
+        {
+          "startMs": 45983,
+          "endMs": 46686,
+          "text": "touch,",
+          "syllables": []
+        },
+        {
+          "startMs": 46993,
+          "endMs": 48621,
+          "text": "baby",
+          "syllables": [
+            {
+              "startMs": 46993,
+              "endMs": 47714,
+              "startChar": 0,
+              "endChar": 2
+            },
+            {
+              "startMs": 47714,
+              "endMs": 48621,
+              "startChar": 2,
+              "endChar": 4
+            }
+          ]
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 49631,
+      "text": "I look around and",
+      "words": [
+        {
+          "startMs": 49631,
+          "endMs": 49877,
+          "text": "I",
+          "syllables": []
+        },
+        {
+          "startMs": 49877,
+          "endMs": 50083,
+          "text": "look",
+          "syllables": []
+        },
+        {
+          "startMs": 50083,
+          "endMs": 50430,
+          "text": "around",
+          "syllables": []
+        },
+        {
+          "startMs": 50430,
+          "endMs": 50784,
+          "text": "and",
+          "syllables": []
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 50814,
+      "text": "Sin City's cold and empty",
+      "words": [
+        {
+          "startMs": 50814,
+          "endMs": 51180,
+          "text": "Sin",
+          "syllables": []
+        },
+        {
+          "startMs": 51180,
+          "endMs": 51705,
+          "text": "City's",
+          "syllables": []
+        },
+        {
+          "startMs": 51705,
+          "endMs": 52133,
+          "text": "cold",
+          "syllables": []
+        },
+        {
+          "startMs": 52133,
+          "endMs": 52467,
+          "text": "and",
+          "syllables": []
+        },
+        {
+          "startMs": 52467,
+          "endMs": 53485,
+          "text": "empty",
+          "syllables": [
+            {
+              "startMs": 52467,
+              "endMs": 52863,
+              "startChar": 0,
+              "endChar": 3
+            },
+            {
+              "startMs": 52863,
+              "endMs": 53485,
+              "startChar": 3,
+              "endChar": 5
+            }
+          ]
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 53712,
+      "text": "No one's around to judge me",
+      "words": [
+        {
+          "startMs": 53712,
+          "endMs": 54082,
+          "text": "No",
+          "syllables": []
+        },
+        {
+          "startMs": 54082,
+          "endMs": 54307,
+          "text": "one's",
+          "syllables": []
+        },
+        {
+          "startMs": 54307,
+          "endMs": 54968,
+          "text": "around",
+          "syllables": [
+            {
+              "startMs": 54307,
+              "endMs": 54609,
+              "startChar": 0,
+              "endChar": 1
+            },
+            {
+              "startMs": 54609,
+              "endMs": 54968,
+              "startChar": 1,
+              "endChar": 6
+            }
+          ]
+        },
+        {
+          "startMs": 54968,
+          "endMs": 55301,
+          "text": "to",
+          "syllables": []
+        },
+        {
+          "startMs": 55301,
+          "endMs": 55666,
+          "text": "judge",
+          "syllables": []
+        },
+        {
+          "startMs": 55666,
+          "endMs": 56096,
+          "text": "me",
+          "syllables": []
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 56503,
+      "text": "I can't see clearly when you're gone",
+      "words": [
+        {
+          "startMs": 56503,
+          "endMs": 56805,
+          "text": "I",
+          "syllables": []
+        },
+        {
+          "startMs": 56805,
+          "endMs": 57059,
+          "text": "can't",
+          "syllables": []
+        },
+        {
+          "startMs": 57059,
+          "endMs": 57426,
+          "text": "see",
+          "syllables": []
+        },
+        {
+          "startMs": 57426,
+          "endMs": 58064,
+          "text": "clearly",
+          "syllables": [
+            {
+              "startMs": 57426,
+              "endMs": 57780,
+              "startChar": 0,
+              "endChar": 5
+            },
+            {
+              "startMs": 57780,
+              "endMs": 58064,
+              "startChar": 5,
+              "endChar": 7
+            }
+          ]
+        },
+        {
+          "startMs": 58064,
+          "endMs": 58388,
+          "text": "when",
+          "syllables": []
+        },
+        {
+          "startMs": 58388,
+          "endMs": 58916,
+          "text": "you're",
+          "syllables": []
+        },
+        {
+          "startMs": 58916,
+          "endMs": 60964,
+          "text": "gone",
+          "syllables": []
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 60964,
+      "text": "I said, ooh, I'm blinded by the lights",
+      "words": [
+        {
+          "startMs": 60964,
+          "endMs": 61221,
+          "text": "I",
+          "syllables": []
+        },
+        {
+          "startMs": 61221,
+          "endMs": 61790,
+          "text": "said,",
+          "syllables": []
+        },
+        {
+          "startMs": 61790,
+          "endMs": 64047,
+          "text": "ooh,",
+          "syllables": []
+        },
+        {
+          "startMs": 64047,
+          "endMs": 64587,
+          "text": "I'm",
+          "syllables": []
+        },
+        {
+          "startMs": 64587,
+          "endMs": 65172,
+          "text": "blinded",
+          "syllables": []
+        },
+        {
+          "startMs": 65172,
+          "endMs": 65506,
+          "text": "by",
+          "syllables": []
+        },
+        {
+          "startMs": 65506,
+          "endMs": 65688,
+          "text": "the",
+          "syllables": []
+        },
+        {
+          "startMs": 65688,
+          "endMs": 66652,
+          "text": "lights",
+          "syllables": []
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 66862,
+      "text": "No, I can't sleep until I feel your touch",
+      "words": [
+        {
+          "startMs": 66862,
+          "endMs": 67451,
+          "text": "No,",
+          "syllables": []
+        },
+        {
+          "startMs": 67451,
+          "endMs": 67613,
+          "text": "I",
+          "syllables": []
+        },
+        {
+          "startMs": 67613,
+          "endMs": 67924,
+          "text": "can't",
+          "syllables": []
+        },
+        {
+          "startMs": 67924,
+          "endMs": 68332,
+          "text": "sleep",
+          "syllables": []
+        },
+        {
+          "startMs": 68332,
+          "endMs": 69014,
+          "text": "until",
+          "syllables": [
+            {
+              "startMs": 68332,
+              "endMs": 68741,
+              "startChar": 0,
+              "endChar": 2
+            },
+            {
+              "startMs": 68741,
+              "endMs": 69014,
+              "startChar": 2,
+              "endChar": 5
+            }
+          ]
+        },
+        {
+          "startMs": 69014,
+          "endMs": 69307,
+          "text": "I",
+          "syllables": []
+        },
+        {
+          "startMs": 69307,
+          "endMs": 69620,
+          "text": "feel",
+          "syllables": []
+        },
+        {
+          "startMs": 69620,
+          "endMs": 70511,
+          "text": "your",
+          "syllables": []
+        },
+        {
+          "startMs": 70511,
+          "endMs": 71345,
+          "text": "touch",
+          "syllables": []
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 72082,
+      "text": "I said, ooh, I'm drowning in the night",
+      "words": [
+        {
+          "startMs": 72082,
+          "endMs": 72441,
+          "text": "I",
+          "syllables": []
+        },
+        {
+          "startMs": 72441,
+          "endMs": 73060,
+          "text": "said,",
+          "syllables": []
+        },
+        {
+          "startMs": 73060,
+          "endMs": 75282,
+          "text": "ooh,",
+          "syllables": []
+        },
+        {
+          "startMs": 75282,
+          "endMs": 75841,
+          "text": "I'm",
+          "syllables": []
+        },
+        {
+          "startMs": 75841,
+          "endMs": 76374,
+          "text": "drowning",
+          "syllables": []
+        },
+        {
+          "startMs": 76374,
+          "endMs": 76688,
+          "text": "in",
+          "syllables": []
+        },
+        {
+          "startMs": 76688,
+          "endMs": 76899,
+          "text": "the",
+          "syllables": []
+        },
+        {
+          "startMs": 76899,
+          "endMs": 77791,
+          "text": "night",
+          "syllables": []
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 78093,
+      "text": "Oh, when I'm like this, you're the one I trust",
+      "words": [
+        {
+          "startMs": 78093,
+          "endMs": 78620,
+          "text": "Oh,",
+          "syllables": []
+        },
+        {
+          "startMs": 78620,
+          "endMs": 78864,
+          "text": "when",
+          "syllables": []
+        },
+        {
+          "startMs": 78864,
+          "endMs": 79151,
+          "text": "I'm",
+          "syllables": []
+        },
+        {
+          "startMs": 79151,
+          "endMs": 79496,
+          "text": "like",
+          "syllables": []
+        },
+        {
+          "startMs": 79496,
+          "endMs": 79996,
+          "text": "this,",
+          "syllables": []
+        },
+        {
+          "startMs": 79996,
+          "endMs": 80248,
+          "text": "you're",
+          "syllables": []
+        },
+        {
+          "startMs": 80248,
+          "endMs": 80614,
+          "text": "the",
+          "syllables": []
+        },
+        {
+          "startMs": 80614,
+          "endMs": 80948,
+          "text": "one",
+          "syllables": []
+        },
+        {
+          "startMs": 80948,
+          "endMs": 81735,
+          "text": "I",
+          "syllables": []
+        },
+        {
+          "startMs": 81735,
+          "endMs": 82455,
+          "text": "trust",
+          "syllables": []
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 82455,
+      "text": "Hey, hey, hey",
+      "words": [
+        {
+          "startMs": 82455,
+          "endMs": 82888,
+          "text": "Hey,",
+          "syllables": []
+        },
+        {
+          "startMs": 83170,
+          "endMs": 83564,
+          "text": "hey,",
+          "syllables": []
+        },
+        {
+          "startMs": 83881,
+          "endMs": 84335,
+          "text": "hey",
+          "syllables": []
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 84335,
+      "text": "",
+      "words": [],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 94604,
+      "text": "I'm running out of time",
+      "words": [
+        {
+          "startMs": 94604,
+          "endMs": 94815,
+          "text": "I'm",
+          "syllables": []
+        },
+        {
+          "startMs": 94815,
+          "endMs": 95183,
+          "text": "running",
+          "syllables": []
+        },
+        {
+          "startMs": 95183,
+          "endMs": 95351,
+          "text": "out",
+          "syllables": []
+        },
+        {
+          "startMs": 95351,
+          "endMs": 95500,
+          "text": "of",
+          "syllables": []
+        },
+        {
+          "startMs": 95500,
+          "endMs": 96271,
+          "text": "time",
+          "syllables": []
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 97416,
+      "text": "'Cause I can see the sun light up the sky",
+      "words": [
+        {
+          "startMs": 97416,
+          "endMs": 97598,
+          "text": "'Cause",
+          "syllables": []
+        },
+        {
+          "startMs": 97598,
+          "endMs": 97786,
+          "text": "I",
+          "syllables": []
+        },
+        {
+          "startMs": 97786,
+          "endMs": 97950,
+          "text": "can",
+          "syllables": []
+        },
+        {
+          "startMs": 97950,
+          "endMs": 98126,
+          "text": "see",
+          "syllables": []
+        },
+        {
+          "startMs": 98126,
+          "endMs": 98317,
+          "text": "the",
+          "syllables": []
+        },
+        {
+          "startMs": 98317,
+          "endMs": 98654,
+          "text": "sun",
+          "syllables": []
+        },
+        {
+          "startMs": 98654,
+          "endMs": 98884,
+          "text": "light",
+          "syllables": []
+        },
+        {
+          "startMs": 98884,
+          "endMs": 99063,
+          "text": "up",
+          "syllables": []
+        },
+        {
+          "startMs": 99150,
+          "endMs": 99301,
+          "text": "the",
+          "syllables": []
+        },
+        {
+          "startMs": 99301,
+          "endMs": 100021,
+          "text": "sky",
+          "syllables": []
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 100282,
+      "text": "So I hit the road in overdrive, baby",
+      "words": [
+        {
+          "startMs": 100282,
+          "endMs": 100621,
+          "text": "So",
+          "syllables": []
+        },
+        {
+          "startMs": 100621,
+          "endMs": 100774,
+          "text": "I",
+          "syllables": []
+        },
+        {
+          "startMs": 100774,
+          "endMs": 100960,
+          "text": "hit",
+          "syllables": []
+        },
+        {
+          "startMs": 100960,
+          "endMs": 101160,
+          "text": "the",
+          "syllables": []
+        },
+        {
+          "startMs": 101160,
+          "endMs": 101477,
+          "text": "road",
+          "syllables": []
+        },
+        {
+          "startMs": 101477,
+          "endMs": 101676,
+          "text": "in",
+          "syllables": []
+        },
+        {
+          "startMs": 101676,
+          "endMs": 102908,
+          "text": "overdrive,",
+          "syllables": [
+            {
+              "startMs": 101676,
+              "endMs": 101979,
+              "startChar": 0,
+              "endChar": 1
+            },
+            {
+              "startMs": 101979,
+              "endMs": 102176,
+              "startChar": 1,
+              "endChar": 4
+            },
+            {
+              "startMs": 102176,
+              "endMs": 102908,
+              "startChar": 4,
+              "endChar": 10
+            }
+          ]
+        },
+        {
+          "startMs": 103229,
+          "endMs": 104666,
+          "text": "baby",
+          "syllables": [
+            {
+              "startMs": 103229,
+              "endMs": 103894,
+              "startChar": 0,
+              "endChar": 2
+            },
+            {
+              "startMs": 103894,
+              "endMs": 104666,
+              "startChar": 2,
+              "endChar": 4
+            }
+          ]
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 105301,
+      "text": "Oh-oh-oh-oh-oh",
+      "words": [
+        {
+          "startMs": 105301,
+          "endMs": 107104,
+          "text": "Oh-oh-oh-oh-oh",
+          "syllables": [
+            {
+              "startMs": 105301,
+              "endMs": 105705,
+              "startChar": 0,
+              "endChar": 3
+            },
+            {
+              "startMs": 105705,
+              "endMs": 106067,
+              "startChar": 3,
+              "endChar": 6
+            },
+            {
+              "startMs": 106067,
+              "endMs": 106398,
+              "startChar": 6,
+              "endChar": 9
+            },
+            {
+              "startMs": 106398,
+              "endMs": 106768,
+              "startChar": 9,
+              "endChar": 12
+            },
+            {
+              "startMs": 106768,
+              "endMs": 107104,
+              "startChar": 12,
+              "endChar": 14
+            }
+          ]
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 107104,
+      "text": "The city's cold and empty",
+      "words": [
+        {
+          "startMs": 107104,
+          "endMs": 107347,
+          "text": "The",
+          "syllables": []
+        },
+        {
+          "startMs": 107347,
+          "endMs": 107930,
+          "text": "city's",
+          "syllables": []
+        },
+        {
+          "startMs": 107930,
+          "endMs": 108313,
+          "text": "cold",
+          "syllables": []
+        },
+        {
+          "startMs": 108313,
+          "endMs": 108646,
+          "text": "and",
+          "syllables": []
+        },
+        {
+          "startMs": 108646,
+          "endMs": 109596,
+          "text": "empty",
+          "syllables": [
+            {
+              "startMs": 108646,
+              "endMs": 108995,
+              "startChar": 0,
+              "endChar": 3
+            },
+            {
+              "startMs": 108995,
+              "endMs": 109596,
+              "startChar": 3,
+              "endChar": 5
+            }
+          ]
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 109815,
+      "text": "No one's around to judge me",
+      "words": [
+        {
+          "startMs": 109815,
+          "endMs": 110223,
+          "text": "No",
+          "syllables": []
+        },
+        {
+          "startMs": 110223,
+          "endMs": 110445,
+          "text": "one's",
+          "syllables": []
+        },
+        {
+          "startMs": 110445,
+          "endMs": 111122,
+          "text": "around",
+          "syllables": [
+            {
+              "startMs": 110445,
+              "endMs": 110746,
+              "startChar": 0,
+              "endChar": 1
+            },
+            {
+              "startMs": 110746,
+              "endMs": 111122,
+              "startChar": 1,
+              "endChar": 6
+            }
+          ]
+        },
+        {
+          "startMs": 111122,
+          "endMs": 111389,
+          "text": "to",
+          "syllables": []
+        },
+        {
+          "startMs": 111389,
+          "endMs": 111807,
+          "text": "judge",
+          "syllables": []
+        },
+        {
+          "startMs": 111807,
+          "endMs": 112164,
+          "text": "me",
+          "syllables": []
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 112655,
+      "text": "I can't see clearly when you're gone",
+      "words": [
+        {
+          "startMs": 112655,
+          "endMs": 112902,
+          "text": "I",
+          "syllables": []
+        },
+        {
+          "startMs": 112902,
+          "endMs": 113211,
+          "text": "can't",
+          "syllables": []
+        },
+        {
+          "startMs": 113211,
+          "endMs": 113578,
+          "text": "see",
+          "syllables": []
+        },
+        {
+          "startMs": 113578,
+          "endMs": 114198,
+          "text": "clearly",
+          "syllables": [
+            {
+              "startMs": 113578,
+              "endMs": 113888,
+              "startChar": 0,
+              "endChar": 5
+            },
+            {
+              "startMs": 113888,
+              "endMs": 114198,
+              "startChar": 5,
+              "endChar": 7
+            }
+          ]
+        },
+        {
+          "startMs": 114198,
+          "endMs": 114539,
+          "text": "when",
+          "syllables": []
+        },
+        {
+          "startMs": 114539,
+          "endMs": 115068,
+          "text": "you're",
+          "syllables": []
+        },
+        {
+          "startMs": 115068,
+          "endMs": 117106,
+          "text": "gone",
+          "syllables": []
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 117106,
+      "text": "I said, ooh, I'm blinded by the lights",
+      "words": [
+        {
+          "startMs": 117106,
+          "endMs": 117342,
+          "text": "I",
+          "syllables": []
+        },
+        {
+          "startMs": 117342,
+          "endMs": 117978,
+          "text": "said,",
+          "syllables": []
+        },
+        {
+          "startMs": 117978,
+          "endMs": 120276,
+          "text": "ooh,",
+          "syllables": []
+        },
+        {
+          "startMs": 120276,
+          "endMs": 120707,
+          "text": "I'm",
+          "syllables": []
+        },
+        {
+          "startMs": 120707,
+          "endMs": 121225,
+          "text": "blinded",
+          "syllables": []
+        },
+        {
+          "startMs": 121225,
+          "endMs": 121639,
+          "text": "by",
+          "syllables": []
+        },
+        {
+          "startMs": 121639,
+          "endMs": 121829,
+          "text": "the",
+          "syllables": []
+        },
+        {
+          "startMs": 121829,
+          "endMs": 122782,
+          "text": "lights",
+          "syllables": []
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 122968,
+      "text": "No, I can't sleep until I feel your touch",
+      "words": [
+        {
+          "startMs": 122968,
+          "endMs": 123562,
+          "text": "No,",
+          "syllables": []
+        },
+        {
+          "startMs": 123562,
+          "endMs": 123781,
+          "text": "I",
+          "syllables": []
+        },
+        {
+          "startMs": 123781,
+          "endMs": 124110,
+          "text": "can't",
+          "syllables": []
+        },
+        {
+          "startMs": 124110,
+          "endMs": 124462,
+          "text": "sleep",
+          "syllables": []
+        },
+        {
+          "startMs": 124462,
+          "endMs": 125161,
+          "text": "until",
+          "syllables": [
+            {
+              "startMs": 124462,
+              "endMs": 124934,
+              "startChar": 0,
+              "endChar": 2
+            },
+            {
+              "startMs": 124934,
+              "endMs": 125161,
+              "startChar": 2,
+              "endChar": 5
+            }
+          ]
+        },
+        {
+          "startMs": 125161,
+          "endMs": 125495,
+          "text": "I",
+          "syllables": []
+        },
+        {
+          "startMs": 125495,
+          "endMs": 125829,
+          "text": "feel",
+          "syllables": []
+        },
+        {
+          "startMs": 125829,
+          "endMs": 126612,
+          "text": "your",
+          "syllables": []
+        },
+        {
+          "startMs": 126612,
+          "endMs": 127451,
+          "text": "touch",
+          "syllables": []
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 128240,
+      "text": "I said, ooh, I'm drowning in the night",
+      "words": [
+        {
+          "startMs": 128240,
+          "endMs": 128600,
+          "text": "I",
+          "syllables": []
+        },
+        {
+          "startMs": 128600,
+          "endMs": 129252,
+          "text": "said,",
+          "syllables": []
+        },
+        {
+          "startMs": 129252,
+          "endMs": 131441,
+          "text": "ooh,",
+          "syllables": []
+        },
+        {
+          "startMs": 131441,
+          "endMs": 132000,
+          "text": "I'm",
+          "syllables": []
+        },
+        {
+          "startMs": 132000,
+          "endMs": 132533,
+          "text": "drowning",
+          "syllables": []
+        },
+        {
+          "startMs": 132533,
+          "endMs": 132778,
+          "text": "in",
+          "syllables": []
+        },
+        {
+          "startMs": 132778,
+          "endMs": 133058,
+          "text": "the",
+          "syllables": []
+        },
+        {
+          "startMs": 133058,
+          "endMs": 133950,
+          "text": "night",
+          "syllables": []
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 134199,
+      "text": "Oh, when I'm like this, you're the one I trust",
+      "words": [
+        {
+          "startMs": 134199,
+          "endMs": 134778,
+          "text": "Oh,",
+          "syllables": []
+        },
+        {
+          "startMs": 134778,
+          "endMs": 135020,
+          "text": "when",
+          "syllables": []
+        },
+        {
+          "startMs": 135020,
+          "endMs": 135309,
+          "text": "I'm",
+          "syllables": []
+        },
+        {
+          "startMs": 135309,
+          "endMs": 135652,
+          "text": "like",
+          "syllables": []
+        },
+        {
+          "startMs": 135652,
+          "endMs": 136125,
+          "text": "this,",
+          "syllables": []
+        },
+        {
+          "startMs": 136125,
+          "endMs": 136395,
+          "text": "you're",
+          "syllables": []
+        },
+        {
+          "startMs": 136395,
+          "endMs": 136728,
+          "text": "the",
+          "syllables": []
+        },
+        {
+          "startMs": 136728,
+          "endMs": 137079,
+          "text": "one",
+          "syllables": []
+        },
+        {
+          "startMs": 137079,
+          "endMs": 137896,
+          "text": "I",
+          "syllables": []
+        },
+        {
+          "startMs": 137896,
+          "endMs": 138606,
+          "text": "trust",
+          "syllables": []
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 139610,
+      "text": "I'm just calling back to let you know",
+      "words": [
+        {
+          "startMs": 139610,
+          "endMs": 139899,
+          "text": "I'm",
+          "syllables": []
+        },
+        {
+          "startMs": 139899,
+          "endMs": 140059,
+          "text": "just",
+          "syllables": []
+        },
+        {
+          "startMs": 140059,
+          "endMs": 140353,
+          "text": "calling",
+          "syllables": []
+        },
+        {
+          "startMs": 140353,
+          "endMs": 140726,
+          "text": "back",
+          "syllables": []
+        },
+        {
+          "startMs": 140726,
+          "endMs": 140906,
+          "text": "to",
+          "syllables": []
+        },
+        {
+          "startMs": 140906,
+          "endMs": 141228,
+          "text": "let",
+          "syllables": []
+        },
+        {
+          "startMs": 141228,
+          "endMs": 141445,
+          "text": "you",
+          "syllables": []
+        },
+        {
+          "startMs": 141445,
+          "endMs": 142261,
+          "text": "know",
+          "syllables": []
+        }
+      ],
+      "sungUntilMs": null,
+      "background": {
+        "timeMs": 141720,
+        "text": "(Back to let you know)",
+        "words": [
+          {
+            "startMs": 141720,
+            "endMs": 142154,
+            "text": "(Back",
+            "syllables": []
+          },
+          {
+            "startMs": 142154,
+            "endMs": 142295,
+            "text": "to",
+            "syllables": []
+          },
+          {
+            "startMs": 142295,
+            "endMs": 142706,
+            "text": "let",
+            "syllables": []
+          },
+          {
+            "startMs": 142706,
+            "endMs": 142889,
+            "text": "you",
+            "syllables": []
+          },
+          {
+            "startMs": 142889,
+            "endMs": 143809,
+            "text": "know)",
+            "syllables": []
+          }
+        ],
+        "sungUntilMs": null,
+        "background": null,
+        "alignment": "start"
+      },
+      "alignment": "start"
+    },
+    {
+      "timeMs": 142475,
+      "text": "I could never say it on the phone",
+      "words": [
+        {
+          "startMs": 142475,
+          "endMs": 142674,
+          "text": "I",
+          "syllables": []
+        },
+        {
+          "startMs": 142674,
+          "endMs": 142865,
+          "text": "could",
+          "syllables": []
+        },
+        {
+          "startMs": 142865,
+          "endMs": 143199,
+          "text": "never",
+          "syllables": []
+        },
+        {
+          "startMs": 143199,
+          "endMs": 143574,
+          "text": "say",
+          "syllables": []
+        },
+        {
+          "startMs": 143574,
+          "endMs": 143757,
+          "text": "it",
+          "syllables": []
+        },
+        {
+          "startMs": 143757,
+          "endMs": 144088,
+          "text": "on",
+          "syllables": []
+        },
+        {
+          "startMs": 144088,
+          "endMs": 144256,
+          "text": "the",
+          "syllables": []
+        },
+        {
+          "startMs": 144256,
+          "endMs": 145165,
+          "text": "phone",
+          "syllables": []
+        }
+      ],
+      "sungUntilMs": null,
+      "background": {
+        "timeMs": 144456,
+        "text": "(Say it on the phone)",
+        "words": [
+          {
+            "startMs": 144456,
+            "endMs": 144973,
+            "text": "(Say",
+            "syllables": []
+          },
+          {
+            "startMs": 144973,
+            "endMs": 145148,
+            "text": "it",
+            "syllables": []
+          },
+          {
+            "startMs": 145148,
+            "endMs": 145507,
+            "text": "on",
+            "syllables": []
+          },
+          {
+            "startMs": 145507,
+            "endMs": 145676,
+            "text": "the",
+            "syllables": []
+          },
+          {
+            "startMs": 145676,
+            "endMs": 146452,
+            "text": "phone)",
+            "syllables": []
+          }
+        ],
+        "sungUntilMs": null,
+        "background": null,
+        "alignment": "start"
+      },
+      "alignment": "start"
+    },
+    {
+      "timeMs": 145620,
+      "text": "Will never let you go this time",
+      "words": [
+        {
+          "startMs": 145620,
+          "endMs": 146013,
+          "text": "Will",
+          "syllables": []
+        },
+        {
+          "startMs": 146013,
+          "endMs": 146536,
+          "text": "never",
+          "syllables": [
+            {
+              "startMs": 146013,
+              "endMs": 146353,
+              "startChar": 0,
+              "endChar": 2
+            },
+            {
+              "startMs": 146353,
+              "endMs": 146536,
+              "startChar": 2,
+              "endChar": 5
+            }
+          ]
+        },
+        {
+          "startMs": 146536,
+          "endMs": 146894,
+          "text": "let",
+          "syllables": []
+        },
+        {
+          "startMs": 146894,
+          "endMs": 147144,
+          "text": "you",
+          "syllables": []
+        },
+        {
+          "startMs": 147144,
+          "endMs": 147773,
+          "text": "go",
+          "syllables": []
+        },
+        {
+          "startMs": 148093,
+          "endMs": 148492,
+          "text": "this",
+          "syllables": []
+        },
+        {
+          "startMs": 148492,
+          "endMs": 150254,
+          "text": "time",
+          "syllables": []
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 150712,
+      "text": "I said, ooh, I'm blinded by the lights",
+      "words": [
+        {
+          "startMs": 150712,
+          "endMs": 151098,
+          "text": "I",
+          "syllables": []
+        },
+        {
+          "startMs": 151098,
+          "endMs": 151638,
+          "text": "said,",
+          "syllables": []
+        },
+        {
+          "startMs": 151638,
+          "endMs": 153995,
+          "text": "ooh,",
+          "syllables": []
+        },
+        {
+          "startMs": 153995,
+          "endMs": 154458,
+          "text": "I'm",
+          "syllables": []
+        },
+        {
+          "startMs": 154458,
+          "endMs": 155043,
+          "text": "blinded",
+          "syllables": []
+        },
+        {
+          "startMs": 155043,
+          "endMs": 155276,
+          "text": "by",
+          "syllables": []
+        },
+        {
+          "startMs": 155276,
+          "endMs": 155500,
+          "text": "the",
+          "syllables": []
+        },
+        {
+          "startMs": 155500,
+          "endMs": 156521,
+          "text": "lights",
+          "syllables": []
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 156651,
+      "text": "No, I can't sleep until I feel your touch",
+      "words": [
+        {
+          "startMs": 156651,
+          "endMs": 157269,
+          "text": "No,",
+          "syllables": []
+        },
+        {
+          "startMs": 157269,
+          "endMs": 157469,
+          "text": "I",
+          "syllables": []
+        },
+        {
+          "startMs": 157469,
+          "endMs": 157755,
+          "text": "can't",
+          "syllables": []
+        },
+        {
+          "startMs": 157755,
+          "endMs": 158142,
+          "text": "sleep",
+          "syllables": []
+        },
+        {
+          "startMs": 158142,
+          "endMs": 158841,
+          "text": "until",
+          "syllables": [
+            {
+              "startMs": 158142,
+              "endMs": 158623,
+              "startChar": 0,
+              "endChar": 2
+            },
+            {
+              "startMs": 158623,
+              "endMs": 158841,
+              "startChar": 2,
+              "endChar": 5
+            }
+          ]
+        },
+        {
+          "startMs": 158841,
+          "endMs": 159131,
+          "text": "I",
+          "syllables": []
+        },
+        {
+          "startMs": 159131,
+          "endMs": 159494,
+          "text": "feel",
+          "syllables": []
+        },
+        {
+          "startMs": 159494,
+          "endMs": 160324,
+          "text": "your",
+          "syllables": []
+        },
+        {
+          "startMs": 160324,
+          "endMs": 161019,
+          "text": "touch",
+          "syllables": []
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 161019,
+      "text": "Hey, hey, hey",
+      "words": [
+        {
+          "startMs": 161019,
+          "endMs": 161515,
+          "text": "Hey,",
+          "syllables": []
+        },
+        {
+          "startMs": 161770,
+          "endMs": 162186,
+          "text": "hey,",
+          "syllables": []
+        },
+        {
+          "startMs": 162487,
+          "endMs": 162987,
+          "text": "hey",
+          "syllables": []
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 162987,
+      "text": "",
+      "words": [],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 172186,
+      "text": "Hey, hey, hey",
+      "words": [
+        {
+          "startMs": 172186,
+          "endMs": 172685,
+          "text": "Hey,",
+          "syllables": []
+        },
+        {
+          "startMs": 172968,
+          "endMs": 173385,
+          "text": "hey,",
+          "syllables": []
+        },
+        {
+          "startMs": 173716,
+          "endMs": 174164,
+          "text": "hey",
+          "syllables": []
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 174164,
+      "text": "",
+      "words": [],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 184342,
+      "text": "I said, ooh, I'm blinded by the lights",
+      "words": [
+        {
+          "startMs": 184342,
+          "endMs": 184671,
+          "text": "I",
+          "syllables": []
+        },
+        {
+          "startMs": 184671,
+          "endMs": 185302,
+          "text": "said,",
+          "syllables": []
+        },
+        {
+          "startMs": 185302,
+          "endMs": 187596,
+          "text": "ooh,",
+          "syllables": []
+        },
+        {
+          "startMs": 187596,
+          "endMs": 188054,
+          "text": "I'm",
+          "syllables": []
+        },
+        {
+          "startMs": 188054,
+          "endMs": 188646,
+          "text": "blinded",
+          "syllables": []
+        },
+        {
+          "startMs": 188646,
+          "endMs": 189018,
+          "text": "by",
+          "syllables": []
+        },
+        {
+          "startMs": 189018,
+          "endMs": 189167,
+          "text": "the",
+          "syllables": []
+        },
+        {
+          "startMs": 189167,
+          "endMs": 190231,
+          "text": "lights",
+          "syllables": []
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    },
+    {
+      "timeMs": 190387,
+      "text": "No, I can't sleep until I feel your touch",
+      "words": [
+        {
+          "startMs": 190387,
+          "endMs": 190907,
+          "text": "No,",
+          "syllables": []
+        },
+        {
+          "startMs": 190907,
+          "endMs": 191132,
+          "text": "I",
+          "syllables": []
+        },
+        {
+          "startMs": 191132,
+          "endMs": 191406,
+          "text": "can't",
+          "syllables": []
+        },
+        {
+          "startMs": 191406,
+          "endMs": 191785,
+          "text": "sleep",
+          "syllables": []
+        },
+        {
+          "startMs": 191785,
+          "endMs": 192525,
+          "text": "until",
+          "syllables": [
+            {
+              "startMs": 191785,
+              "endMs": 192306,
+              "startChar": 0,
+              "endChar": 2
+            },
+            {
+              "startMs": 192306,
+              "endMs": 192525,
+              "startChar": 2,
+              "endChar": 5
+            }
+          ]
+        },
+        {
+          "startMs": 192525,
+          "endMs": 192818,
+          "text": "I",
+          "syllables": []
+        },
+        {
+          "startMs": 192818,
+          "endMs": 193184,
+          "text": "feel",
+          "syllables": []
+        },
+        {
+          "startMs": 193184,
+          "endMs": 194043,
+          "text": "your",
+          "syllables": []
+        },
+        {
+          "startMs": 194043,
+          "endMs": 194870,
+          "text": "touch",
+          "syllables": []
+        }
+      ],
+      "sungUntilMs": null,
+      "background": null,
+      "alignment": "start"
+    }
+  ],
+  "ttml": "<tt xmlns=\"http://www.w3.org/ns/ttml\" xmlns:lrc=\"http://lrc.red/lyric-ttml-internal\" xmlns:ttm=\"http://www.w3.org/ns/ttml#metadata\" lrc:timing=\"Word\" xml:lang=\"en\"><head><metadata><ttm:agent type=\"person\" xml:id=\"v1\"><ttm:name type=\"full\">Vocal 1</ttm:name></ttm:agent><sourceMetadata xmlns=\"http://lrc.red/lyric-ttml-internal\" leadingSilence=\"0\"><translations/><songwriters><songwriter>Abel Tesfaye</songwriter><songwriter>Ahmad Balshe</songwriter><songwriter>Jason Quenneville</songwriter><songwriter>Max Martin</songwriter><songwriter>Oscar Thomas Holter</songwriter></songwriters><audio lyricOffset=\"1.115\" role=\"spatial\"/></sourceMetadata></metadata></head><body dur=\"3:21.570\"><div begin=\"27.395\" end=\"48.621\" lrc:songPart=\"Verse\"><p begin=\"27.395\" end=\"28.960\" lrc:key=\"L1\" ttm:agent=\"v1\"><span begin=\"27.395\" end=\"27.549\">I</span> <span begin=\"27.549\" end=\"27.740\">been</span> <span begin=\"27.740\" end=\"28.077\">tryna</span> <span begin=\"28.077\" end=\"28.960\">call</span></p><p begin=\"30.189\" end=\"32.529\" lrc:key=\"L2\" ttm:agent=\"v1\"><span begin=\"30.189\" end=\"30.396\">I've</span> <span begin=\"30.396\" end=\"30.642\">been</span> <span begin=\"30.642\" end=\"30.799\">on</span> <span begin=\"30.799\" end=\"30.984\">my</span> <span begin=\"30.984\" end=\"31.245\">own</span> <span begin=\"31.245\" end=\"31.498\">for</span> <span begin=\"31.498\" end=\"31.839\">long</span> <span begin=\"31.839\" end=\"31.996\">e</span><span begin=\"31.996\" end=\"32.529\">nough</span></p><p begin=\"32.873\" end=\"37.394\" lrc:key=\"L3\" ttm:agent=\"v1\"><span begin=\"32.873\" end=\"33.346\">Maybe</span> <span begin=\"33.346\" end=\"33.513\">you</span> <span begin=\"33.513\" end=\"33.691\">can</span> <span begin=\"33.691\" end=\"34.057\">show</span> <span begin=\"34.057\" end=\"34.260\">me</span> <span begin=\"34.260\" end=\"34.628\">how</span> <span begin=\"34.628\" end=\"34.800\">to</span> <span begin=\"34.800\" end=\"35.382\">love,</span> <span begin=\"35.729\" end=\"36.489\">may</span><span begin=\"36.489\" end=\"37.394\">be</span></p><p begin=\"38.466\" end=\"40.259\" lrc:key=\"L4\" ttm:agent=\"v1\"><span begin=\"38.466\" end=\"38.675\">I'm</span> <span begin=\"38.675\" end=\"38.972\">going</span> <span begin=\"38.972\" end=\"39.164\">through</span> <span begin=\"39.164\" end=\"39.307\">with</span><span begin=\"39.307\" end=\"40.259\">drawals</span></p><p begin=\"41.419\" end=\"43.887\" lrc:key=\"L5\" ttm:agent=\"v1\"><span begin=\"41.419\" end=\"41.639\">You</span> <span begin=\"41.639\" end=\"41.838\">don't</span> <span begin=\"41.838\" end=\"42.144\">even</span> <span begin=\"42.144\" end=\"42.499\">have</span> <span begin=\"42.499\" end=\"42.677\">to</span> <span begin=\"42.677\" end=\"42.972\">do</span> <span begin=\"42.972\" end=\"43.215\">too</span> <span begin=\"43.215\" end=\"43.887\">much</span></p><p begin=\"44.215\" end=\"48.621\" lrc:key=\"L6\" ttm:agent=\"v1\"><span begin=\"44.215\" end=\"44.426\">You</span> <span begin=\"44.426\" end=\"44.592\">can</span> <span begin=\"44.592\" end=\"44.781\">turn</span> <span begin=\"44.781\" end=\"45.030\">me</span> <span begin=\"45.030\" end=\"45.279\">on</span> <span begin=\"45.279\" end=\"45.481\">with</span> <span begin=\"45.481\" end=\"45.828\">just</span> <span begin=\"45.828\" end=\"45.983\">a</span> <span begin=\"45.983\" end=\"46.686\">touch,</span> <span begin=\"46.993\" end=\"47.714\">ba</span><span begin=\"47.714\" end=\"48.621\">by</span></p></div><div begin=\"49.631\" end=\"1:00.964\" lrc:songPart=\"PreChorus\"><p begin=\"49.631\" end=\"50.784\" lrc:key=\"L7\" ttm:agent=\"v1\"><span begin=\"49.631\" end=\"49.877\">I</span> <span begin=\"49.877\" end=\"50.083\">look</span> <span begin=\"50.083\" end=\"50.430\">around</span> <span begin=\"50.430\" end=\"50.784\">and</span></p><p begin=\"50.814\" end=\"53.485\" lrc:key=\"L8\" ttm:agent=\"v1\"><span begin=\"50.814\" end=\"51.180\">Sin</span> <span begin=\"51.180\" end=\"51.705\">City's</span> <span begin=\"51.705\" end=\"52.133\">cold</span> <span begin=\"52.133\" end=\"52.467\">and</span> <span begin=\"52.467\" end=\"52.863\">emp</span><span begin=\"52.863\" end=\"53.485\">ty</span></p><p begin=\"53.712\" end=\"56.096\" lrc:key=\"L9\" ttm:agent=\"v1\"><span begin=\"53.712\" end=\"54.082\">No</span> <span begin=\"54.082\" end=\"54.307\">one's</span> <span begin=\"54.307\" end=\"54.609\">a</span><span begin=\"54.609\" end=\"54.968\">round</span> <span begin=\"54.968\" end=\"55.301\">to</span> <span begin=\"55.301\" end=\"55.666\">judge</span> <span begin=\"55.666\" end=\"56.096\">me</span></p><p begin=\"56.503\" end=\"1:00.964\" lrc:key=\"L10\" ttm:agent=\"v1\"><span begin=\"56.503\" end=\"56.805\">I</span> <span begin=\"56.805\" end=\"57.059\">can't</span> <span begin=\"57.059\" end=\"57.426\">see</span> <span begin=\"57.426\" end=\"57.780\">clear</span><span begin=\"57.780\" end=\"58.064\">ly</span> <span begin=\"58.064\" end=\"58.388\">when</span> <span begin=\"58.388\" end=\"58.916\">you're</span> <span begin=\"58.916\" end=\"1:00.964\">gone</span></p></div><div begin=\"1:00.964\" end=\"1:24.335\" lrc:songPart=\"Chorus\"><p begin=\"1:00.964\" end=\"1:06.652\" lrc:key=\"L11\" ttm:agent=\"v1\"><span begin=\"1:00.964\" end=\"1:01.221\">I</span> <span begin=\"1:01.221\" end=\"1:01.790\">said,</span> <span begin=\"1:01.790\" end=\"1:04.047\">ooh,</span> <span begin=\"1:04.047\" end=\"1:04.588\">I'm</span> <span begin=\"1:04.588\" end=\"1:05.172\">blinded</span> <span begin=\"1:05.172\" end=\"1:05.506\">by</span> <span begin=\"1:05.506\" end=\"1:05.688\">the</span> <span begin=\"1:05.688\" end=\"1:06.652\">lights</span></p><p begin=\"1:06.862\" end=\"1:11.345\" lrc:key=\"L12\" ttm:agent=\"v1\"><span begin=\"1:06.862\" end=\"1:07.451\">No,</span> <span begin=\"1:07.451\" end=\"1:07.613\">I</span> <span begin=\"1:07.613\" end=\"1:07.924\">can't</span> <span begin=\"1:07.924\" end=\"1:08.332\">sleep</span> <span begin=\"1:08.332\" end=\"1:08.741\">un</span><span begin=\"1:08.741\" end=\"1:09.014\">til</span> <span begin=\"1:09.014\" end=\"1:09.307\">I</span> <span begin=\"1:09.307\" end=\"1:09.620\">feel</span> <span begin=\"1:09.620\" end=\"1:10.511\">your</span> <span begin=\"1:10.511\" end=\"1:11.345\">touch</span></p><p begin=\"1:12.082\" end=\"1:17.791\" lrc:key=\"L13\" ttm:agent=\"v1\"><span begin=\"1:12.082\" end=\"1:12.441\">I</span> <span begin=\"1:12.441\" end=\"1:13.060\">said,</span> <span begin=\"1:13.060\" end=\"1:15.282\">ooh,</span> <span begin=\"1:15.282\" end=\"1:15.841\">I'm</span> <span begin=\"1:15.841\" end=\"1:16.374\">drowning</span> <span begin=\"1:16.374\" end=\"1:16.688\">in</span> <span begin=\"1:16.688\" end=\"1:16.899\">the</span> <span begin=\"1:16.899\" end=\"1:17.791\">night</span></p><p begin=\"1:18.093\" end=\"1:22.455\" lrc:key=\"L14\" ttm:agent=\"v1\"><span begin=\"1:18.093\" end=\"1:18.620\">Oh,</span> <span begin=\"1:18.620\" end=\"1:18.864\">when</span> <span begin=\"1:18.864\" end=\"1:19.151\">I'm</span> <span begin=\"1:19.151\" end=\"1:19.496\">like</span> <span begin=\"1:19.496\" end=\"1:19.996\">this,</span> <span begin=\"1:19.996\" end=\"1:20.248\">you're</span> <span begin=\"1:20.248\" end=\"1:20.614\">the</span> <span begin=\"1:20.614\" end=\"1:20.948\">one</span> <span begin=\"1:20.948\" end=\"1:21.735\">I</span> <span begin=\"1:21.735\" end=\"1:22.455\">trust</span></p><p begin=\"1:22.455\" end=\"1:24.335\" lrc:key=\"L15\" ttm:agent=\"v1\"><span begin=\"1:22.455\" end=\"1:22.888\">Hey,</span> <span begin=\"1:23.170\" end=\"1:23.564\">hey,</span> <span begin=\"1:23.881\" end=\"1:24.335\">hey</span></p></div><div begin=\"1:34.604\" end=\"1:47.105\" lrc:songPart=\"Verse\"><p begin=\"1:34.604\" end=\"1:36.272\" lrc:key=\"L16\" ttm:agent=\"v1\"><span begin=\"1:34.604\" end=\"1:34.815\">I'm</span> <span begin=\"1:34.815\" end=\"1:35.183\">running</span> <span begin=\"1:35.183\" end=\"1:35.351\">out</span> <span begin=\"1:35.351\" end=\"1:35.500\">of</span> <span begin=\"1:35.500\" end=\"1:36.272\">time</span></p><p begin=\"1:37.416\" end=\"1:40.022\" lrc:key=\"L17\" ttm:agent=\"v1\"><span begin=\"1:37.416\" end=\"1:37.599\">'Cause</span> <span begin=\"1:37.599\" end=\"1:37.786\">I</span> <span begin=\"1:37.786\" end=\"1:37.950\">can</span> <span begin=\"1:37.950\" end=\"1:38.126\">see</span> <span begin=\"1:38.126\" end=\"1:38.317\">the</span> <span begin=\"1:38.317\" end=\"1:38.654\">sun</span> <span begin=\"1:38.654\" end=\"1:38.884\">light</span> <span begin=\"1:38.884\" end=\"1:39.063\">up</span> <span begin=\"1:39.150\" end=\"1:39.302\">the</span> <span begin=\"1:39.302\" end=\"1:40.022\">sky</span></p><p begin=\"1:40.282\" end=\"1:44.666\" lrc:key=\"L18\" ttm:agent=\"v1\"><span begin=\"1:40.282\" end=\"1:40.621\">So</span> <span begin=\"1:40.621\" end=\"1:40.774\">I</span> <span begin=\"1:40.774\" end=\"1:40.960\">hit</span> <span begin=\"1:40.960\" end=\"1:41.160\">the</span> <span begin=\"1:41.160\" end=\"1:41.477\">road</span> <span begin=\"1:41.477\" end=\"1:41.677\">in</span> <span begin=\"1:41.677\" end=\"1:41.980\">o</span><span begin=\"1:41.980\" end=\"1:42.176\">ver</span><span begin=\"1:42.176\" end=\"1:42.909\">drive,</span> <span begin=\"1:43.230\" end=\"1:43.894\">ba</span><span begin=\"1:43.894\" end=\"1:44.666\">by</span></p><p begin=\"1:45.302\" end=\"1:47.105\" lrc:key=\"L19\" ttm:agent=\"v1\"><span begin=\"1:45.302\" end=\"1:45.705\">Oh-</span><span begin=\"1:45.705\" end=\"1:46.067\">oh-</span><span begin=\"1:46.067\" end=\"1:46.398\">oh-</span><span begin=\"1:46.398\" end=\"1:46.768\">oh-</span><span begin=\"1:46.768\" end=\"1:47.105\">oh</span></p></div><div begin=\"1:47.105\" end=\"1:57.106\" lrc:songPart=\"PreChorus\"><p begin=\"1:47.105\" end=\"1:49.596\" lrc:key=\"L20\" ttm:agent=\"v1\"><span begin=\"1:47.105\" end=\"1:47.347\">The</span> <span begin=\"1:47.347\" end=\"1:47.930\">city's</span> <span begin=\"1:47.930\" end=\"1:48.313\">cold</span> <span begin=\"1:48.313\" end=\"1:48.647\">and</span> <span begin=\"1:48.647\" end=\"1:48.995\">emp</span><span begin=\"1:48.995\" end=\"1:49.596\">ty</span></p><p begin=\"1:49.815\" end=\"1:52.164\" lrc:key=\"L21\" ttm:agent=\"v1\"><span begin=\"1:49.815\" end=\"1:50.223\">No</span> <span begin=\"1:50.223\" end=\"1:50.445\">one's</span> <span begin=\"1:50.445\" end=\"1:50.746\">a</span><span begin=\"1:50.746\" end=\"1:51.122\">round</span> <span begin=\"1:51.122\" end=\"1:51.389\">to</span> <span begin=\"1:51.389\" end=\"1:51.807\">judge</span> <span begin=\"1:51.807\" end=\"1:52.164\">me</span></p><p begin=\"1:52.655\" end=\"1:57.106\" lrc:key=\"L22\" ttm:agent=\"v1\"><span begin=\"1:52.655\" end=\"1:52.903\">I</span> <span begin=\"1:52.903\" end=\"1:53.211\">can't</span> <span begin=\"1:53.211\" end=\"1:53.578\">see</span> <span begin=\"1:53.578\" end=\"1:53.888\">clear</span><span begin=\"1:53.888\" end=\"1:54.198\">ly</span> <span begin=\"1:54.198\" end=\"1:54.540\">when</span> <span begin=\"1:54.540\" end=\"1:55.068\">you're</span> <span begin=\"1:55.068\" end=\"1:57.106\">gone</span></p></div><div begin=\"1:57.106\" end=\"2:18.606\" lrc:songPart=\"Chorus\"><p begin=\"1:57.106\" end=\"2:02.782\" lrc:key=\"L23\" ttm:agent=\"v1\"><span begin=\"1:57.106\" end=\"1:57.342\">I</span> <span begin=\"1:57.342\" end=\"1:57.978\">said,</span> <span begin=\"1:57.978\" end=\"2:00.276\">ooh,</span> <span begin=\"2:00.276\" end=\"2:00.707\">I'm</span> <span begin=\"2:00.707\" end=\"2:01.225\">blinded</span> <span begin=\"2:01.225\" end=\"2:01.639\">by</span> <span begin=\"2:01.639\" end=\"2:01.829\">the</span> <span begin=\"2:01.829\" end=\"2:02.782\">lights</span></p><p begin=\"2:02.968\" end=\"2:07.451\" lrc:key=\"L24\" ttm:agent=\"v1\"><span begin=\"2:02.968\" end=\"2:03.562\">No,</span> <span begin=\"2:03.562\" end=\"2:03.781\">I</span> <span begin=\"2:03.781\" end=\"2:04.110\">can't</span> <span begin=\"2:04.110\" end=\"2:04.462\">sleep</span> <span begin=\"2:04.462\" end=\"2:04.934\">un</span><span begin=\"2:04.934\" end=\"2:05.161\">til</span> <span begin=\"2:05.161\" end=\"2:05.495\">I</span> <span begin=\"2:05.495\" end=\"2:05.829\">feel</span> <span begin=\"2:05.829\" end=\"2:06.612\">your</span> <span begin=\"2:06.612\" end=\"2:07.451\">touch</span></p><p begin=\"2:08.241\" end=\"2:13.950\" lrc:key=\"L25\" ttm:agent=\"v1\"><span begin=\"2:08.241\" end=\"2:08.600\">I</span> <span begin=\"2:08.600\" end=\"2:09.253\">said,</span> <span begin=\"2:09.253\" end=\"2:11.441\">ooh,</span> <span begin=\"2:11.441\" end=\"2:12.000\">I'm</span> <span begin=\"2:12.000\" end=\"2:12.533\">drowning</span> <span begin=\"2:12.533\" end=\"2:12.778\">in</span> <span begin=\"2:12.778\" end=\"2:13.058\">the</span> <span begin=\"2:13.058\" end=\"2:13.950\">night</span></p><p begin=\"2:14.199\" end=\"2:18.606\" lrc:key=\"L26\" ttm:agent=\"v1\"><span begin=\"2:14.199\" end=\"2:14.778\">Oh,</span> <span begin=\"2:14.778\" end=\"2:15.020\">when</span> <span begin=\"2:15.020\" end=\"2:15.309\">I'm</span> <span begin=\"2:15.309\" end=\"2:15.652\">like</span> <span begin=\"2:15.652\" end=\"2:16.125\">this,</span> <span begin=\"2:16.125\" end=\"2:16.395\">you're</span> <span begin=\"2:16.395\" end=\"2:16.729\">the</span> <span begin=\"2:16.729\" end=\"2:17.080\">one</span> <span begin=\"2:17.080\" end=\"2:17.896\">I</span> <span begin=\"2:17.896\" end=\"2:18.606\">trust</span></p></div><div begin=\"2:19.610\" end=\"2:30.254\" lrc:songPart=\"Bridge\"><p begin=\"2:19.610\" end=\"2:23.809\" lrc:key=\"L27\" ttm:agent=\"v1\"><span begin=\"2:19.610\" end=\"2:19.899\">I'm</span> <span begin=\"2:19.899\" end=\"2:20.059\">just</span> <span begin=\"2:20.059\" end=\"2:20.353\">calling</span> <span begin=\"2:20.353\" end=\"2:20.726\">back</span> <span begin=\"2:20.726\" end=\"2:20.906\">to</span> <span begin=\"2:20.906\" end=\"2:21.228\">let</span> <span begin=\"2:21.228\" end=\"2:21.445\">you</span> <span begin=\"2:21.445\" end=\"2:22.261\">know</span> <span ttm:role=\"x-bg\"><span begin=\"2:21.720\" end=\"2:22.154\">(Back</span> <span begin=\"2:22.154\" end=\"2:22.295\">to</span> <span begin=\"2:22.295\" end=\"2:22.706\">let</span> <span begin=\"2:22.706\" end=\"2:22.889\">you</span> <span begin=\"2:22.889\" end=\"2:23.809\">know)</span></span></p><p begin=\"2:22.475\" end=\"2:26.452\" lrc:key=\"L28\" ttm:agent=\"v1\"><span begin=\"2:22.475\" end=\"2:22.674\">I</span> <span begin=\"2:22.674\" end=\"2:22.865\">could</span> <span begin=\"2:22.865\" end=\"2:23.199\">never</span> <span begin=\"2:23.199\" end=\"2:23.574\">say</span> <span begin=\"2:23.574\" end=\"2:23.757\">it</span> <span begin=\"2:23.757\" end=\"2:24.088\">on</span> <span begin=\"2:24.088\" end=\"2:24.256\">the</span> <span begin=\"2:24.256\" end=\"2:25.165\">phone</span> <span ttm:role=\"x-bg\"><span begin=\"2:24.456\" end=\"2:24.973\">(Say</span> <span begin=\"2:24.973\" end=\"2:25.148\">it</span> <span begin=\"2:25.148\" end=\"2:25.507\">on</span> <span begin=\"2:25.507\" end=\"2:25.676\">the</span> <span begin=\"2:25.676\" end=\"2:26.452\">phone)</span></span></p><p begin=\"2:25.620\" end=\"2:30.254\" lrc:key=\"L29\" ttm:agent=\"v1\"><span begin=\"2:25.620\" end=\"2:26.013\">Will</span> <span begin=\"2:26.013\" end=\"2:26.354\">ne</span><span begin=\"2:26.354\" end=\"2:26.536\">ver</span> <span begin=\"2:26.536\" end=\"2:26.894\">let</span> <span begin=\"2:26.894\" end=\"2:27.144\">you</span> <span begin=\"2:27.144\" end=\"2:27.773\">go</span> <span begin=\"2:28.093\" end=\"2:28.492\">this</span> <span begin=\"2:28.492\" end=\"2:30.254\">time</span></p></div><div begin=\"2:30.712\" end=\"2:54.164\" lrc:songPart=\"Chorus\"><p begin=\"2:30.712\" end=\"2:36.521\" lrc:key=\"L30\" ttm:agent=\"v1\"><span begin=\"2:30.712\" end=\"2:31.098\">I</span> <span begin=\"2:31.098\" end=\"2:31.638\">said,</span> <span begin=\"2:31.638\" end=\"2:33.995\">ooh,</span> <span begin=\"2:33.995\" end=\"2:34.458\">I'm</span> <span begin=\"2:34.458\" end=\"2:35.043\">blinded</span> <span begin=\"2:35.043\" end=\"2:35.276\">by</span> <span begin=\"2:35.276\" end=\"2:35.500\">the</span> <span begin=\"2:35.500\" end=\"2:36.521\">lights</span></p><p begin=\"2:36.651\" end=\"2:41.019\" lrc:key=\"L31\" ttm:agent=\"v1\"><span begin=\"2:36.651\" end=\"2:37.269\">No,</span> <span begin=\"2:37.269\" end=\"2:37.469\">I</span> <span begin=\"2:37.469\" end=\"2:37.755\">can't</span> <span begin=\"2:37.755\" end=\"2:38.142\">sleep</span> <span begin=\"2:38.142\" end=\"2:38.623\">un</span><span begin=\"2:38.623\" end=\"2:38.841\">til</span> <span begin=\"2:38.841\" end=\"2:39.131\">I</span> <span begin=\"2:39.131\" end=\"2:39.494\">feel</span> <span begin=\"2:39.494\" end=\"2:40.324\">your</span> <span begin=\"2:40.324\" end=\"2:41.019\">touch</span></p><p begin=\"2:41.019\" end=\"2:42.987\" lrc:key=\"L32\" ttm:agent=\"v1\"><span begin=\"2:41.019\" end=\"2:41.515\">Hey,</span> <span begin=\"2:41.770\" end=\"2:42.186\">hey,</span> <span begin=\"2:42.487\" end=\"2:42.987\">hey</span></p><p begin=\"2:52.186\" end=\"2:54.164\" lrc:key=\"L33\" ttm:agent=\"v1\"><span begin=\"2:52.186\" end=\"2:52.685\">Hey,</span> <span begin=\"2:52.968\" end=\"2:53.385\">hey,</span> <span begin=\"2:53.717\" end=\"2:54.164\">hey</span></p></div><div begin=\"3:04.342\" end=\"3:14.870\" lrc:songPart=\"Outro\"><p begin=\"3:04.342\" end=\"3:10.231\" lrc:key=\"L34\" ttm:agent=\"v1\"><span begin=\"3:04.342\" end=\"3:04.671\">I</span> <span begin=\"3:04.671\" end=\"3:05.302\">said,</span> <span begin=\"3:05.302\" end=\"3:07.596\">ooh,</span> <span begin=\"3:07.596\" end=\"3:08.054\">I'm</span> <span begin=\"3:08.054\" end=\"3:08.646\">blinded</span> <span begin=\"3:08.646\" end=\"3:09.018\">by</span> <span begin=\"3:09.018\" end=\"3:09.167\">the</span> <span begin=\"3:09.167\" end=\"3:10.231\">lights</span></p><p begin=\"3:10.387\" end=\"3:14.870\" lrc:key=\"L35\" ttm:agent=\"v1\"><span begin=\"3:10.387\" end=\"3:10.907\">No,</span> <span begin=\"3:10.907\" end=\"3:11.132\">I</span> <span begin=\"3:11.132\" end=\"3:11.406\">can't</span> <span begin=\"3:11.406\" end=\"3:11.785\">sleep</span> <span begin=\"3:11.785\" end=\"3:12.306\">un</span><span begin=\"3:12.306\" end=\"3:12.525\">til</span> <span begin=\"3:12.525\" end=\"3:12.818\">I</span> <span begin=\"3:12.818\" end=\"3:13.184\">feel</span> <span begin=\"3:13.184\" end=\"3:14.043\">your</span> <span begin=\"3:14.043\" end=\"3:14.870\">touch</span></p></div></body></tt>",
+  "wordSynced": true,
+  "synced": true
+}

@@ -1,0 +1,1113 @@
+{
+  "shelves": [
+    {
+      "title": "New albums & singles",
+      "strapline": null,
+      "layout": "square",
+      "items": [
+        {
+          "kind": "album",
+          "id": "MPREb_7bFAmnMZp3M",
+          "title": "Ikaw Sana",
+          "subtitle": "Single • The Version Sessions",
+          "artists": [
+            {
+              "name": "The Version Sessions",
+              "id": "UCCmHkrzvFDiA1Khe2UxgrFQ"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/HV9k_73C3zH5hmPwgkK7tOB_7islr-Ps0_domMb_duS0H4ZhU-1vjx7B17mzYZQDLspCDqlk7C6CJJCP=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_0jztP6rFCLf",
+          "title": "Na Para Bang",
+          "subtitle": "Single • SUNDAY GRIT PH",
+          "artists": [
+            {
+              "name": "SUNDAY GRIT PH",
+              "id": "UCXzg18rrlkp4mV9IwsPTdkg"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/x4LmWxjVpWWextSRTfw6mqNNIzC8F9qa33ssg4PJGpYNQl6cxeIub-3hZIXqFW820lDd6CtH7kpqLf6HOg=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_YIiSQl7EHGt",
+          "title": "From the Start",
+          "subtitle": "Single • Reverie Music",
+          "artists": [
+            {
+              "name": "Reverie Music",
+              "id": "UCjXzID8N3hS3YNqNVYxyNdQ"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/8q6Z0D0MeUNx_sdib3VJHMKsM2M2VBxHtrSg5OYZvQM2OQtT3v2lzKJHVY0LuU1_2XnwVOQXtJ7nMrrzaQ=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_vjGNjaKhkaU",
+          "title": "I Never Meant To Fall In Love With You",
+          "subtitle": "Single • LenzTone Music",
+          "artists": [
+            {
+              "name": "LenzTone Music",
+              "id": "UCACSLsvoW1WqPt58v-5Iyrg"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/H2ttFarIMWtrkjzut4Epxme79tI5saAtwLN7nSGudfwKl0Kb7daUE7GMJaQN9JaC1heCEBLDrBmtT60=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_DhUnDu4jS9h",
+          "title": "WALANG-HIYA FEELING MO MAY POSISYON KA",
+          "subtitle": "Single • PMV OFFICIAL CHANNEL",
+          "artists": [
+            {
+              "name": "PMV OFFICIAL CHANNEL",
+              "id": "UCC05Y6TZtqqG6MmHrafeR0A"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/4MJ-N3hFOYKuwIix0pm7mg34MbL8NmIu18gocFyoUcqzqBNzVOKMsbuMQodtPu9ntwpLy4kFe6CmHs0=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_paCOgL8cQTm",
+          "title": "I Asked God For Love",
+          "subtitle": "Single • Lapudas",
+          "artists": [
+            {
+              "name": "Lapudas",
+              "id": "UCmhwb5qlsp88thEo5RqdE7A"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/tmHQesgEuRICEPtcVi4T5EgwaIJS8Gc1zprNEErMiOADKYH-IQW8TTbxT68TLIXUCgO5JR6jxYMgMlCx=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_eKsPoRGmva6",
+          "title": "Mr. Kupido",
+          "subtitle": "Single • REINE MUSIC OFFICIAL",
+          "artists": [
+            {
+              "name": "REINE MUSIC OFFICIAL",
+              "id": "UC6-a-JiaCm02QDAckyF8mSg"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/lY-OmcfKrYWfTdRszb43ZZY7nZfpDN2BqHo9Kmfku2tCy-n125uV4YHBpOP5NCjM91jGItUZIa88mg=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_NswJLLOHGe5",
+          "title": "Kabit Kabit/Taban Taban",
+          "subtitle": "Single • Seth Pacaanas",
+          "artists": [
+            {
+              "name": "Seth Pacaanas",
+              "id": "UCEjGlaf9V03C2I73gds_oGA"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/dm49PAufuuaJ1Lr1CXppChHl0gt-Z9gHu5TPRvGn7oImGr7dVS6XYGSb8V8S_OdOY1DLA6OLnSKc1bmpwg=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_fttNqdp4i34",
+          "title": "When Tears Speak for Me",
+          "subtitle": "Album • Eliza vibe's",
+          "artists": [
+            {
+              "name": "Eliza vibe's",
+              "id": "UCytTP4fNuslweHzC8uvC7wQ"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/9M8U-OacIrLa2ifaO6tZZ2uW0u9N0_Tv-I7KJVLTnMRuG24OeF3p3sPv2iwR7hERoSCm2ykp3bWTtBIU=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_NUDYsyGKUFX",
+          "title": "Napapagod din",
+          "subtitle": "Single • Michael Dutchi Libranda",
+          "artists": [
+            {
+              "name": "Michael Dutchi Libranda",
+              "id": "UCX33_3Wwt6EyM9HZ3pXT25A"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/XR7z-qLjJCd1TC1FfbWHdftND6INJ3fl8dn3iVZqjDc6H8WsRshRJlXFrlhpDetH83E7DgAQTNDdqTU=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_2xo0zCwJKzH",
+          "title": "You Bring My Soul to Life",
+          "subtitle": "Album • Salotune",
+          "artists": [
+            {
+              "name": "Salotune",
+              "id": "UCs4A_-aIc4aSPMlezq21dFg"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/3uLe1fLDCXTcoPI1b142lWfidIC12Xpt0SbPaK39Q4MyNA4C1mYFzRoaB1F_2z-SMJONgSaHDzb134A=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_8yuZGctGiBa",
+          "title": "hate that i made you love me (live from the eternal sunshine tour)",
+          "subtitle": "Single • Ariana Grande",
+          "artists": [
+            {
+              "name": "Ariana Grande",
+              "id": "UC0076UMUgEng8HORUw_MYHA"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/KnzYt38yCnmLtmkL_Yh8mDZcOnH4n22ogqPW2IPIYJllh9hH6AsQ31KTIbNLh9vMgdN1EUKIAtzNqaw=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_gZr2IdMZ47j",
+          "title": "Pwede Bang Bukas",
+          "subtitle": "Single • This Band",
+          "artists": [
+            {
+              "name": "This Band",
+              "id": "UC1vxvk_KcZf1wZ6CY2STGkw"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/02oFLoarlbE_j1VA0lL9dCfFesxn0oaYmAHyRDoncL7UuNL_Ejhi_fYf8s4-VslRMTGlMS--ougXP5cI=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_WyPSZkVKwHV",
+          "title": "Hindi Ako Mawawala - Stripped",
+          "subtitle": "Single • El Manu",
+          "artists": [
+            {
+              "name": "El Manu",
+              "id": "UC7llhk76kGE6jeB3_FZDjbA"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/hNuuFVwdMTVP0S6oEyjScYRpspa6def6qc7jb1xZF4dlrjRsbkS1XE-8LhJpFC63a1VXHPjqyYl1Epvq=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_GBxbHnebQDK",
+          "title": "Walking on Wounded Knees",
+          "subtitle": "Album • Michael Bennett",
+          "artists": [
+            {
+              "name": "Michael Bennett",
+              "id": "UC1oROtI5Bi8Y6FlF8iQT7jg"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/L8GLGhFRsSLlmC0CYdL4EjnBQn9CD_2uVHuNsB6X9Y6TUogbkNY1W1aZy-u-mfGQ-pR2tgWcPN6_EqY=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_i6bVoNim8EI",
+          "title": "Coffee Morning",
+          "subtitle": "Album • LoFi Tokyo",
+          "artists": [
+            {
+              "name": "LoFi Tokyo",
+              "id": "UCxzaqe5mt04dziOpsZ76aNQ"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/pd6Hv6ST-YG67LLA5TCFGgpTjGqi9cSU_5N-9XHalj3WmcV_SuE8Ad6zDY8AFD_PBJy6uzcI-CLqg8Onrg=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_4q6n9K0m1JB",
+          "title": "One Last Song",
+          "subtitle": "Single • Serenade Studio",
+          "artists": [
+            {
+              "name": "Serenade Studio",
+              "id": "UCVBvQsI7Z6lpJjjzx7MXHCQ"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/7Kjrfp6bXbwCliqwqqk4ZDcaLUC3Q4dQVBWYLr_rrwAr04q76-X4mVJu6WFbM1WpAxzjiT0NgprckII=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_0szjj1ZmS8e",
+          "title": "Sigaw Ng Kalye",
+          "subtitle": "Album • Rhythm By Neil",
+          "artists": [
+            {
+              "name": "Rhythm By Neil",
+              "id": "UCm5-ZzEOmw_PdtynudcI7_w"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/fv7jZsB8DKrSZHrR2-F4VBJKHo7XWjacFb68B6WXXPIwrgtbcBdGTkqCDbxRAwzq15HvLwb-Ovq13LB_=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_MnDGtKtppjl",
+          "title": "Close To You",
+          "subtitle": "Single • Mico C.",
+          "artists": [
+            {
+              "name": "Mico C.",
+              "id": "UCDJ-0sD_fb6WOJoEV68v3Rw"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/oTXrBGHHKCpzBVCdDO6Pqjb_gZxEU7qnkeTySBv1sB5uO212OviarTvAEpg7zbdqe2iqgEpvp4RJ9yY1=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_qEh3UcGZH6J",
+          "title": "Handa Akong Subukan",
+          "subtitle": "Single • Cup of Joe & Wilbert Ross",
+          "artists": [
+            {
+              "name": "Cup of Joe",
+              "id": "UCgz-JXAkpKjIli7OTg_QM5g"
+            },
+            {
+              "name": "Wilbert Ross",
+              "id": "UCTdLPN8qCEoLHeBi1PeE86A"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/BQe6N5OtGrc-sVSlQKUZ79RCZUtOVZuANhYSEuMX4dhXGDxGu7nLL42M7hO_doQuDY4dNPthhEih3B47=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_D9kHqyIH1Wd",
+          "title": "DEAREST LOVE",
+          "subtitle": "Single • RASELHITS",
+          "artists": [
+            {
+              "name": "RASELHITS",
+              "id": "UCaIYwvplEVoPXSqVlr_NYag"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/52aAgZlroutN0BLBD-0wIBGziaz6inGzwFp0LeXw77xpWoirrp0SN5BdMD2aTRf0VGiF7QR0ddr3ojYW=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_Tt8Hj27kStv",
+          "title": "KABADO (SPED UP)",
+          "subtitle": "Single • Dro Perez",
+          "artists": [
+            {
+              "name": "Dro Perez",
+              "id": "UClQqeXq55z7WA7sJyTHY1GA"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/V_Ye4X42mrDNbZvHWUd7cpn5D2vtwN-edSy2J0kB7SxU7k1wphFzBFVeKJD7yRV0H3FtgI83uD_hVJ0=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_GqIZ3DpLBsY",
+          "title": "Stay in My Dreams Forever",
+          "subtitle": "Album • Dollatune",
+          "artists": [
+            {
+              "name": "Dollatune",
+              "id": "UCSfem7jxWZMFIm3WSzIIDfw"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/N-Xa74aRXFCH-kPskMweDNxZE7W-wEqoBXRvmfO-IuI412vnVM_9K1TWWlBasoHfRKC6eW2HRs4OT4b-=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_sqU4X2us3YC",
+          "title": "Last Christmas (feat. Vkv)",
+          "subtitle": "Single • Fall In Luv",
+          "artists": [
+            {
+              "name": "Fall In Luv",
+              "id": "UCkubzds9jMcvSSRNAL9NZhw"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/j2V-odcauADN77Ngc_d8uedOKuBZKG7acvpUefjlBdiBUjunVOF2bxPe4dzDONqDSl59RkzD27_MIoAl=w544-h544-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        }
+      ],
+      "seeAll": {
+        "browseId": "FEmusic_new_releases_albums",
+        "params": null
+      }
+    },
+    {
+      "title": "Trending",
+      "strapline": null,
+      "layout": "tracks",
+      "items": [
+        {
+          "kind": "video",
+          "id": "odH09ua1CeE",
+          "title": "ako ang bagyo",
+          "subtitle": "SHEAN • 4.4M views",
+          "artists": [
+            {
+              "name": "SHEAN",
+              "id": "UC6uO7Vymvdzp4EXw2-C1u5w"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://i.ytimg.com/vi/odH09ua1CeE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kGOjv2YIHWVi3w51iCe9a_h66YsA",
+          "wide": true,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "video",
+          "id": "HQoB61gvVOw",
+          "title": "Babydoll",
+          "subtitle": "Jamie Miller • 9.5M views",
+          "artists": [
+            {
+              "name": "Jamie Miller",
+              "id": "UCZmJI2qFjPa_MLCQhGKSOzg"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://i.ytimg.com/vi/HQoB61gvVOw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mrfTDKx3vZqQFgHhZS84u4n-XrTQ",
+          "wide": true,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "video",
+          "id": "5Vq1-3PxhpQ",
+          "title": "Alice - GDEE (Lyrics)",
+          "subtitle": "Chill Only • 559K views",
+          "artists": [
+            {
+              "name": "Chill Only",
+              "id": "UCv7fIUPFCOvoWX_NkJeNMLw"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://i.ytimg.com/vi/5Vq1-3PxhpQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l3V6CzGrckcEPflzG9iFMRBlFCPA",
+          "wide": true,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "video",
+          "id": "eH6KN3JS7qk",
+          "title": "I'll Walk With You Lord (Powerful Country Worship)",
+          "subtitle": "Elara Hope • 3.2M views",
+          "artists": [
+            {
+              "name": "Elara Hope",
+              "id": "UCZ-e_KyAQdz2XeTEFN8Plkg"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://i.ytimg.com/vi/eH6KN3JS7qk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n0UDNTWTi8Mq5Yg95VChlHtKtnew",
+          "wide": true,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "video",
+          "id": "pBHVzUCWLIY",
+          "title": "From the Start",
+          "subtitle": "Reverie Music • 355K views",
+          "artists": [
+            {
+              "name": "Reverie Music",
+              "id": "UCjXzID8N3hS3YNqNVYxyNdQ"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://i.ytimg.com/vi/pBHVzUCWLIY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lmT-pGKXIVHsD9YiR11-Na0s9Fvg",
+          "wide": true,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "video",
+          "id": "UJz4ppKPoJ0",
+          "title": "Sabihin Mo Na Ballad-R&B Cover-Top Suzara",
+          "subtitle": "Ray Etognal Muzic • 1.3M views",
+          "artists": [
+            {
+              "name": "Ray Etognal Muzic",
+              "id": "UCYaONiu8Jg37uShht2fZ7fw"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://i.ytimg.com/vi/UJz4ppKPoJ0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mRw9pHgR_rcEWxc6z0We_n_ihqGw",
+          "wide": true,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "song",
+          "id": "gVFLLCAIvms",
+          "title": "Yakap 2018",
+          "subtitle": "Panty Droppaz League",
+          "artists": [
+            {
+              "name": "Panty Droppaz League",
+              "id": "UC6iBJMWFUqcv-OXRfoWXEhQ"
+            }
+          ],
+          "album": {
+            "name": "For Keeps",
+            "id": "MPREb_j3Ob5O2WFnb"
+          },
+          "thumbnail": "https://yt3.googleusercontent.com/xA1g8wO-l3AVzyqjfMyzDzB8gVS07XIgQHX25IV2m7PaQSt2zAgvYf4JPDyOiHrSeHLR8PPySjBF3a0V=w120-h120-l90-rj",
+          "wide": false,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "video",
+          "id": "2JGNvZ-6_dc",
+          "title": "Pakisabi Na Lang - Aiza Seguerra | Soulful Romantic Male Cover by Reverie Music",
+          "subtitle": "Reverie Music • 1.5M views",
+          "artists": [
+            {
+              "name": "Reverie Music",
+              "id": "UCjXzID8N3hS3YNqNVYxyNdQ"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://i.ytimg.com/vi/2JGNvZ-6_dc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kWA1mR3H2CKZuPtQzRk7JBiHIC2A",
+          "wide": true,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "video",
+          "id": "9PmyX-FpfFE",
+          "title": "Mahal Magmahal",
+          "subtitle": "Esremborak • 865K views",
+          "artists": [
+            {
+              "name": "Esremborak",
+              "id": "UCgBv8sCbOtqH8w_LzxubNWg"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://i.ytimg.com/vi/9PmyX-FpfFE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nWvG7bzeSRCK9ovZmtJcFnsoxQ_A",
+          "wide": true,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "video",
+          "id": "YyIizs1XBgA",
+          "title": "New Tiktok Mashup 2026 Philippines Party Music Viral Dance Trends Nov 29th 2026",
+          "subtitle": "Kuya Magik • 783K views",
+          "artists": [
+            {
+              "name": "Kuya Magik",
+              "id": "UCfwZrgGDD7FIEQaj4kXSQfA"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://i.ytimg.com/vi/YyIizs1XBgA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3na03MCvJviVcvDKjx0yTEnZwSxww",
+          "wide": true,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "video",
+          "id": "Ca1ZULMDu2s",
+          "title": "Lonely Is the Night",
+          "subtitle": "Air Supply • 2.3M views",
+          "artists": [
+            {
+              "name": "Air Supply",
+              "id": "UCkei_gbdGw1lxyc9NV45wJQ"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://i.ytimg.com/vi/Ca1ZULMDu2s/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m-j_P1-Ze-mVA33Z679QFwMU4nrg",
+          "wide": true,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "video",
+          "id": "srvoM6PY0fE",
+          "title": "Kampana Ng Simbahan",
+          "subtitle": "Leo Valdez • 334K views",
+          "artists": [
+            {
+              "name": "Leo Valdez",
+              "id": "UCyBIlzZFxnQIbaazEF32G_Q"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://i.ytimg.com/vi/srvoM6PY0fE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mvXjN95nVlEJV08kLkCax0x7mPmQ",
+          "wide": true,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "video",
+          "id": "IOjK0SycgoM",
+          "title": "Risk It All",
+          "subtitle": "Bruno Mars • 889K views",
+          "artists": [
+            {
+              "name": "Bruno Mars",
+              "id": "UCZn4r7heNOPY-C43YIywnVA"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://i.ytimg.com/vi/IOjK0SycgoM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k9BcjRvn7jOs1KtRcu3FY6hkitiw",
+          "wide": true,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "video",
+          "id": "N6-HakalLpo",
+          "title": "TOGETHER AGAIN – Eddie Peregrina | Female OPM Classic Version",
+          "subtitle": "Lorena Ray • 921K views",
+          "artists": [
+            {
+              "name": "Lorena Ray",
+              "id": "UCemwBKBa3gaUfpwXmAKmNcQ"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://i.ytimg.com/vi/N6-HakalLpo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k66E2PE2Ce0K85fF2yS0sz68x95w",
+          "wide": true,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "video",
+          "id": "ZUW1PjzE5vE",
+          "title": "Na Para Bang",
+          "subtitle": "Mariah Deborah • 2.3M views",
+          "artists": [
+            {
+              "name": "Mariah Deborah",
+              "id": "UCUBIpcp9MV1pl0zeheoF5Ng"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://i.ytimg.com/vi/ZUW1PjzE5vE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lWjnZzB_lvyzsRMr9WFy93KxsoZQ",
+          "wide": true,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "video",
+          "id": "eQyvzvabdMc",
+          "title": "Cry To Your Mother (From “BINIverse and Chorus” - Instrumental)",
+          "subtitle": "BINI • 860K views",
+          "artists": [
+            {
+              "name": "BINI",
+              "id": "UC_hHN8w3v5AvhJ-krvylfiQ"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://i.ytimg.com/vi/eQyvzvabdMc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mQV8lH4o5L-aHxJLkY5MFAiLCLBg",
+          "wide": true,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "video",
+          "id": "Lee5ILWqzZw",
+          "title": "The Man Who Can't Be Moved",
+          "subtitle": "The Script • 1.3M views",
+          "artists": [
+            {
+              "name": "The Script",
+              "id": "UCFGwp4FHyvU1pJv9w6Jcx8w"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://i.ytimg.com/vi/Lee5ILWqzZw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l0bp6xZtoz7UGHui3hSYg04e3WIQ",
+          "wide": true,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "video",
+          "id": "tkViBf_Az5Q",
+          "title": "Bleeding Love",
+          "subtitle": "Leona Lewis • 722K views",
+          "artists": [
+            {
+              "name": "Leona Lewis",
+              "id": "UCga7W5KgyhsROvYO6b0ZQAw"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://i.ytimg.com/vi/tkViBf_Az5Q/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nnXFv1nUSQwi9Rd6zcbTH5ier6jw",
+          "wide": true,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "video",
+          "id": "KiPpzQaOOvM",
+          "title": "HINDI LAHAT NANG NAWALA AY KAWALAN",
+          "subtitle": "Rosetattoo • 815K views",
+          "artists": [
+            {
+              "name": "Rosetattoo",
+              "id": "UC93QxK1gQOvZdZOlW-inP6g"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://i.ytimg.com/vi/KiPpzQaOOvM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n_7u9yAr572Jnd-w61BJuNYVz2sw",
+          "wide": true,
+          "durationSec": null,
+          "explicit": false
+        },
+        {
+          "kind": "video",
+          "id": "LS0Ns_oDm88",
+          "title": "Untitled – Simple Plan | Serenade Studio (Romantic Rock Cover) ❤️🎸",
+          "subtitle": "Serenade Studio • 256K views",
+          "artists": [
+            {
+              "name": "Serenade Studio",
+              "id": "UCVBvQsI7Z6lpJjjzx7MXHCQ"
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://i.ytimg.com/vi/LS0Ns_oDm88/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mvpD42xAohv8Od9y96UEbvIsfnAQ",
+          "wide": true,
+          "durationSec": null,
+          "explicit": false
+        }
+      ],
+      "seeAll": {
+        "browseId": "VLOLAK5uy_nN8piXt8hZIPgs8INtq87-E3qGs9G3x04",
+        "params": null
+      }
+    }
+  ],
+  "categories": [
+    {
+      "title": "Moods & moments",
+      "categories": [
+        {
+          "title": "Chill",
+          "color": "rgb(164, 197, 255)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX1JOQWZFeDByc2Jm"
+          }
+        },
+        {
+          "title": "Commute",
+          "color": "rgb(255, 194, 0)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX044Z2o5WERLckpU"
+          }
+        },
+        {
+          "title": "Energize",
+          "color": "rgb(255, 231, 128)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX2lRZUZiMnNrQnJW"
+          }
+        },
+        {
+          "title": "Feel good",
+          "color": "rgb(164, 255, 164)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uXzZQbDB5eThLRTQ3"
+          }
+        },
+        {
+          "title": "Focus",
+          "color": "rgb(204, 204, 204)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX0NvNGNhWThMYWRh"
+          }
+        },
+        {
+          "title": "Gaming",
+          "color": "rgb(96, 96, 96)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX3NmUVV4Vzl3WGQ0"
+          }
+        },
+        {
+          "title": "Hanukkah",
+          "color": "rgb(51, 125, 255)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX1hOSERQSk00VWpo"
+          }
+        },
+        {
+          "title": "Party",
+          "color": "rgb(180, 123, 255)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX2w1aW1CRDFTSUNo"
+          }
+        },
+        {
+          "title": "Romance",
+          "color": "rgb(204, 0, 0)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX1JCQnB2QXVYVEIz"
+          }
+        },
+        {
+          "title": "Sad",
+          "color": "rgb(140, 140, 140)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX3NISTh4UmtWcFgz"
+          }
+        },
+        {
+          "title": "Sleep",
+          "color": "rgb(123, 62, 219)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX1MxaFQ3Z0JMZkN4"
+          }
+        },
+        {
+          "title": "Workout",
+          "color": "rgb(255, 141, 64)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uXzIxYkNac21YZ2Z0"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Genres",
+      "categories": [
+        {
+          "title": "African",
+          "color": "rgb(0, 165, 19)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX0UzWGxlRE5jMDVk"
+          }
+        },
+        {
+          "title": "Arabic",
+          "color": "rgb(226, 75, 0)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX3VOQWxsblVZTFNE"
+          }
+        },
+        {
+          "title": "Blues",
+          "color": "rgb(51, 125, 255)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX2NXUkgxdW0zUHJp"
+          }
+        },
+        {
+          "title": "Bollywood & Indian",
+          "color": "rgb(123, 62, 219)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX0JrcUJGUHhxaTFV"
+          }
+        },
+        {
+          "title": "Christian & gospel",
+          "color": "rgb(77, 238, 255)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX3E1VnpSRHhLVElG"
+          }
+        },
+        {
+          "title": "Classical",
+          "color": "rgb(204, 204, 204)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX1N4VmduTmdUR3dm"
+          }
+        },
+        {
+          "title": "Country & Americana",
+          "color": "rgb(51, 125, 255)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX1RXcFlyZEpRb1d3"
+          }
+        },
+        {
+          "title": "Dance & electronic",
+          "color": "rgb(0, 146, 191)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX1NPTld3SDN3WGs4"
+          }
+        },
+        {
+          "title": "Decades",
+          "color": "rgb(164, 255, 164)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX1F0bWVKNFlyWG9I"
+          }
+        },
+        {
+          "title": "Family",
+          "color": "rgb(0, 146, 191)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uXzMyY3J2SGM0bVh5"
+          }
+        },
+        {
+          "title": "Folk & acoustic",
+          "color": "rgb(0, 165, 19)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uXzBTRFBmQ3N4b0R6"
+          }
+        },
+        {
+          "title": "Hip-hop",
+          "color": "rgb(226, 75, 0)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX2E4aVJuU05GOVQ0"
+          }
+        },
+        {
+          "title": "Indie & alternative",
+          "color": "rgb(204, 204, 204)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX21NWWpBbU01SDgy"
+          }
+        },
+        {
+          "title": "Indonesian",
+          "color": "rgb(204, 0, 0)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX2VTcWxZSUY2YU0y"
+          }
+        },
+        {
+          "title": "J-Pop",
+          "color": "rgb(255, 120, 255)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uXzAwSjVITDBZckJR"
+          }
+        },
+        {
+          "title": "Jazz",
+          "color": "rgb(164, 197, 255)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX3lPcDFRaE9wM1BS"
+          }
+        },
+        {
+          "title": "K-Pop",
+          "color": "rgb(180, 123, 255)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX0JrbjBDOFFPSzJW"
+          }
+        },
+        {
+          "title": "Latin",
+          "color": "rgb(255, 194, 0)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX29wWTRjMHV1dWN5"
+          }
+        },
+        {
+          "title": "Mandopop & cantopop",
+          "color": "rgb(255, 137, 131)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX2hXVUQwc0JTNXlE"
+          }
+        },
+        {
+          "title": "Metal",
+          "color": "rgb(140, 140, 140)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uXzdlSXhKZ0hMV1Z4"
+          }
+        },
+        {
+          "title": "OPM",
+          "color": "rgb(255, 194, 0)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX2J0T2l6RmllTm5K"
+          }
+        },
+        {
+          "title": "Pop",
+          "color": "rgb(255, 120, 255)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX1BmNzc2V2p0YXJ5"
+          }
+        },
+        {
+          "title": "R&B & soul",
+          "color": "rgb(123, 62, 219)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX2JxQ2hxc2J5UFhR"
+          }
+        },
+        {
+          "title": "Reggae & caribbean",
+          "color": "rgb(255, 231, 128)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX1JUc2lFcDFuUUth"
+          }
+        },
+        {
+          "title": "Rock",
+          "color": "rgb(204, 0, 0)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uXzJKTm5jUEZ5Uzlu"
+          }
+        },
+        {
+          "title": "Seasonal",
+          "color": "rgb(255, 231, 128)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX2hpNzBtTkdkNTN4"
+          }
+        },
+        {
+          "title": "Soundtracks & musicals",
+          "color": "rgb(77, 238, 255)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uX2tWZXBsRm05cHNR"
+          }
+        },
+        {
+          "title": "Thai",
+          "color": "rgb(77, 238, 255)",
+          "link": {
+            "browseId": "FEmusic_moods_and_genres_category",
+            "params": "ggMPOg1uXzVxeTRCN0xndGpS"
+          }
+        }
+      ]
+    }
+  ]
+}

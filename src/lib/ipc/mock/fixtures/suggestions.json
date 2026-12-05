@@ -1,0 +1,128 @@
+{
+  "queries": [
+    {
+      "text": "the weeknd",
+      "typed": "the w",
+      "rest": "eeknd"
+    },
+    {
+      "text": "the winner takes it all",
+      "typed": "the w",
+      "rest": "inner takes it all"
+    },
+    {
+      "text": "the weekend",
+      "typed": "the w",
+      "rest": "eekend"
+    },
+    {
+      "text": "the weekend sza",
+      "typed": "the w",
+      "rest": "eekend sza"
+    },
+    {
+      "text": "the way you look at me",
+      "typed": "the w",
+      "rest": "ay you look at me"
+    },
+    {
+      "text": "the way you make me feel",
+      "typed": "the w",
+      "rest": "ay you make me feel"
+    }
+  ],
+  "items": [
+    {
+      "kind": "artist",
+      "id": "UClYV6hHlupm_S_ObS1W-DYw",
+      "title": "The Weeknd",
+      "subtitle": "251M monthly audience",
+      "artists": [],
+      "album": null,
+      "thumbnail": "https://lh3.googleusercontent.com/U-SAmNOu4TynE818gLCfKsuHZ0U5YNEtO9mrjSI9WCCKERs98LzrCal5kajBBTQNwdcisoB2Bn-pHp4=w120-h120-p-l90-rj",
+      "wide": false,
+      "durationSec": null,
+      "explicit": false
+    },
+    {
+      "kind": "song",
+      "id": "WbnG3eAGb6Y",
+      "title": "The Winner Takes It All",
+      "subtitle": "Song • ABBA • 854M plays",
+      "artists": [
+        {
+          "name": "ABBA",
+          "id": "UCuubAXN9AYgtcmSrD0frggQ"
+        }
+      ],
+      "album": {
+        "name": "Super Trouper",
+        "id": "MPREb_cIgpScuteqr"
+      },
+      "thumbnail": "https://yt3.googleusercontent.com/GCBJgckq-Rvmw35jlceyndTt4g5Bb6pFI-n4Jxu9JkyLbT5heyH1JEqUKsF2jRzC3LJYYe2_-yaGw0w=w120-h120-l90-rj",
+      "wide": false,
+      "durationSec": null,
+      "explicit": false
+    },
+    {
+      "kind": "song",
+      "id": "gAX8Xan7BDw",
+      "title": "The Weekend",
+      "subtitle": "Song • SZA • 360M plays",
+      "artists": [
+        {
+          "name": "SZA",
+          "id": "UCeKDV9JgivrXehVluw5bKFA"
+        }
+      ],
+      "album": {
+        "name": "Ctrl",
+        "id": "MPREb_hij2TtkPGUq"
+      },
+      "thumbnail": "https://yt3.googleusercontent.com/s7E4gqyaVGBCYoyJoF_pHm4LSbCkjd97DWlvOiZTqvECnaCyvi3-rArFcEdjvLriTBlh07Diu_bjLy4=w120-h120-l90-rj",
+      "wide": false,
+      "durationSec": null,
+      "explicit": true
+    },
+    {
+      "kind": "song",
+      "id": "bb576N_pS3M",
+      "title": "The Way You Look at Me",
+      "subtitle": "Song • Christian Bautista • 56M plays",
+      "artists": [
+        {
+          "name": "Christian Bautista",
+          "id": "UC1AipY0JNimzRym0IQhr89g"
+        }
+      ],
+      "album": {
+        "name": "Christian Bautista",
+        "id": "MPREb_LohLlRSf1uJ"
+      },
+      "thumbnail": "https://yt3.googleusercontent.com/z53uQ4K2k-w5JBFA3vSYMHmqPn2sw4wBWH7kCbeS8g6LtBs-rNe3m6j_dc5btpI6fDoN_Pc2ZLrLVXw=w120-h120-s-l90-rj",
+      "wide": false,
+      "durationSec": null,
+      "explicit": false
+    },
+    {
+      "kind": "song",
+      "id": "T3FG_YQOW5k",
+      "title": "The Way You Make Me Feel",
+      "subtitle": "Song • Michael Jackson • 840M plays",
+      "artists": [
+        {
+          "name": "Michael Jackson",
+          "id": "UCoIOOL7QKuBhQHVKL8y7BEQ"
+        }
+      ],
+      "album": {
+        "name": "HIStory: PAST, PRESENT AND FUTURE, BOOK I",
+        "id": "MPREb_L7mH5RJKKdI"
+      },
+      "thumbnail": "https://yt3.googleusercontent.com/R7pwf7-lcPvK3dxv8jMkUd4SlbVmrM-nZOFEJqnHGLQFBl4lqj1gyeWSFO5X9HZxgUhTh4KM8n0l7j_k=w120-h120-l90-rj",
+      "wide": false,
+      "durationSec": null,
+      "explicit": false
+    }
+  ]
+}

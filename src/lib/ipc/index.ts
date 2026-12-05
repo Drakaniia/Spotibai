@@ -61,7 +61,13 @@ export interface Track {
 	index: number | null;
 	plays: string | null;
 	setVideoId?: string | null;
+	/** Non-YouTube audio (radio, podcast, Subsonic, device file). Absent = YouTube by videoId. */
+	source?: TrackSource | null;
 }
+
+export type TrackSource =
+	| { kind: 'url'; url: string; headers?: Record<string, string>; live?: boolean }
+	| { kind: 'file'; path: string };
 
 export interface LibraryToggle {
 	playlistId: string;
@@ -226,6 +232,30 @@ export interface PlayerStateSnapshot {
 	shuffle: boolean;
 	repeat: RepeatMode;
 	error: string | null;
+	/** Master volume 0..1 (persisted). */
+	volume: number;
+	muted: boolean;
+	/** Active stream description, web format ("YouTube · Opus 160 kbps · 48.0 kHz"); null while loading. */
+	streamInfo: string | null;
+	/** Live radio: no duration, no seeking. */
+	live: boolean;
+	shuffleMode: ShuffleMode;
+	smartShuffleAvailable: boolean;
+	autoplay: boolean;
+	sleepTimer: SleepTimerState;
+	/** Loudness-normalization gain on the current track (dB), null when none. */
+	loudnessGainDb: number | null;
+}
+
+export type ShuffleMode = 'off' | 'on' | 'smart';
+
+export interface SleepTimerState {
+	mode: 'off' | 'minutes' | 'endOfTrack';
+	/** Unix ms when playback pauses (minutes mode). */
+	endsAtMs: number | null;
+	remainingMs: number | null;
+	/** Wind-down fade progress 0 (not started) .. 1 (silent). */
+	windDown: number;
 }
 
 export interface PlayerHydration {
