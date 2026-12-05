@@ -354,6 +354,18 @@
     cursor: default;
   }
 
+  /* Links got the default blue tap/drag flash; buttons already had it off. */
+  a {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-drag: none;
+  }
+
+  .ot-nav-item,
+  .ot-bottom-nav a {
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
   input {
     font: inherit;
     color: inherit;
