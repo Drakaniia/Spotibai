@@ -35,7 +35,8 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
-      - run: npm ci
+      # Windows-generated lockfile omits Linux-only optional deps (@emnapi/*), so npm ci fails.
+      - run: npm install --no-audit --no-fund
 
       # Signs only when the keystore secrets exist; otherwise the APK is unsigned.
       - name: Restore keystore
