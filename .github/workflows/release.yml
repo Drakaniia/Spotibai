@@ -53,7 +53,7 @@ jobs:
           tagName: ${{ github.ref_name }}
           releaseName: Spotibai ${{ github.ref_name }}
           releaseDraft: false
-          uploadUpdaterJson: true
+          includeUpdaterJson: true
           args: ${{ matrix.args }}
 
   android:
