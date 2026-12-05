@@ -28,6 +28,7 @@ jobs:
         run: |
           echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.0.12077973" > /dev/null
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -49,7 +50,6 @@ jobs:
 
       - name: Build APK
         env:
-          NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.0.12077973
           SPOTIBAI_KEYSTORE_PASSWORD: ${{ secrets.SPOTIBAI_KEYSTORE_PASSWORD }}
           SPOTIBAI_KEY_ALIAS: ${{ secrets.SPOTIBAI_KEY_ALIAS }}
           SPOTIBAI_KEY_PASSWORD: ${{ secrets.SPOTIBAI_KEY_PASSWORD }}
