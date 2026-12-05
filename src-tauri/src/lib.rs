@@ -1,5 +1,6 @@
 mod auth;
 mod playback;
+mod cast;
 
 use std::sync::Arc;
 
@@ -112,6 +113,28 @@ async fn get_playlist(state: State<'_, AppState>, id: String) -> Result<Playlist
             .ok_or_else(|| format!("playlist not found: {id}"));
     }
     state.catalog.playlist(&id).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn get_song_radio(state: State<'_, AppState>, video_id: String) -> Result<Vec<Track>, String> {
+    state.catalog.song_radio(&video_id).await.map_err(|e| e.to_string())
+}
+
+/// Where a song can be added: the account's editable playlists signed in, the local ones signed out.
+#[tauri::command]
+async fn get_playlist_options(
+    state: State<'_, AppState>,
+    video_id: String,
+) -> Result<Vec<spotibai_core::catalog::menu::PlaylistOption>, String> {
+    if state.auth.is_signed_in().await {
+        return state.catalog.playlist_options(&video_id).await.map_err(|e| e.to_string());
+    }
+    let snap = state.library.snapshot().map_err(|e| e.to_string())?;
+    Ok(snap
+        .local_playlists
+        .into_iter()
+        .map(|p| spotibai_core::catalog::menu::PlaylistOption { playlist_id: p.id, title: p.title })
+        .collect())
 }
 
 #[tauri::command]
@@ -534,6 +557,8 @@ pub fn run() {
             ensure_visitor_data,
             fetch_botguard_challenge,
             generate_integrity_token,
+            get_song_radio,
+            get_playlist_options,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Spotibai");

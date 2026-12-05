@@ -785,6 +785,7 @@ mod tests {
             index: None,
             plays: None,
             set_video_id: None,
+            source: None,
         }
     }
 
