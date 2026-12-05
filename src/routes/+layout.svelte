@@ -9,6 +9,7 @@
 	import { library } from '$lib/state/library.svelte';
 	import { player } from '$lib/state/player.svelte';
 	import { settings } from '$lib/state/settings.svelte';
+	import { startUpdater } from '$lib/updater';
 
 	let { children } = $props();
 	let scroller: HTMLElement | undefined = $state();
@@ -23,6 +24,7 @@
 	});
 
 	$effect(() => installKeyboardFocus());
+	$effect(() => startUpdater());
 
 	// The Android shell reports the system bars' insets; a browser falls back to env().
 	$effect(() => {
