@@ -1,53 +1,63 @@
+<!-- Ported from OpenTune (GPL-3.0): web/app/src/components/music/Artwork.tsx. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
+	import { sizedArtwork } from '$lib/artwork';
+
 	let {
-		src = null,
-		seed = '',
-		alt = '',
+		src,
+		width,
+		aspect = 1,
+		radius,
+		eager = false,
 		class: cls = ''
 	}: {
-		src?: string | null;
-		seed?: string;
-		alt?: string;
+		src: string | null | undefined;
+		/** The CSS pixel width it renders at, so the CDN is asked for that size. */
+		width: number;
+		/** width / height. */
+		aspect?: number;
+		radius?: string;
+		/** Eager for above-the-fold heroes; lazy everywhere else. */
+		eager?: boolean;
 		class?: string;
 	} = $props();
 
-	let failed = $state(false);
+	let loaded = $state(false);
+	// googleusercontent answers bursts with 429 (lib/artwork.ts). A failed load
+	// is retried once after a pause, then falls back to YouTube's own URL.
+	let attempt = $state(0);
+	const sized = $derived(src ? sizedArtwork(src, width, aspect) : null);
+	const url = $derived(attempt >= 2 || sized === src ? src : sized);
 
 	$effect(() => {
-		src;
-		failed = false;
+		void src;
+		loaded = false;
+		attempt = 0;
 	});
-
-	const PALETTE: [string, string][] = [
-		['#b2382f', '#2b0f0c'],
-		['#43348a', '#120d26'],
-		['#2a4f7a', '#0a1626'],
-		['#2f6a5a', '#0c201b'],
-		['#8a5a44', '#1f120d'],
-		['#8a2f4f', '#260b15']
-	];
-
-	function colorsFor(key: string): [string, string] {
-		let h = 0;
-		for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0;
-		return PALETTE[Math.abs(h) % PALETTE.length]!;
-	}
-
-	const fallback = $derived(colorsFor(seed || src || 'spotibai'));
 </script>
 
+<!-- A neutral placeholder until the image decodes, then a short fade; the 0.5px inner stroke is Apple's "has-borders". -->
 <div
-	class="relative shrink-0 overflow-hidden bg-surface-container-high {cls}"
-	style="background: linear-gradient(135deg, {fallback[0]}, {fallback[1]})"
+	class="relative isolate w-full overflow-hidden bg-joe artwork-stroke {cls}"
+	style:aspect-ratio={String(aspect)}
+	style:border-radius={radius}
 >
-	{#if src && !failed}
-		<img
-			{src}
-			{alt}
-			loading="lazy"
-			referrerpolicy="no-referrer"
-			class="size-full object-cover"
-			onerror={() => (failed = true)}
-		/>
+	{#if url}
+		{#key `${url}#${attempt}`}
+			<img
+				class="absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-200 ease-out data-loaded:opacity-100"
+				data-loaded={loaded || undefined}
+				src={url}
+				alt=""
+				referrerpolicy="no-referrer"
+				loading={eager ? 'eager' : 'lazy'}
+				decoding="async"
+				draggable="false"
+				onload={() => (loaded = true)}
+				onerror={() => {
+					if (attempt === 0) setTimeout(() => (attempt = 1), 1500);
+					else if (attempt === 1 && url !== src) attempt = 2;
+				}}
+			/>
+		{/key}
 	{/if}
 </div>

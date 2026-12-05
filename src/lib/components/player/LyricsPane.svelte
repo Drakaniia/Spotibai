@@ -148,17 +148,17 @@
 		<div class="flex flex-1 flex-col justify-center gap-5 px-1" aria-busy="true" aria-label="Loading lyrics">
 			{#each [62, 84, 54, 78, 48] as w, i (i)}
 				<div
-					class="h-7 animate-pulse rounded-sm bg-on-surface/15"
+					class="h-7 animate-shimmer rounded-md bg-quinary"
 					style="width: {w}%"
 				></div>
 			{/each}
 		</div>
 	{:else if error}
 		<div class="flex flex-1 flex-col items-center justify-center px-4 text-center">
-			<p class="text-title-md text-on-surface">Couldn’t load lyrics</p>
-			<p class="mt-1 text-body-sm text-on-surface/75">{error}</p>
+			<p class="type-title-2-emphasized">Couldn’t load lyrics</p>
+			<p class="mt-1 type-body-tall text-secondary">{error}</p>
 			<button
-				class="mt-4 h-12 rounded-full bg-on-surface/15 px-6 text-title-sm text-on-surface active:bg-on-surface/25"
+				class="mt-4 h-12 rounded-full bg-quinary px-6 type-body-emphasized text-primary active:bg-quaternary"
 				onclick={() => void loadLyrics(track, true)}
 			>
 				Retry
@@ -166,14 +166,14 @@
 		</div>
 	{:else if !result || lines.length === 0}
 		<div class="flex flex-1 flex-col items-center justify-center px-4 text-center">
-			<p class="text-title-lg text-on-surface/90">No lyrics found</p>
-			<p class="mt-1 text-body-md text-on-surface/75">
+			<p class="type-title-2-emphasized">No lyrics found</p>
+			<p class="mt-1 type-body-tall text-secondary">
 				{settings.enabledLyricsCount === 0
 					? 'All lyric sources are turned off in Settings.'
 					: 'Try refreshing or adjusting your lyric sources in Settings.'}
 			</p>
 			<button
-				class="mt-4 h-12 rounded-full bg-on-surface/15 px-6 text-title-sm text-on-surface active:bg-on-surface/25"
+				class="mt-4 h-12 rounded-full bg-quinary px-6 type-body-emphasized text-primary active:bg-quaternary"
 				onclick={() => void loadLyrics(track, true)}
 			>
 				Try again
@@ -250,11 +250,11 @@
 					{/if}
 				{/each}
 
-				<div class="mt-6 flex items-center justify-between border-t border-white/15 pt-4 text-label-md text-on-surface/75">
+				<div class="mt-6 flex items-center justify-between border-t border-white/15 pt-4 type-callout text-secondary">
 					<span>Lyrics · {result.label}{result.wordSynced ? ' · Word-synced' : result.synced ? ' · Synced' : ''}</span>
 					<button
 						type="button"
-						class="grid size-12 place-items-center rounded-full text-on-surface/80 active:bg-on-surface/15"
+						class="grid size-12 place-items-center rounded-full text-secondary active:bg-quinary"
 						aria-label="Reload lyrics"
 						onclick={() => void loadLyrics(track, true)}
 					>
@@ -267,7 +267,7 @@
 		{#if userScrolled && result.synced}
 			<button
 				type="button"
-				class="absolute right-1 bottom-2 flex h-12 items-center gap-1.5 rounded-full bg-black/70 px-4 text-label-lg text-white backdrop-blur-md active:scale-95"
+				class="absolute right-1 bottom-2 flex h-12 items-center gap-1.5 rounded-full bg-black/70 px-4 type-body-emphasized text-white backdrop-blur-md active:scale-95"
 				onclick={() => {
 					userScrolled = false;
 					lastScrolledIdx = -1;
