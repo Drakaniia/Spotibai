@@ -82,6 +82,51 @@ pub struct ResolvedStream {
     pub client_name: String,
     pub headers: BTreeMap<String, String>,
     pub used_po_token: bool,
+    /// YouTube format id of the chosen audio rendition (251 = Opus ~160 kbps, 140 = AAC 128).
+    #[serde(default)]
+    pub itag: Option<u32>,
+    /// YouTube's own loudness measurement for the track (dB vs its reference), from the player response.
+    #[serde(default)]
+    pub loudness_db: Option<f64>,
+    #[serde(default)]
+    pub sample_rate: Option<u32>,
+    #[serde(default)]
+    pub channels: Option<u32>,
+    /// Codec named in the mime type (`opus`, `mp4a.40.2`).
+    #[serde(default)]
+    pub codec: Option<String>,
+    #[serde(default)]
+    pub approx_duration_ms: Option<u64>,
+    #[serde(default)]
+    pub content_length: Option<u64>,
+}
+
+/// Which audio rendition `resolve_stream_with` aims for. `Default` = best available (the
+/// historical `resolve_stream` ranking).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StreamQuality {
+    /// Ceiling in kbps: the best rendition at or under it, else the cheapest above it
+    /// (Android `StreamResolver.rankByQuality`).
+    #[serde(default)]
+    pub max_kbps: Option<u32>,
+    /// Only AAC-in-MP4 renditions (exported downloads).
+    #[serde(default)]
+    pub require_mp4: bool,
+}
+
+/// A muted video rendition of a track for the synced picture (`videoDeck.ts`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VideoStream {
+    pub video_id: String,
+    pub url: String,
+    pub itag: Option<u32>,
+    pub mime_type: String,
+    pub width: Option<u32>,
+    pub height: Option<u32>,
+    pub client_name: String,
+    pub headers: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -634,6 +679,17 @@ impl InnertubeClient {
         video_id: &str,
         po_token: Option<&PoTokenPair>,
     ) -> Result<ResolvedStream, InnertubeError> {
+        self.resolve_stream_with(video_id, po_token, StreamQuality::default())
+            .await
+    }
+
+    /// `resolve_stream` with a rendition preference (quality ceiling, MP4-only).
+    pub async fn resolve_stream_with(
+        &self,
+        video_id: &str,
+        po_token: Option<&PoTokenPair>,
+        quality: StreamQuality,
+    ) -> Result<ResolvedStream, InnertubeError> {
         let _ = self.ensure_visitor_data(false).await;
         let mut errors = Vec::new();
 
@@ -654,7 +710,8 @@ impl InnertubeClient {
                 }
             };
 
-            let formats = rank_audio_formats(&resp);
+            let formats = rank_audio_formats_with(&resp, quality);
+            let loudness_db = loudness_db_of(&resp);
             if formats.is_empty() {
                 errors.push(format!("{}: no direct audio formats", client.client_name));
                 continue;
@@ -672,6 +729,7 @@ impl InnertubeClient {
                 let headers = PlayerClient::for_stream_url(&url).media_headers();
                 match self.probe_stream(&url, &headers).await {
                     Ok(()) => {
+                        let codec = codec_of(&fmt.mime_type);
                         return Ok(ResolvedStream {
                             video_id: video_id.to_string(),
                             url,
@@ -680,6 +738,13 @@ impl InnertubeClient {
                             client_name: client.client_name.to_string(),
                             headers,
                             used_po_token: po_token.is_some(),
+                            itag: fmt.itag,
+                            loudness_db,
+                            sample_rate: fmt.sample_rate,
+                            channels: fmt.channels,
+                            codec,
+                            approx_duration_ms: fmt.approx_duration_ms,
+                            content_length: fmt.content_length,
                         });
                     }
                     Err(reason) => last_probe = reason,
@@ -727,6 +792,80 @@ impl InnertubeClient {
             Err(format!("HTTP {code} empty body"))
         }
     }
+
+    /// A muted video rendition (≤720p, H.264 preferred for `<video>`) from the native clients,
+    /// for a picture synced to the audio the player is sounding.
+    pub async fn video_stream(&self, video_id: &str) -> Result<VideoStream, InnertubeError> {
+        let _ = self.ensure_visitor_data(false).await;
+        let mut errors = Vec::new();
+        for &client in STREAM_CLIENTS.iter().filter(|c| c.origin.is_none()) {
+            let resp = match self.player(video_id, client, None).await {
+                Ok(r) => r,
+                Err(e) => {
+                    errors.push(format!("{}: {e}", client.client_name));
+                    continue;
+                }
+            };
+            let formats = rank_video_formats(&resp);
+            if formats.is_empty() {
+                errors.push(format!("{}: no direct video formats", client.client_name));
+                continue;
+            }
+            let mut last_probe = String::new();
+            for fmt in formats {
+                let headers = PlayerClient::for_stream_url(&fmt.url).media_headers();
+                match self.probe_video(&fmt.url, &headers).await {
+                    Ok(()) => {
+                        return Ok(VideoStream {
+                            video_id: video_id.to_string(),
+                            url: fmt.url,
+                            itag: fmt.itag,
+                            mime_type: fmt.mime_type,
+                            width: fmt.width,
+                            height: fmt.height,
+                            client_name: client.client_name.to_string(),
+                            headers,
+                        });
+                    }
+                    Err(reason) => last_probe = reason,
+                }
+            }
+            errors.push(format!("{}: probe failed ({last_probe})", client.client_name));
+        }
+        Err(InnertubeError::NoStream(errors.join("; ")))
+    }
+
+    async fn probe_video(&self, url: &str, headers: &BTreeMap<String, String>) -> Result<(), String> {
+        let mut req = self.prober.get(url).header("Range", "bytes=0-4095");
+        for (k, v) in headers {
+            req = req.header(k.as_str(), v.as_str());
+        }
+        let resp = req.send().await.map_err(|e| format!("send: {e}"))?;
+        let code = resp.status().as_u16();
+        if !(200..=299).contains(&code) {
+            return Err(format!("HTTP {code}"));
+        }
+        let ct = resp
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("");
+        if ct.starts_with("video/") {
+            Ok(())
+        } else {
+            Err(format!("HTTP {code} ct={ct}"))
+        }
+    }
+
+    /// The signed-in account's playlists a video can be saved to (YouTube Music's "Save to playlist").
+    pub async fn add_to_playlist_options(&self, video_id: &str) -> Result<Value, InnertubeError> {
+        self.require_session().await?;
+        let resp = self
+            .post_music("playlist/get_add_to_playlist", json!({ "videoIds": [video_id] }))
+            .await?;
+        check_api_error(&resp)?;
+        Ok(resp)
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -734,6 +873,11 @@ struct AudioFormat {
     url: String,
     kbps: u32,
     mime_type: String,
+    itag: Option<u32>,
+    sample_rate: Option<u32>,
+    channels: Option<u32>,
+    approx_duration_ms: Option<u64>,
+    content_length: Option<u64>,
 }
 
 impl AudioFormat {
@@ -746,36 +890,128 @@ impl AudioFormat {
     }
 }
 
+/// A JSON number or numeric string (YouTube sends both).
+fn num_field(item: &Value, key: &str) -> Option<u64> {
+    let v = item.get(key)?;
+    v.as_u64().or_else(|| v.as_str()?.parse().ok())
+}
+
+#[cfg(test)]
 fn rank_audio_formats(resp: &Value) -> Vec<AudioFormat> {
+    rank_audio_formats_with(resp, StreamQuality::default())
+}
+
+fn rank_audio_formats_with(resp: &Value, quality: StreamQuality) -> Vec<AudioFormat> {
     let Some(arr) = resp
         .pointer("/streamingData/adaptiveFormats")
         .and_then(Value::as_array)
     else {
         return Vec::new();
     };
-    let mut list: Vec<AudioFormat> = arr
+    let list: Vec<AudioFormat> = arr
         .iter()
         .filter_map(|item| {
             let mime = item.get("mimeType")?.as_str()?;
-            if !mime.starts_with("audio/") {
+            if !mime.starts_with("audio/") || (quality.require_mp4 && !mime.starts_with("audio/mp4")) {
                 return None;
             }
             let url = item.get("url")?.as_str()?;
-            let bitrate = item
-                .get("bitrate")
-                .and_then(|b| b.as_u64().or_else(|| b.as_str()?.parse().ok()))
-                .unwrap_or(0);
+            let bitrate = num_field(item, "bitrate").unwrap_or(0);
             Some(AudioFormat {
                 url: url.to_string(),
                 kbps: (bitrate / 1000) as u32,
                 mime_type: mime.to_string(),
+                itag: num_field(item, "itag").map(|v| v as u32),
+                sample_rate: num_field(item, "audioSampleRate").map(|v| v as u32),
+                channels: num_field(item, "audioChannels").map(|v| v as u32),
+                approx_duration_ms: num_field(item, "approxDurationMs"),
+                content_length: num_field(item, "contentLength"),
             })
         })
         .collect();
-    list.sort_by(|a, b| {
+    let by_score = |a: &AudioFormat, b: &AudioFormat| {
         b.quality_score()
             .partial_cmp(&a.quality_score())
             .unwrap_or(std::cmp::Ordering::Equal)
+    };
+    match quality.max_kbps {
+        None => {
+            let mut list = list;
+            list.sort_by(by_score);
+            list
+        }
+        Some(max) => {
+            let (mut within, mut over): (Vec<_>, Vec<_>) = list.into_iter().partition(|f| f.kbps <= max);
+            within.sort_by(by_score);
+            over.sort_by_key(|f| f.kbps);
+            within.extend(over);
+            within
+        }
+    }
+}
+
+/// YouTube's loudness figure: `playerConfig.audioConfig.loudnessDb`, else the first audio
+/// format carrying one (Android `StreamResolver.rememberLoudness`).
+fn loudness_db_of(resp: &Value) -> Option<f64> {
+    resp.pointer("/playerConfig/audioConfig/loudnessDb")
+        .and_then(Value::as_f64)
+        .or_else(|| {
+            resp.pointer("/streamingData/adaptiveFormats")?
+                .as_array()?
+                .iter()
+                .filter(|f| f.get("mimeType").and_then(Value::as_str).is_some_and(|m| m.starts_with("audio/")))
+                .find_map(|f| f.get("loudnessDb").and_then(Value::as_f64))
+        })
+}
+
+fn codec_of(mime: &str) -> Option<String> {
+    let start = mime.find("codecs=\"")? + 8;
+    let rest = &mime[start..];
+    Some(rest[..rest.find('"')?].to_string())
+}
+
+struct VideoFormat {
+    url: String,
+    itag: Option<u32>,
+    mime_type: String,
+    width: Option<u32>,
+    height: Option<u32>,
+}
+
+/// Video-only renditions worth showing: at most 720p (a picture behind lyrics, not a film),
+/// tallest first, H.264 ahead of other codecs at the same height for `<video>` support.
+fn rank_video_formats(resp: &Value) -> Vec<VideoFormat> {
+    let Some(arr) = resp
+        .pointer("/streamingData/adaptiveFormats")
+        .and_then(Value::as_array)
+    else {
+        return Vec::new();
+    };
+    let mut list: Vec<VideoFormat> = arr
+        .iter()
+        .filter_map(|item| {
+            let mime = item.get("mimeType")?.as_str()?;
+            if !mime.starts_with("video/") {
+                return None;
+            }
+            let height = num_field(item, "height").map(|v| v as u32);
+            if height.is_some_and(|h| h > 720) {
+                return None;
+            }
+            Some(VideoFormat {
+                url: item.get("url")?.as_str()?.to_string(),
+                itag: num_field(item, "itag").map(|v| v as u32),
+                mime_type: mime.to_string(),
+                width: num_field(item, "width").map(|v| v as u32),
+                height,
+            })
+        })
+        .collect();
+    list.sort_by_key(|f| {
+        (
+            std::cmp::Reverse(f.height.unwrap_or(0)),
+            !f.mime_type.contains("avc1"),
+        )
     });
     list
 }

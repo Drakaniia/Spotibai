@@ -85,6 +85,27 @@ pub struct Track {
     pub plays: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub set_video_id: Option<String>,
+    /// Where the audio comes from when it is not a YouTube video resolved by `video_id`
+    /// (radio, podcast episode, Subsonic, device file, download export). `None` = YouTube.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<TrackSource>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum TrackSource {
+    /// A direct stream URL, played as-is (no YouTube resolution). `live` = no duration/seek.
+    #[serde(rename_all = "camelCase")]
+    Url {
+        url: String,
+        #[serde(default)]
+        headers: std::collections::BTreeMap<String, String>,
+        #[serde(default)]
+        live: bool,
+    },
+    /// A file on this device (absolute path or `content://` URI).
+    #[serde(rename_all = "camelCase")]
+    File { path: String },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

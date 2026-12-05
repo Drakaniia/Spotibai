@@ -326,6 +326,7 @@ fn parse_responsive_track(renderer: &Value, fallback: &ExtractedCredits, default
         index,
         plays,
         set_video_id,
+        source: None,
     })
 }
 
@@ -1255,6 +1256,7 @@ pub fn parse_watch_queue(resp: &Value) -> Vec<Track> {
             index: None,
             plays: None,
             set_video_id: None,
+            source: None,
         });
     }
     tracks

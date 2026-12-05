@@ -3,6 +3,7 @@
 
 pub mod home_shelves;
 pub mod mappers;
+pub mod menu;
 pub mod types;
 
 use std::collections::HashSet;

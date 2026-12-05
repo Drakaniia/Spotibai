@@ -603,6 +603,7 @@ fn row_to_track(row: &rusqlite::Row<'_>) -> rusqlite::Result<Track> {
         index: None,
         plays: None,
         set_video_id: None,
+        source: None,
     })
 }
 
@@ -685,6 +686,7 @@ mod tests {
             index: None,
             plays: None,
             set_video_id: None,
+            source: None,
         }
     }
 
