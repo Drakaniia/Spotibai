@@ -1,0 +1,19 @@
+{
+  "unit": "src/lyrics/model.ts",
+  "files": 1,
+  "fingerprint": "316e4a4e3ee27989",
+  "cases": 2309,
+  "cases_hash": "fe7f1f33cfd12009",
+  "coverage": {
+    "lines": 192,
+    "reached": 173,
+    "files": [
+      {
+        "file": "src/lyrics/model.ts",
+        "lines": 192,
+        "reached": 173,
+        "missed": "151, 154-162, 174, 176-182, 208"
+      }
+    ]
+  }
+}

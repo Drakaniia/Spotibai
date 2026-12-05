@@ -1,0 +1,6 @@
+[submodule "reference/Opentune"]
+	path = reference/Opentune
+	url = https://github.com/Drakaniia/Opentune.git
+[submodule "reference/ShadeTube"]
+	path = reference/ShadeTube
+	url = https://github.com/Drakaniia/ShadeTube.git

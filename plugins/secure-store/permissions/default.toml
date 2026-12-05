@@ -1,0 +1,3 @@
+[default]
+description = "Default permissions for the Spotibai secure-store plugin (Rust-only)"
+permissions = []

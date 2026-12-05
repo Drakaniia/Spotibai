@@ -1,0 +1,978 @@
+{"fn":"normalizedArtistName","args":["a"],"ok":"a"}
+{"fn":"normalizedArtistName","args":[":straße"],"ok":":straße"}
+{"fn":"normalizedArtistName","args":["tab\tseparated😀"],"ok":"tab separated😀"}
+{"fn":"normalizedArtistName","args":["straße"],"ok":"straße"}
+{"fn":"normalizedArtistName","args":[":"],"ok":":"}
+{"fn":"normalizedArtistName","args":["é"],"ok":"e"}
+{"fn":"normalizedArtistName","args":["src/a/b.ts"],"ok":"src/a/b.ts"}
+{"fn":"normalizedArtistName","args":["﻿bom"],"ok":"bom"}
+{"fn":"normalizedArtistName","args":[""],"ok":""}
+{"fn":"normalizedArtistName","args":["src/a/b.tsstraße"],"ok":"src/a/b.tsstraße"}
+{"fn":"normalizedArtistName","args":["😀"],"ok":"😀"}
+{"fn":"normalizedArtistName","args":["abc"],"ok":"abc"}
+{"fn":"normalizedArtistName","args":["日本語のテキスト"],"ok":"日本語のテキスト"}
+{"fn":"normalizedArtistName","args":["{name} has {count} items"],"ok":"{name} has {count} items"}
+{"fn":"normalizedArtistName","args":["emoji 👍🏽 mix"],"ok":"emoji 👍🏽 mix"}
+{"fn":"normalizedArtistName","args":["a..b"],"ok":"a..b"}
+{"fn":"normalizedArtistName","args":["hello"],"ok":"hello"}
+{"fn":"normalizedArtistName","args":["HELLOhello world"],"ok":"hellohello world"}
+{"fn":"normalizedArtistName","args":["a:b:c"],"ok":"a:b:c"}
+{"fn":"normalizedArtistName","args":["trailing."],"ok":"trailing."}
+{"fn":"normalizedArtistName","args":["line1\nline2straße"],"ok":"line1 line2straße"}
+{"fn":"normalizedArtistName","args":["./x/**/*.json"],"ok":"./x/**/*.json"}
+{"fn":"normalizedArtistName","args":["İstanbul"],"ok":"istanbul"}
+{"fn":"normalizedArtistName","args":["a:b:c  padded  "],"ok":"a:b:c padded"}
+{"fn":"normalizedArtistName","args":["Hello World"],"ok":"hello world"}
+{"fn":"normalizedArtistName","args":["ΣΊΣΥΦΟΣ"],"ok":"σισυφος"}
+{"fn":"normalizedArtistName","args":["ünïcödéabc"],"ok":"unicodeabc"}
+{"fn":"normalizedArtistName","args":["😀ΣΊΣΥΦΟΣ"],"ok":"😀σισυφος"}
+{"fn":"normalizedArtistName","args":[".leading"],"ok":".leading"}
+{"fn":"normalizedArtistName","args":["a😀b😀c"],"ok":"a😀b😀c"}
+{"fn":"normalizedArtistName","args":["tab\tseparatedstraße"],"ok":"tab separatedstraße"}
+{"fn":"normalizedArtistName","args":["hello world"],"ok":"hello world"}
+{"fn":"normalizedArtistName","args":["HELLO"],"ok":"hello"}
+{"fn":"normalizedArtistName","args":["ns:key.path"],"ok":"ns:key.path"}
+{"fn":"normalizedArtistName","args":["日本語のテキスト{name} has {count} items"],"ok":"日本語のテキスト{name} has {count} items"}
+{"fn":"normalizedArtistName","args":["src/a/b.tsa"],"ok":"src/a/b.tsa"}
+{"fn":"normalizedArtistName","args":["ab"],"ok":"ab"}
+{"fn":"normalizedArtistName","args":["ünïcödé"],"ok":"unicode"}
+{"fn":"normalizedArtistName","args":["a.b.ctab\tseparated"],"ok":"a.b.ctab separated"}
+{"fn":"normalizedArtistName","args":["a.b.c"],"ok":"a.b.c"}
+{"fn":"normalizedArtistName","args":["Hello World./x/**/*.json"],"ok":"hello world./x/**/*.json"}
+{"fn":"normalizedArtistName","args":["  padded  "],"ok":"padded"}
+{"fn":"normalizedArtistName","args":["😀{name} has {count} items"],"ok":"😀{name} has {count} items"}
+{"fn":"normalizedArtistName","args":["abcab"],"ok":"abcab"}
+{"fn":"normalizedArtistName","args":["key_name-1"],"ok":"key_name-1"}
+{"fn":"normalizedArtistName","args":["abHELLO"],"ok":"abhello"}
+{"fn":"normalizedArtistName","args":["line1\nline2"],"ok":"line1 line2"}
+{"fn":"normalizedArtistName","args":["emoji 👍🏽 mixhello"],"ok":"emoji 👍🏽 mixhello"}
+{"fn":"normalizedArtistName","args":["key_name-1﻿bom"],"ok":"key_name-1 bom"}
+{"fn":"normalizedArtistName","args":["a.b.cstraße"],"ok":"a.b.cstraße"}
+{"fn":"normalizedArtistName","args":[".leadingabc"],"ok":".leadingabc"}
+{"fn":"normalizedArtistName","args":["abcsrc/a/b.ts"],"ok":"abcsrc/a/b.ts"}
+{"fn":"normalizedArtistName","args":["a.b.cHello World"],"ok":"a.b.chello world"}
+{"fn":"normalizedArtistName","args":["tab\tseparated"],"ok":"tab separated"}
+{"fn":"normalizedArtistName","args":["ns:key.pathtrailing."],"ok":"ns:key.pathtrailing."}
+{"fn":"normalizedArtistName","args":["key_name-1Hello World"],"ok":"key_name-1hello world"}
+{"fn":"normalizedArtistName","args":["aba:b:c"],"ok":"aba:b:c"}
+{"fn":"normalizedArtistName","args":["a😀b😀c﻿bom"],"ok":"a😀b😀c bom"}
+{"fn":"normalizedArtistName","args":["ab日本語のテキスト"],"ok":"ab日本語のテキスト"}
+{"fn":"normalizedArtistName","args":["./x/**/*.jsona"],"ok":"./x/**/*.jsona"}
+{"fn":"normalizedArtistName","args":["ünïcödésrc/a/b.ts"],"ok":"unicodesrc/a/b.ts"}
+{"fn":"normalizedArtistName","args":["src/a/b.ts日本語のテキスト"],"ok":"src/a/b.ts日本語のテキスト"}
+{"fn":"normalizedArtistName","args":["./x/**/*.jsonsrc/a/b.ts"],"ok":"./x/**/*.jsonsrc/a/b.ts"}
+{"fn":"normalizedArtistName","args":["abc:"],"ok":"abc:"}
+{"fn":"normalizedArtistName","args":["{name} has {count} items{name} has {count} items"],"ok":"{name} has {count} items{name} has {count} items"}
+{"fn":"normalizedArtistName","args":["hellons:key.path"],"ok":"hellons:key.path"}
+{"fn":"normalizedArtistName","args":["a.b.cé"],"ok":"a.b.ce"}
+{"fn":"normalizedArtistName","args":["ns:key.pathhello world"],"ok":"ns:key.pathhello world"}
+{"fn":"normalizedArtistName","args":["{name} has {count} itemsa:b:c"],"ok":"{name} has {count} itemsa:b:c"}
+{"fn":"normalizedArtistName","args":[":HELLO"],"ok":":hello"}
+{"fn":"normalizedArtistName","args":["hello日本語のテキスト"],"ok":"hello日本語のテキスト"}
+{"fn":"normalizedArtistName","args":["ünïcödéhello world"],"ok":"unicodehello world"}
+{"fn":"normalizedArtistName","args":["line1\nline2./x/**/*.json"],"ok":"line1 line2./x/**/*.json"}
+{"fn":"normalizedArtistName","args":[".leadinghello world"],"ok":".leadinghello world"}
+{"fn":"normalizedArtistName","args":["a:b:cHello World"],"ok":"a:b:chello world"}
+{"fn":"normalizedArtistName","args":["Hello Worldkey_name-1"],"ok":"hello worldkey_name-1"}
+{"fn":"normalizedArtistName","args":["éab"],"ok":"eab"}
+{"fn":"normalizedArtistName","args":["key_name-1key_name-1"],"ok":"key_name-1key_name-1"}
+{"fn":"normalizedArtistName","args":["line1\nline2ab"],"ok":"line1 line2ab"}
+{"fn":"normalizedArtistName","args":["a😀b😀cHello World"],"ok":"a😀b😀chello world"}
+{"fn":"normalizedArtistName","args":["src/a/b.tsé"],"ok":"src/a/b.tse"}
+{"fn":"normalizedArtistName","args":["a😀b😀chello"],"ok":"a😀b😀chello"}
+{"fn":"normalizedArtistName","args":["key_name-1ab"],"ok":"key_name-1ab"}
+{"fn":"normalizedArtistName","args":["hello worldΣΊΣΥΦΟΣ"],"ok":"hello worldσισυφος"}
+{"fn":"normalizedArtistName","args":["ünïcödéa.b.c"],"ok":"unicodea.b.c"}
+{"fn":"normalizedArtistName","args":["straße:"],"ok":"straße:"}
+{"fn":"normalizedArtistName","args":["﻿bomtab\tseparated"],"ok":"bomtab separated"}
+{"fn":"normalizedArtistName","args":["İstanbulhello world"],"ok":"istanbulhello world"}
+{"fn":"normalizedArtistName","args":["{name} has {count} itemsİstanbul"],"ok":"{name} has {count} itemsistanbul"}
+{"fn":"normalizedArtistName","args":["{name} has {count} itemsa😀b😀c"],"ok":"{name} has {count} itemsa😀b😀c"}
+{"fn":"normalizedArtistName","args":["key_name-1abc"],"ok":"key_name-1abc"}
+{"fn":"normalizedArtistName","args":["ékey_name-1"],"ok":"ekey_name-1"}
+{"fn":"normalizedArtistName","args":["﻿bomsrc/a/b.ts"],"ok":"bomsrc/a/b.ts"}
+{"fn":"normalizedArtistName","args":["  padded  a.b.c"],"ok":"padded a.b.c"}
+{"fn":"normalizedArtistName","args":["ns:key.patha..b"],"ok":"ns:key.patha..b"}
+{"fn":"normalizedArtistName","args":["key_name-1  padded  "],"ok":"key_name-1 padded"}
+{"fn":"normalizedArtistName","args":["straßeΣΊΣΥΦΟΣ"],"ok":"straßeσισυφος"}
+{"fn":"normalizedArtistName","args":["hellotab\tseparated"],"ok":"hellotab separated"}
+{"fn":"normalizedArtistName","args":["abcé"],"ok":"abce"}
+{"fn":"normalizedArtistName","args":["src/a/b.ts﻿bom"],"ok":"src/a/b.ts bom"}
+{"fn":"normalizedArtistName","args":["ΣΊΣΥΦΟΣsrc/a/b.ts"],"ok":"σισυφοσsrc/a/b.ts"}
+{"fn":"normalizedArtistName","args":["emoji 👍🏽 mixHello World"],"ok":"emoji 👍🏽 mixhello world"}
+{"fn":"normalizedArtistName","args":["a😀b😀cns:key.path"],"ok":"a😀b😀cns:key.path"}
+{"fn":"normalizedArtistName","args":["aa.b.c"],"ok":"aa.b.c"}
+{"fn":"normalizedArtistName","args":["trailing.  padded  "],"ok":"trailing. padded"}
+{"fn":"normalizedArtistName","args":["straße.leading"],"ok":"straße.leading"}
+{"fn":"normalizedArtistName","args":["src/a/b.tsünïcödé"],"ok":"src/a/b.tsunicode"}
+{"fn":"normalizedArtistName","args":["a.leading"],"ok":"a.leading"}
+{"fn":"normalizedArtistName","args":["a..ba"],"ok":"a..ba"}
+{"fn":"normalizedArtistName","args":["helloa😀b😀c"],"ok":"helloa😀b😀c"}
+{"fn":"normalizedArtistName","args":["tab\tseparatedabc"],"ok":"tab separatedabc"}
+{"fn":"normalizedArtistName","args":["ns:key.pathab"],"ok":"ns:key.pathab"}
+{"fn":"normalizedArtistName","args":["  padded  ΣΊΣΥΦΟΣ"],"ok":"padded σισυφος"}
+{"fn":"normalizedArtistName","args":[":  padded  "],"ok":": padded"}
+{"fn":"normalizedArtistName","args":["straßetrailing."],"ok":"straßetrailing."}
+{"fn":"normalizedArtistName","args":["straße  padded  "],"ok":"straße padded"}
+{"fn":"normalizedArtistName","args":["abc日本語のテキスト"],"ok":"abc日本語のテキスト"}
+{"fn":"normalizedArtistName","args":["ns:key.patha:b:c"],"ok":"ns:key.patha:b:c"}
+{"fn":"normalizedArtistName","args":["a😀b😀cstraße"],"ok":"a😀b😀cstraße"}
+{"fn":"normalizedArtistName","args":["trailing.{name} has {count} items"],"ok":"trailing.{name} has {count} items"}
+{"fn":"normalizedArtistName","args":["key_name-1İstanbul"],"ok":"key_name-1istanbul"}
+{"fn":"normalizedArtistName","args":[".leadinga"],"ok":".leadinga"}
+{"fn":"normalizedArtistName","args":[":{name} has {count} items"],"ok":":{name} has {count} items"}
+{"fn":"normalizedArtistName","args":["ünïcödéa:b:c"],"ok":"unicodea:b:c"}
+{"fn":"normalizedArtistName","args":["  padded  日本語のテキスト"],"ok":"padded 日本語のテキスト"}
+{"fn":"normalizedArtistName","args":["a:b:cé"],"ok":"a:b:ce"}
+{"fn":"normalizedArtistName","args":[".leadingtrailing."],"ok":".leadingtrailing."}
+{"fn":"normalizedArtistName","args":["tab\tseparated{name} has {count} items"],"ok":"tab separated{name} has {count} items"}
+{"fn":"normalizedArtistName","args":["abc.leading"],"ok":"abc.leading"}
+{"fn":"normalizedArtistName","args":["HELLO.leading"],"ok":"hello.leading"}
+{"fn":"normalizedArtistName","args":["aİstanbul"],"ok":"aistanbul"}
+{"fn":"normalizedArtistName","args":["tab\tseparated﻿bom"],"ok":"tab separated bom"}
+{"fn":"normalizedArtistName","args":["日本語のテキスト  padded  "],"ok":"日本語のテキスト padded"}
+{"fn":"normalizedArtistName","args":["line1\nline2trailing."],"ok":"line1 line2trailing."}
+{"fn":"normalizedArtistName","args":["日本語のテキストhello"],"ok":"日本語のテキストhello"}
+{"fn":"normalizedArtistName","args":["İstanbulİstanbul"],"ok":"istanbulistanbul"}
+{"fn":"normalizedArtistName","args":["a:b:chello world"],"ok":"a:b:chello world"}
+{"fn":"normalizedArtistName","args":["asrc/a/b.ts"],"ok":"asrc/a/b.ts"}
+{"fn":"normalizedArtistName","args":["a日本語のテキスト"],"ok":"a日本語のテキスト"}
+{"fn":"normalizedArtistName","args":["abc  padded  "],"ok":"abc padded"}
+{"fn":"normalizedArtistName","args":["a:b:cab"],"ok":"a:b:cab"}
+{"fn":"normalizedArtistName","args":["ΣΊΣΥΦΟΣemoji 👍🏽 mix"],"ok":"σισυφοσemoji 👍🏽 mix"}
+{"fn":"normalizedArtistName","args":["hello worldtab\tseparated"],"ok":"hello worldtab separated"}
+{"fn":"normalizedArtistName","args":["tab\tseparatedHello World"],"ok":"tab separatedhello world"}
+{"fn":"normalizedArtistName","args":["İstanbulemoji 👍🏽 mix"],"ok":"istanbulemoji 👍🏽 mix"}
+{"fn":"normalizedArtistName","args":["ünïcödéΣΊΣΥΦΟΣ"],"ok":"unicodeσισυφος"}
+{"fn":"normalizedArtistName","args":["a..bé"],"ok":"a..be"}
+{"fn":"normalizedArtistName","args":["éemoji 👍🏽 mix"],"ok":"eemoji 👍🏽 mix"}
+{"fn":"normalizedArtistName","args":["HELLOé"],"ok":"helloe"}
+{"fn":"normalizedArtistName","args":["aHELLO"],"ok":"ahello"}
+{"fn":"normalizedArtistName","args":["./x/**/*.jsona😀b😀c"],"ok":"./x/**/*.jsona😀b😀c"}
+{"fn":"normalizedArtistName","args":["Hello Worldns:key.path"],"ok":"hello worldns:key.path"}
+{"fn":"normalizedArtistName","args":["HELLOİstanbul"],"ok":"helloistanbul"}
+{"fn":"normalizedArtistName","args":["ünïcödéİstanbul"],"ok":"unicodeistanbul"}
+{"fn":"normalizedArtistName","args":[":a😀b😀c"],"ok":":a😀b😀c"}
+{"fn":"normalizedArtistName","args":["emoji 👍🏽 mixHELLO"],"ok":"emoji 👍🏽 mixhello"}
+{"fn":"normalizedArtistName","args":["a😀b😀ckey_name-1"],"ok":"a😀b😀ckey_name-1"}
+{"fn":"normalizedArtistName","args":["a{name} has {count} items"],"ok":"a{name} has {count} items"}
+{"fn":"normalizedArtistName","args":["line1\nline2HELLO"],"ok":"line1 line2hello"}
+{"fn":"normalizedArtistName","args":["ΣΊΣΥΦΟΣa.b.c"],"ok":"σισυφοσa.b.c"}
+{"fn":"normalizedArtistName","args":["ΣΊΣΥΦΟΣa:b:c"],"ok":"σισυφοσa:b:c"}
+{"fn":"normalizedArtistName","args":["a😀b😀cline1\nline2"],"ok":"a😀b😀cline1 line2"}
+{"fn":"normalizedArtistName","args":["a😀b😀cabc"],"ok":"a😀b😀cabc"}
+{"fn":"normalizedArtistName","args":["İstanbul  padded  "],"ok":"istanbul padded"}
+{"fn":"normalizedArtistName","args":["trailing.line1\nline2"],"ok":"trailing.line1 line2"}
+{"fn":"normalizedArtistName","args":["abcabc"],"ok":"abcabc"}
+{"fn":"normalizedArtistName","args":["src/a/b.tshello"],"ok":"src/a/b.tshello"}
+{"fn":"normalizedArtistName","args":["a..b{name} has {count} items"],"ok":"a..b{name} has {count} items"}
+{"fn":"normalizedArtistName","args":["./x/**/*.json{name} has {count} items"],"ok":"./x/**/*.json{name} has {count} items"}
+{"fn":"normalizedArtistName","args":["😀a.b.c"],"ok":"😀a.b.c"}
+{"fn":"normalizedArtistName","args":["a:b:cİstanbul"],"ok":"a:b:cistanbul"}
+{"fn":"normalizedArtistName","args":["./x/**/*.json😀"],"ok":"./x/**/*.json😀"}
+{"fn":"normalizedArtistName","args":["emoji 👍🏽 mixa..b"],"ok":"emoji 👍🏽 mixa..b"}
+{"fn":"normalizedArtistName","args":["ünïcödéab"],"ok":"unicodeab"}
+{"fn":"normalizedArtistName","args":["trailing.﻿bom"],"ok":"trailing. bom"}
+{"fn":"normalizedArtistName","args":["tab\tseparatedİstanbul"],"ok":"tab separatedistanbul"}
+{"fn":"normalizedArtistName","args":["ns:key.pathabc"],"ok":"ns:key.pathabc"}
+{"fn":"normalizedArtistName","args":["İstanbulhello"],"ok":"istanbulhello"}
+{"fn":"normalizedArtistName","args":["😀é"],"ok":"😀e"}
+{"fn":"normalizedArtistName","args":["a😀b😀ca😀b😀c"],"ok":"a😀b😀ca😀b😀c"}
+{"fn":"normalizedArtistName","args":["ünïcödétrailing."],"ok":"unicodetrailing."}
+{"fn":"normalizedArtistName","args":["a:b:ca"],"ok":"a:b:ca"}
+{"fn":"normalizedArtistName","args":["a..bns:key.path"],"ok":"a..bns:key.path"}
+{"fn":"normalizedArtistName","args":["Hello Worldemoji 👍🏽 mix"],"ok":"hello worldemoji 👍🏽 mix"}
+{"fn":"normalizedArtistName","args":["straßeab"],"ok":"straßeab"}
+{"fn":"normalizedArtistName","args":["  padded  ns:key.path"],"ok":"padded ns:key.path"}
+{"fn":"normalizedArtistName","args":["tab\tseparateda😀b😀c"],"ok":"tab separateda😀b😀c"}
+{"fn":"normalizedArtistName","args":["ΣΊΣΥΦΟΣ:"],"ok":"σισυφος:"}
+{"fn":"normalizedArtistName","args":["tab\tseparatedünïcödé"],"ok":"tab separatedunicode"}
+{"fn":"normalizedArtistName","args":["﻿bom{name} has {count} items"],"ok":"bom{name} has {count} items"}
+{"fn":"normalizedArtistName","args":["HELLOab"],"ok":"helloab"}
+{"fn":"normalizedArtistName","args":[".leading:"],"ok":".leading:"}
+{"fn":"normalizedArtistName","args":["abc﻿bom"],"ok":"abc bom"}
+{"fn":"normalizedArtistName","args":["ns:key.path{name} has {count} items"],"ok":"ns:key.path{name} has {count} items"}
+{"fn":"normalizedArtistName","args":["HELLO﻿bom"],"ok":"hello bom"}
+{"fn":"normalizedArtistName","args":["Hello Worlda"],"ok":"hello worlda"}
+{"fn":"normalizedArtistName","args":["a:b:ctrailing."],"ok":"a:b:ctrailing."}
+{"fn":"normalizedArtistName","args":["{name} has {count} items.leading"],"ok":"{name} has {count} items.leading"}
+{"fn":"normalizedArtistName","args":["éline1\nline2"],"ok":"eline1 line2"}
+{"fn":"normalizedArtistName","args":["a😀b😀c./x/**/*.json"],"ok":"a😀b😀c./x/**/*.json"}
+{"fn":"normalizedArtistName","args":["héllo wörld"],"ok":"hello world"}
+{"fn":"normalizedArtistName","args":["👍🏽 thumbs"],"ok":"👍🏽 thumbs"}
+{"fn":"normalizedArtistName","args":["日本語"],"ok":"日本語"}
+{"fn":"normalizedArtistName","args":["ılık ırmak"],"ok":"ılık ırmak"}
+{"fn":"normalizedArtistName","args":["👨‍👩‍👧 family"],"ok":"👨‍👩‍👧 family"}
+{"fn":"normalizedArtistName","args":["a b"],"ok":"a b"}
+{"fn":"normalizedArtistName","args":["a😀b"],"ok":"a😀b"}
+{"fn":"normalizedArtistName","args":["a²b x½ y①"],"ok":"a²b x½ y①"}
+{"fn":"normalizedArtistName","args":["aⅠb Ⅻ"],"ok":"aⅰb ⅻ"}
+{"fn":"normalizedArtistName","args":["a𐐀b 𝐀bc"],"ok":"a𐐨b 𝐀bc"}
+{"fn":"normalizedArtistName","args":["कि ٣٤"],"ok":"कि ٣٤"}
+{"fn":"normalizedArtistName","args":["Iı İi"],"ok":"iı ii"}
+{"fn":"normalizedArtistName","args":["K K k"],"ok":"k k k"}
+{"fn":"normalizedArtistName","args":["ſ s S"],"ok":"ſ s s"}
+{"fn":"normalizedArtistName","args":["x‍y 👨‍👩‍👧"],"ok":"x‍y 👨‍👩‍👧"}
+{"fn":"normalizedArtistName","args":["a b c　d"],"ok":"a b c d"}
+{"fn":"normalizedArtistName","args":["١٢٣ ٤٥"],"ok":"١٢٣ ٤٥"}
+{"fn":"normalizedArtistName","args":["𝟘𝟙 ²³"],"ok":"𝟘𝟙 ²³"}
+{"fn":"normalizedArtistName","args":["snake_case foo-bar o'neil"],"ok":"snake_case foo-bar o'neil"}
+{"fn":"normalizedArtistName","args":["ǅungla Ǆ"],"ok":"ǆungla ǆ"}
+{"fn":"normalizedArtistName","args":["one\r\ntwo threefour"],"ok":"one two threefour"}
+{"fn":"normalizedArtistName","args":["café café"],"ok":"cafe cafe"}
+{"fn":"normalizedArtistName","args":["ΣΑΣ σας ς"],"ok":"σας σας ς"}
+{"fn":"isExactArtistMatch","args":["a","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["hello","trailing."],"ok":false}
+{"fn":"isExactArtistMatch","args":["a..b","B"],"ok":false}
+{"fn":"isExactArtistMatch","args":["ïcöd","ünïcödé"],"ok":false}
+{"fn":"isExactArtistMatch","args":["é","{name} has {count} items"],"ok":false}
+{"fn":"isExactArtistMatch","args":["./x/**/*.json","./X/"],"ok":false}
+{"fn":"isExactArtistMatch","args":[".leading","a😀b😀c"],"ok":false}
+{"fn":"isExactArtistMatch","args":["stanbu","İstanbulab"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a","abc"],"ok":false}
+{"fn":"isExactArtistMatch","args":["﻿bom","tab\tseparated"],"ok":false}
+{"fn":"isExactArtistMatch","args":["aΣΊΣΥΦΟΣ","Σ"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a.b.c","a😀b😀c"],"ok":false}
+{"fn":"isExactArtistMatch","args":["aé","ünïcödé"],"ok":false}
+{"fn":"isExactArtistMatch","args":["é",":"],"ok":false}
+{"fn":"isExactArtistMatch","args":["emoji 👍🏽 mix","ab"],"ok":false}
+{"fn":"isExactArtistMatch","args":[".leading","trailing."],"ok":false}
+{"fn":"isExactArtistMatch","args":["ab","./x/**/*.jsonhello world"],"ok":false}
+{"fn":"isExactArtistMatch","args":["tab\tseparated","trailing."],"ok":false}
+{"fn":"isExactArtistMatch","args":["﻿bom","HELLO"],"ok":false}
+{"fn":"isExactArtistMatch","args":["tab\tseparated","emoji 👍🏽 mix"],"ok":false}
+{"fn":"isExactArtistMatch","args":["{name} has {count} items﻿bom","straßeHello World"],"ok":false}
+{"fn":"isExactArtistMatch","args":["{name} has {count} items","﻿bom"],"ok":false}
+{"fn":"isExactArtistMatch","args":[":ünïcödé",".leading  padded  "],"ok":false}
+{"fn":"isExactArtistMatch","args":["key_name-1  padded  ","abc"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a😀b😀c","hello"],"ok":false}
+{"fn":"isExactArtistMatch","args":["hello.leading","HELLO"],"ok":false}
+{"fn":"isExactArtistMatch","args":["日本語のテキスト","日本語のテキスト"],"ok":true}
+{"fn":"isExactArtistMatch","args":["İstanbul","line1\nline2"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a..bline1\nline2","tab\tseparatedhello"],"ok":false}
+{"fn":"isExactArtistMatch","args":["  padded  ",""],"ok":false}
+{"fn":"isExactArtistMatch","args":[".leading","  padded  "],"ok":false}
+{"fn":"isExactArtistMatch","args":["emoji 👍🏽 mix","i"],"ok":false}
+{"fn":"isExactArtistMatch","args":["key_name-1",":"],"ok":false}
+{"fn":"isExactArtistMatch","args":["src/a/b.ts","ab"],"ok":false}
+{"fn":"isExactArtistMatch","args":["hellokey_name-1","a..b"],"ok":false}
+{"fn":"isExactArtistMatch","args":["","😀"],"ok":false}
+{"fn":"isExactArtistMatch","args":["emoji 👍🏽 mix","hello"],"ok":false}
+{"fn":"isExactArtistMatch","args":["tab\tseparated","straße"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a😀b😀c","HELLO"],"ok":false}
+{"fn":"isExactArtistMatch","args":["leadi",".leading"],"ok":false}
+{"fn":"isExactArtistMatch","args":["line1\nline2a:b:c","﻿bom"],"ok":false}
+{"fn":"isExactArtistMatch","args":["Hello World","😀"],"ok":false}
+{"fn":"isExactArtistMatch","args":["straße","ra"],"ok":false}
+{"fn":"isExactArtistMatch","args":["́","é"],"ok":false}
+{"fn":"isExactArtistMatch","args":["","  padded  "],"ok":false}
+{"fn":"isExactArtistMatch","args":["Hello World{name} has {count} items","Hello World"],"ok":false}
+{"fn":"isExactArtistMatch","args":["","a.b.c"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a","a"],"ok":true}
+{"fn":"isExactArtistMatch","args":["ödé","ünïcödé"],"ok":false}
+{"fn":"isExactArtistMatch","args":["  padded  ","HELLO"],"ok":false}
+{"fn":"isExactArtistMatch","args":["日本語のテキスト","key_name-1"],"ok":false}
+{"fn":"isExactArtistMatch","args":["Hello World","emoji 👍🏽 mixa😀b😀c"],"ok":false}
+{"fn":"isExactArtistMatch","args":["HEL","hello"],"ok":false}
+{"fn":"isExactArtistMatch","args":["ünïcödé","a"],"ok":false}
+{"fn":"isExactArtistMatch","args":["hello world","😀"],"ok":false}
+{"fn":"isExactArtistMatch","args":["","abemoji 👍🏽 mix"],"ok":false}
+{"fn":"isExactArtistMatch","args":["  padded  ","src/a/b.ts"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a.b.c","a"],"ok":false}
+{"fn":"isExactArtistMatch","args":["Hello World","é"],"ok":false}
+{"fn":"isExactArtistMatch","args":["ünïcödé","emoji 👍🏽 mix"],"ok":false}
+{"fn":"isExactArtistMatch","args":["😀",""],"ok":false}
+{"fn":"isExactArtistMatch","args":["key_name-1","name-1"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a.b.c",":"],"ok":false}
+{"fn":"isExactArtistMatch","args":["Hello World","RLD"],"ok":false}
+{"fn":"isExactArtistMatch","args":["Hello Worldns:key.path","ünïcödé"],"ok":false}
+{"fn":"isExactArtistMatch","args":[".leading","leadin"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a.b.c","b.c"],"ok":false}
+{"fn":"isExactArtistMatch","args":["😀","😀"],"ok":true}
+{"fn":"isExactArtistMatch","args":["{name} has {count} items","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["src/a/b.tsé",":"],"ok":false}
+{"fn":"isExactArtistMatch","args":["﻿bom","straße"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a:b:c",":b"],"ok":false}
+{"fn":"isExactArtistMatch","args":["hello world","ünïcödé"],"ok":false}
+{"fn":"isExactArtistMatch","args":["Hello World","a.b.c./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["Hello World","Hello WorldHello World"],"ok":false}
+{"fn":"isExactArtistMatch","args":["helloé","a.b.c"],"ok":false}
+{"fn":"isExactArtistMatch","args":["line1\nline2","a..b😀"],"ok":false}
+{"fn":"isExactArtistMatch","args":["tab\tseparated","te"],"ok":false}
+{"fn":"isExactArtistMatch","args":["hello worlda😀b😀c",":{name} has {count} items"],"ok":false}
+{"fn":"isExactArtistMatch","args":["İstanbulΣΊΣΥΦΟΣ","ünïcödé"],"ok":false}
+{"fn":"isExactArtistMatch","args":["ns:key.path","ns:key.p"],"ok":false}
+{"fn":"isExactArtistMatch","args":["ünïcödé","ÖD"],"ok":false}
+{"fn":"isExactArtistMatch","args":["hello worlda.b.c","lo"],"ok":false}
+{"fn":"isExactArtistMatch","args":["c","a😀b😀cabc"],"ok":false}
+{"fn":"isExactArtistMatch","args":["hello","a:b:c"],"ok":false}
+{"fn":"isExactArtistMatch","args":["ΣΊΣΥΦΟΣabc","line1\nline2a.b.c"],"ok":false}
+{"fn":"isExactArtistMatch","args":["é","ab"],"ok":false}
+{"fn":"isExactArtistMatch","args":["Hello World","line1\nline2"],"ok":false}
+{"fn":"isExactArtistMatch","args":["hello","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["trailing.","a"],"ok":false}
+{"fn":"isExactArtistMatch","args":["trailing.","日本語のテキスト"],"ok":false}
+{"fn":"isExactArtistMatch","args":["abİstanbul","line1\nline2"],"ok":false}
+{"fn":"isExactArtistMatch","args":["b","a:b:c"],"ok":false}
+{"fn":"isExactArtistMatch","args":["ns:key.path","straße"],"ok":false}
+{"fn":"isExactArtistMatch","args":["日本語のテキスト","straße"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a:b:c","hello world"],"ok":false}
+{"fn":"isExactArtistMatch","args":["hello","日本語のテキスト"],"ok":false}
+{"fn":"isExactArtistMatch","args":["日本語のテキスト日本語のテキスト","trailing."],"ok":false}
+{"fn":"isExactArtistMatch","args":["ΣΊΣΥΦΟΣ","a😀b😀c"],"ok":false}
+{"fn":"isExactArtistMatch","args":["é","key_name-1"],"ok":false}
+{"fn":"isExactArtistMatch","args":["./x/**/*.json","a.b.c"],"ok":false}
+{"fn":"isExactArtistMatch","args":["HELLO","{name} has {count} items"],"ok":false}
+{"fn":"isExactArtistMatch","args":["é","  padded  a"],"ok":false}
+{"fn":"isExactArtistMatch","args":["src/a/b.ts","日本語のテキスト"],"ok":false}
+{"fn":"isExactArtistMatch","args":["ünïcödé","trailing.é"],"ok":false}
+{"fn":"isExactArtistMatch","args":[":é",":é"],"ok":true}
+{"fn":"isExactArtistMatch","args":["a:b:cstraße","Hello World"],"ok":false}
+{"fn":"isExactArtistMatch","args":["trailing.","line1\nline2"],"ok":false}
+{"fn":"isExactArtistMatch","args":["src/a/b.ts","Hello Worldsrc/a/b.ts"],"ok":false}
+{"fn":"isExactArtistMatch","args":["HELLO","a..b"],"ok":false}
+{"fn":"isExactArtistMatch","args":["ns:key.path","trailing."],"ok":false}
+{"fn":"isExactArtistMatch","args":["./x/**/*.json","é"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a..b","Hello World"],"ok":false}
+{"fn":"isExactArtistMatch","args":["hello","HELLO"],"ok":true}
+{"fn":"isExactArtistMatch","args":["ns:key.path","  padded  "],"ok":false}
+{"fn":"isExactArtistMatch","args":["straße","straßeabc"],"ok":false}
+{"fn":"isExactArtistMatch","args":[".leading","hello world"],"ok":false}
+{"fn":"isExactArtistMatch","args":["ΣΊΣΥΦΟΣ","a.b.c"],"ok":false}
+{"fn":"isExactArtistMatch","args":["para","tab\tseparated"],"ok":false}
+{"fn":"isExactArtistMatch","args":["😀","src/a/b.ts"],"ok":false}
+{"fn":"isExactArtistMatch","args":["tab\tseparated",""],"ok":false}
+{"fn":"isExactArtistMatch","args":["abc","bc"],"ok":false}
+{"fn":"isExactArtistMatch","args":["İstanbulline1\nline2","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["HELLO","a:b:cünïcödé"],"ok":false}
+{"fn":"isExactArtistMatch","args":["key_name-1","1"],"ok":false}
+{"fn":"isExactArtistMatch","args":["tab\tseparated","a"],"ok":false}
+{"fn":"isExactArtistMatch","args":[":","helloemoji 👍🏽 mix"],"ok":false}
+{"fn":"isExactArtistMatch","args":["HELLO","src/a/b.ts"],"ok":false}
+{"fn":"isExactArtistMatch","args":["trailing.","ab"],"ok":false}
+{"fn":"isExactArtistMatch","args":["tab\tseparated","a:b:cünïcödé"],"ok":false}
+{"fn":"isExactArtistMatch","args":["😀","HELLO"],"ok":false}
+{"fn":"isExactArtistMatch","args":["hello",":"],"ok":false}
+{"fn":"isExactArtistMatch","args":["src/a/b.ts",".ts"],"ok":false}
+{"fn":"isExactArtistMatch","args":["/","src/a/b.ts"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a.b.c","abΣΊΣΥΦΟΣ"],"ok":false}
+{"fn":"isExactArtistMatch","args":["ns:key.path","k"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a..b","ünïcödé"],"ok":false}
+{"fn":"isExactArtistMatch","args":["abc","trailing."],"ok":false}
+{"fn":"isExactArtistMatch","args":["trailing.","a:b:cHELLO"],"ok":false}
+{"fn":"isExactArtistMatch","args":["c","a:b:c"],"ok":false}
+{"fn":"isExactArtistMatch","args":["﻿b","﻿bom"],"ok":false}
+{"fn":"isExactArtistMatch","args":["","a:b:c"],"ok":false}
+{"fn":"isExactArtistMatch","args":["ab","﻿bom"],"ok":false}
+{"fn":"isExactArtistMatch","args":["éemoji 👍🏽 mix","HELLO"],"ok":false}
+{"fn":"isExactArtistMatch","args":["ünïcödé","a.b.c"],"ok":false}
+{"fn":"isExactArtistMatch","args":["ns:key.path","ab"],"ok":false}
+{"fn":"isExactArtistMatch","args":["tab\tseparated","😀"],"ok":false}
+{"fn":"isExactArtistMatch","args":["emoji 👍🏽 mix","a..b"],"ok":false}
+{"fn":"isExactArtistMatch","args":["abc","ünïcödé"],"ok":false}
+{"fn":"isExactArtistMatch","args":["ΣΊΣΥΦΟΣ","hello"],"ok":false}
+{"fn":"isExactArtistMatch","args":["é","abc"],"ok":false}
+{"fn":"isExactArtistMatch","args":["tab\tseparated","﻿bom"],"ok":false}
+{"fn":"isExactArtistMatch","args":["line","line1\nline2"],"ok":false}
+{"fn":"isExactArtistMatch","args":["HELLO","日本語のテキスト"],"ok":false}
+{"fn":"isExactArtistMatch","args":["tab\tseparated","﻿bomstraße"],"ok":false}
+{"fn":"isExactArtistMatch","args":["trailing.",""],"ok":false}
+{"fn":"isExactArtistMatch","args":["a..b","日本語のテキスト"],"ok":false}
+{"fn":"isExactArtistMatch","args":["trailing.",".leading"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a","straße"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a.b.c","Hello World"],"ok":false}
+{"fn":"isExactArtistMatch","args":["emoji 👍🏽 mixa..b","m"],"ok":false}
+{"fn":"isExactArtistMatch","args":[":B:","a:b:c"],"ok":false}
+{"fn":"isExactArtistMatch","args":["Hello World","日本語のテキストemoji 👍🏽 mix"],"ok":false}
+{"fn":"isExactArtistMatch","args":["é","tab\tseparated"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a😀b😀c","straße"],"ok":false}
+{"fn":"isExactArtistMatch","args":["é","line1\nline2"],"ok":false}
+{"fn":"isExactArtistMatch","args":["straße",""],"ok":false}
+{"fn":"isExactArtistMatch","args":["N",".leading"],"ok":false}
+{"fn":"isExactArtistMatch","args":["/A/B.T","src/a/b.ts"],"ok":false}
+{"fn":"isExactArtistMatch","args":["key_name-1","-1"],"ok":false}
+{"fn":"isExactArtistMatch","args":["./x/**/*.json",""],"ok":false}
+{"fn":"isExactArtistMatch","args":["tab\tseparatedstraße","ns:key.path"],"ok":false}
+{"fn":"isExactArtistMatch","args":["Hello World",""],"ok":false}
+{"fn":"isExactArtistMatch","args":["./x/**/*.json","hello"],"ok":false}
+{"fn":"isExactArtistMatch","args":["key_name-1.leading","ding"],"ok":false}
+{"fn":"isExactArtistMatch","args":["trailing.","a😀b😀c"],"ok":false}
+{"fn":"isExactArtistMatch","args":[":.leading","d"],"ok":false}
+{"fn":"isExactArtistMatch","args":["emoji 👍🏽 mix","🏽 m"],"ok":false}
+{"fn":"isExactArtistMatch","args":["abc","a.b.ckey_name-1"],"ok":false}
+{"fn":"isExactArtistMatch","args":["ab","éns:key.path"],"ok":false}
+{"fn":"isExactArtistMatch","args":["😀hello","key_name-1a😀b😀c"],"ok":false}
+{"fn":"isExactArtistMatch","args":["key_name-1","😀a:b:c"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a..b",".b"],"ok":false}
+{"fn":"isExactArtistMatch","args":["ab","ΣΊΣΥΦΟΣ日本語のテキスト"],"ok":false}
+{"fn":"isExactArtistMatch","args":["helloé","  padded  "],"ok":false}
+{"fn":"isExactArtistMatch","args":["./x/**/*.json","X/**/*.JSO"],"ok":false}
+{"fn":"isExactArtistMatch","args":["straße","stra"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a:b:c","😀"],"ok":false}
+{"fn":"isExactArtistMatch","args":["  padded  ","日本語のテキストa.b.c"],"ok":false}
+{"fn":"isExactArtistMatch","args":["straßehello","tab\tseparated"],"ok":false}
+{"fn":"isExactArtistMatch","args":["./x/**/*.json","{name} has {count} items"],"ok":false}
+{"fn":"isExactArtistMatch","args":[".leading","hello worlda:b:c"],"ok":false}
+{"fn":"isExactArtistMatch","args":["helloa:b:c","ab"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a..b","İstanbul"],"ok":false}
+{"fn":"isExactArtistMatch","args":[".leading","HELLO"],"ok":false}
+{"fn":"isExactArtistMatch","args":["日本語のテキスト","a:b:c"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a.b.c","ns:key.path"],"ok":false}
+{"fn":"isExactArtistMatch","args":["hello world","hello worldline1\nline2"],"ok":false}
+{"fn":"isExactArtistMatch","args":["😀","a..b"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a.b.c","line1\nline2"],"ok":false}
+{"fn":"isExactArtistMatch","args":["héllo wörld","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["👍🏽 thumbs","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["日本語","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["é","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["İstanbul","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["straße","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["ılık ırmak","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["👨‍👩‍👧 family","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a b","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["ΣΊΣΥΦΟΣ","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a😀b","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["﻿bom","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a²b x½ y①","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["aⅠb Ⅻ","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a𐐀b 𝐀bc","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["कि ٣٤","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["Iı İi","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["K K k","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["ſ s S","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["x‍y 👨‍👩‍👧","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a b c　d","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["١٢٣ ٤٥","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["𝟘𝟙 ²³","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["snake_case foo-bar o'neil","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["ǅungla Ǆ","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["one\r\ntwo threefour","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["café café","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["ΣΑΣ σας ς","./x/**/*.json"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a","héllo wörld"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a","👍🏽 thumbs"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a","日本語"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a",""],"ok":false}
+{"fn":"isExactArtistMatch","args":["a","é"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a","İstanbul"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a","ılık ırmak"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a","👨‍👩‍👧 family"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a","a b"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a","ΣΊΣΥΦΟΣ"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a","a😀b"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a","﻿bom"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a","a²b x½ y①"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a","aⅠb Ⅻ"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a","a𐐀b 𝐀bc"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a","कि ٣٤"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a","Iı İi"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a","K K k"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a","ſ s S"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a","x‍y 👨‍👩‍👧"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a","a b c　d"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a","١٢٣ ٤٥"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a","𝟘𝟙 ²³"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a","snake_case foo-bar o'neil"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a","ǅungla Ǆ"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a","one\r\ntwo threefour"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a","café café"],"ok":false}
+{"fn":"isExactArtistMatch","args":["a","ΣΑΣ σας ς"],"ok":false}
+{"fn":"artistCredits","args":[".leading","x"],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["hello world",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["日本語のテキスト日本語のテキスト",{"a":{"b":"c"}}],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["  padded  ",[null,{"a":"b"}]],"error":"Cannot read properties of null (reading 'name')"}
+{"fn":"artistCredits","args":["  padded  key_name-1",[]],"ok":[{"name":"padded  key_name-1","id":null}]}
+{"fn":"artistCredits","args":["HELLO",[0,null]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":[".leadingİstanbul",true],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["a",true],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["",[{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["﻿bom",[]],"ok":[{"name":"bom","id":null}]}
+{"fn":"artistCredits","args":["a..b",[{"a":"b"}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["line1\nline2straße",[]],"ok":[{"name":"line1\nline2straße","id":null}]}
+{"fn":"artistCredits","args":["é",[["a",1],[],{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["src/a/b.ts",null],"error":"Cannot read properties of null (reading 'filter')"}
+{"fn":"artistCredits","args":["a😀b😀c",[{},["a",1]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["Hello World",["x"]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["İstanbul",[null,[],null]],"error":"Cannot read properties of null (reading 'name')"}
+{"fn":"artistCredits","args":["Hello World",[0,true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["日本語のテキスト",[["a",1]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["line1\nline2",[]],"ok":[{"name":"line1\nline2","id":null}]}
+{"fn":"artistCredits","args":["helloa😀b😀c",[{},"x"]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["a:b:c",[]],"ok":[{"name":"a:b:c","id":null}]}
+{"fn":"artistCredits","args":["ünïcödé",[{"a":"b"},[]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["ünïcödékey_name-1",[{"a":"b"},["a",1],0]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["aa:b:c",[{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":[".leadingns:key.path",[true,0]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["ΣΊΣΥΦΟΣ",null],"error":"Cannot read properties of null (reading 'filter')"}
+{"fn":"artistCredits","args":["a.b.c",[]],"ok":[{"name":"a.b.c","id":null}]}
+{"fn":"artistCredits","args":["a.b.cline1\nline2",[{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["line1\nline2key_name-1",[{"a":{"b":"c"}},{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["abc",[{"a":"b"},true,null]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["hello:",[]],"ok":[{"name":"hello:","id":null}]}
+{"fn":"artistCredits","args":["aa.b.c",[0]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["line1\nline2",[{},[],{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":[":",[]],"ok":[{"name":":","id":null}]}
+{"fn":"artistCredits","args":["{name} has {count} items","x"],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["abc",{"a":{"b":"c"}}],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["a😀b😀c",["x"]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["",[null,{}]],"error":"Cannot read properties of null (reading 'name')"}
+{"fn":"artistCredits","args":["",[{},{},0]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["key_name-1",[[]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["a.b.c",true],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["😀",{}],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["ΣΊΣΥΦΟΣ",[{"a":{"b":"c"}},{"a":"b"}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["line1\nline2",[["a",1],{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["a..b",[]],"ok":[{"name":"a..b","id":null}]}
+{"fn":"artistCredits","args":["hello world",["x",true,null]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["日本語のテキスト",[]],"ok":[{"name":"日本語のテキスト","id":null}]}
+{"fn":"artistCredits","args":["日本語のテキスト",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["  padded  src/a/b.ts",[null,["a",1]]],"error":"Cannot read properties of null (reading 'name')"}
+{"fn":"artistCredits","args":["line1\nline2",["x",{"a":{"b":"c"}},null]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["line1\nline2",["x"]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["İstanbul",[]],"ok":[{"name":"İstanbul","id":null}]}
+{"fn":"artistCredits","args":["ns:key.path",[[]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["ab",[["a",1],null,{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["ΣΊΣΥΦΟΣ",[]],"ok":[{"name":"ΣΊΣΥΦΟΣ","id":null}]}
+{"fn":"artistCredits","args":[".leading",[]],"ok":[{"name":".leading","id":null}]}
+{"fn":"artistCredits","args":["a",[0,[]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["tab\tseparated",[["a",1]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["src/a/b.ts",[{},[],[]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["./x/**/*.json",[["a",1],"x",0]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["é",[{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["hello",[true,true,{"a":"b"}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["src/a/b.ts",[{"a":"b"}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["日本語のテキストΣΊΣΥΦΟΣ",{"a":"b"}],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["日本語のテキスト",[null]],"error":"Cannot read properties of null (reading 'name')"}
+{"fn":"artistCredits","args":["ab",["x",{"a":"b"}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["src/a/b.ts",{"a":{"b":"c"}}],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["é",[[]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["ab",[null,["a",1],[]]],"error":"Cannot read properties of null (reading 'name')"}
+{"fn":"artistCredits","args":["straßetab\tseparated",[]],"ok":[{"name":"straßetab\tseparated","id":null}]}
+{"fn":"artistCredits","args":[":",[["a",1],{"a":"b"},{"a":"b"}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["İstanbul",[{"a":{"b":"c"}},{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["😀",[true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["line1\nline2",[{"a":{"b":"c"}},{"a":"b"},null]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["tab\tseparated",[]],"ok":[{"name":"tab\tseparated","id":null}]}
+{"fn":"artistCredits","args":["a:b:c",{"a":{"b":"c"}}],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["  padded  ",[{"a":{"b":"c"}},{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["src/a/b.ts",["x","x"]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["",[{"a":{"b":"c"}},0]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["Hello World",[{"a":{"b":"c"}},{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["a..b",[{"a":"b"},"x",{"a":"b"}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["hello",["x",null]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["İstanbul",[null,true,{"a":"b"}]],"error":"Cannot read properties of null (reading 'name')"}
+{"fn":"artistCredits","args":["./x/**/*.json",[{"a":"b"}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["a😀b😀c",[]],"ok":[{"name":"a😀b😀c","id":null}]}
+{"fn":"artistCredits","args":["trailing.{name} has {count} items",[{},[]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["é",[{"a":{"b":"c"}},0]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["./x/**/*.json",[{"a":"b"},[]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["﻿bomline1\nline2",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["Hello Worlda:b:c",[null,["a",1],{"a":"b"}]],"error":"Cannot read properties of null (reading 'name')"}
+{"fn":"artistCredits","args":["a.b.cline1\nline2",{}],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":[":",[{},{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":[":é",["x"]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["a😀b😀c  padded  ",0],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["abc",[0,[]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["tab\tseparateda😀b😀c",[]],"ok":[{"name":"tab\tseparateda😀b😀c","id":null}]}
+{"fn":"artistCredits","args":["line1\nline2",[null,"x"]],"error":"Cannot read properties of null (reading 'name')"}
+{"fn":"artistCredits","args":["line1\nline2",[["a",1],0]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["abc",[0]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["ΣΊΣΥΦΟΣ",[true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["é",["x"]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["a..bkey_name-1",[]],"ok":[{"name":"a..bkey_name-1","id":null}]}
+{"fn":"artistCredits","args":["日本語のテキスト",[{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["ünïcödé",[]],"ok":[{"name":"ünïcödé","id":null}]}
+{"fn":"artistCredits","args":["{name} has {count} items",[["a",1]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":[":",["x"]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["ünïcödé",["x",["a",1]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["  padded  a..b",{"a":{"b":"c"}}],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["./x/**/*.jsonİstanbul",[0]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["straße",[[],{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["hello world",["x"]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["﻿bom",[{"a":"b"}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["ns:key.path",0],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["line1\nline2",[true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["a..bns:key.path",[true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["./x/**/*.json",[true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["ab",["x",{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["{name} has {count} items",[[]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["ünïcödé",["x"]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["emoji 👍🏽 mix",[]],"ok":[{"name":"emoji 👍🏽 mix","id":null}]}
+{"fn":"artistCredits","args":["a..b",[{},"x"]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["ünïcödéé",[0]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":[".leading",[{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["ab",[{"a":"b"}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["Hello World",[[],"x",{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":[":",[{"a":"b"},"x"]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["İstanbul",[{},true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["straßeé",[0]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["hello world﻿bom",[true,{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["hellohello world",[{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["日本語のテキストHELLO",["x"]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["HELLO",[{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["ab",[{"a":{"b":"c"}},["a",1],true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["hello",[null,"x",{}]],"error":"Cannot read properties of null (reading 'name')"}
+{"fn":"artistCredits","args":["a😀b😀c",[0,true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":[".leading",[{"a":"b"},"x"]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["hello",[{"a":"b"},0,{"a":"b"}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["a.b.cab",[{},[],null]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["{name} has {count} items",[0]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["ns:key.path",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["ab",[{"a":"b"},0]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["straße",[{"a":"b"}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["straßeHELLO",[true,null]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["İstanbul",[{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["ab",[{},{"a":"b"},{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["a:b:c","x"],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["src/a/b.ts",[]],"ok":[{"name":"src/a/b.ts","id":null}]}
+{"fn":"artistCredits","args":["é",["x",null,{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":[":",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["straße",[]],"ok":[{"name":"straße","id":null}]}
+{"fn":"artistCredits","args":["tab\tseparated",[true,{"a":{"b":"c"}},true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["abc",[[],{"a":{"b":"c"}},{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["trailing.",[null,true,"x"]],"error":"Cannot read properties of null (reading 'name')"}
+{"fn":"artistCredits","args":["./x/**/*.json",[{"a":{"b":"c"}},{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["hello worldabc",["x",[],[]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["a..babc",[0,true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":[".leading",[[]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["é",[{"a":{"b":"c"}},{"a":"b"}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["",[["a",1],{},[]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["hello world",[{},{"a":"b"},["a",1]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["😀ünïcödé",[{"a":"b"},[],"x"]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["key_name-1{name} has {count} items",[["a",1],[],"x"]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["key_name-1",[["a",1],{"a":"b"},null]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["abctab\tseparated",[true,0,0]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":[":",[[]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["tab\tseparated",[null]],"error":"Cannot read properties of null (reading 'name')"}
+{"fn":"artistCredits","args":["emoji 👍🏽 mix",[null,"x",{"a":"b"}]],"error":"Cannot read properties of null (reading 'name')"}
+{"fn":"artistCredits","args":["hello world",[]],"ok":[{"name":"hello world","id":null}]}
+{"fn":"artistCredits","args":["abc",[["a",1],null]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["ab",{"a":"b"}],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["key_name-1",[true,0,{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["src/a/b.ts",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["hello world",[0]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["a.b.c",[null,0,{"a":"b"}]],"error":"Cannot read properties of null (reading 'name')"}
+{"fn":"artistCredits","args":["key_name-1  padded  ",[{"a":"b"},{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["ns:key.pathHello World",[0,true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["key_name-1src/a/b.ts",[{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["emoji 👍🏽 mix",[null,null,{"a":{"b":"c"}}]],"error":"Cannot read properties of null (reading 'name')"}
+{"fn":"artistCredits","args":["key_name-1ns:key.path",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["key_name-1",[true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["é",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["src/a/b.ts",[[],{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["﻿bom",true],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["ΣΊΣΥΦΟΣ",[0,null,[]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["hello world",[{},"x",null]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["HELLO",[{"a":{"b":"c"}},["a",1]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["é",[0,"x",["a",1]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["key_name-1",[{},[],"x"]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["  padded  ",{"a":{"b":"c"}}],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":[".leading﻿bom",[[],{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["{name} has {count} items",[]],"ok":[{"name":"{name} has {count} items","id":null}]}
+{"fn":"artistCredits","args":["é",[]],"ok":[{"name":"é","id":null}]}
+{"fn":"artistCredits","args":["ünïcödé",true],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["İstanbul",[{"a":"b"},0,0]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["{name} has {count} items",[{"a":"b"}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["straße",[["a",1],{"a":{"b":"c"}},["a",1]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["é",[["a",1],true,{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":[".leading",{}],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["  padded  ",[["a",1],"x"]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["héllo wörld","x"],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["👍🏽 thumbs","x"],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["日本語","x"],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["","x"],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["é","x"],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["İstanbul","x"],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["straße","x"],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["ılık ırmak","x"],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["👨‍👩‍👧 family","x"],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["a b","x"],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["ΣΊΣΥΦΟΣ","x"],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["a😀b","x"],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["﻿bom","x"],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["a²b x½ y①","x"],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["aⅠb Ⅻ","x"],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["a𐐀b 𝐀bc","x"],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["कि ٣٤","x"],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["Iı İi","x"],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["K K k","x"],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["ſ s S","x"],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["x‍y 👨‍👩‍👧","x"],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["a b c　d","x"],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["١٢٣ ٤٥","x"],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["𝟘𝟙 ²³","x"],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["snake_case foo-bar o'neil","x"],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["ǅungla Ǆ","x"],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["one\r\ntwo threefour","x"],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["café café","x"],"error":"artists.filter is not a function"}
+{"fn":"artistCredits","args":["ΣΑΣ σας ς","x"],"error":"artists.filter is not a function"}
+{"fn":"creditSegments","args":["",[{}]],"ok":[]}
+{"fn":"creditSegments","args":["trailing.",[true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["./x/**/*.jsonHello World",[[],[],{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["  padded  ",[0,"x"]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["{name} has {count} items",[]],"ok":[{"text":"{name} has {count} items","credit":null}]}
+{"fn":"creditSegments","args":["ΣΊΣΥΦΟΣ",[{},["a",1],{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["HELLO",[{"a":{"b":"c"}},true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["a..bΣΊΣΥΦΟΣ",0],"error":"credits.filter is not a function"}
+{"fn":"creditSegments","args":["./x/**/*.json",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["  padded  ",[["a",1],true,["a",1]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["İstanbul:",["x",{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["ans:key.path",{"a":{"b":"c"}}],"error":"credits.filter is not a function"}
+{"fn":"creditSegments","args":["emoji 👍🏽 mix",[true,["a",1],["a",1]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["a.b.c",[{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["a😀b😀c",[]],"ok":[{"text":"a😀b😀c","credit":null}]}
+{"fn":"creditSegments","args":["straße",[[],{"a":"b"},null]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["ab",[0,["a",1],[]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["hello world",0],"error":"credits.filter is not a function"}
+{"fn":"creditSegments","args":[":",[0,[]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["ns:key.pathé",[]],"ok":[{"text":"ns:key.pathé","credit":null}]}
+{"fn":"creditSegments","args":["HELLO",["x"]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["İstanbul",[null,["a",1]]],"error":"Cannot read properties of null (reading 'name')"}
+{"fn":"creditSegments","args":[".leading",[0,{"a":"b"}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["ΣΊΣΥΦΟΣ",[0]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["ab",[["a",1]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["{name} has {count} items",[null]],"error":"Cannot read properties of null (reading 'name')"}
+{"fn":"creditSegments","args":["ünïcödé",{}],"error":"credits.filter is not a function"}
+{"fn":"creditSegments","args":[".leading",[{"a":{"b":"c"}},true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["a..b",["a",1]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["hello",[]],"ok":[{"text":"hello","credit":null}]}
+{"fn":"creditSegments","args":["﻿bom",[0]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["a.b.c",[]],"ok":[{"text":"a.b.c","credit":null}]}
+{"fn":"creditSegments","args":["ns:key.path",{}],"error":"credits.filter is not a function"}
+{"fn":"creditSegments","args":["﻿bom",["x",null,{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["a..b",null],"error":"Cannot read properties of null (reading 'filter')"}
+{"fn":"creditSegments","args":["emoji 👍🏽 mix",[true,["a",1]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["a😀b😀ca..b",[]],"ok":[{"text":"a😀b😀ca..b","credit":null}]}
+{"fn":"creditSegments","args":["a:b:c",[{"a":"b"}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":[":",[]],"ok":[{"text":":","credit":null}]}
+{"fn":"creditSegments","args":["a😀b😀c",[null]],"error":"Cannot read properties of null (reading 'name')"}
+{"fn":"creditSegments","args":["emoji 👍🏽 mixa.b.c",[]],"ok":[{"text":"emoji 👍🏽 mixa.b.c","credit":null}]}
+{"fn":"creditSegments","args":["a..b",0],"error":"credits.filter is not a function"}
+{"fn":"creditSegments","args":[":a..b",["x","x"]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["  padded  ",[{},"x",[]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["ünïcödé",[["a",1],{"a":{"b":"c"}},null]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":[".leading",[]],"ok":[{"text":".leading","credit":null}]}
+{"fn":"creditSegments","args":["日本語のテキスト",[{"a":"b"}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["Hello World日本語のテキスト",[0,"x",{"a":"b"}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["src/a/b.ts",[{"a":"b"},{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["Hello World",[]],"ok":[{"text":"Hello World","credit":null}]}
+{"fn":"creditSegments","args":["",[{"a":"b"},"x",["a",1]]],"ok":[]}
+{"fn":"creditSegments","args":["😀",[true,["a",1],{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["ab",[]],"ok":[{"text":"ab","credit":null}]}
+{"fn":"creditSegments","args":["abcstraße",[["a",1]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["trailing.","x"],"error":"credits.filter is not a function"}
+{"fn":"creditSegments","args":["ΣΊΣΥΦΟΣ",["x",{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["key_name-1",[{},["a",1]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["😀src/a/b.ts",[]],"ok":[{"text":"😀src/a/b.ts","credit":null}]}
+{"fn":"creditSegments","args":["  padded  ",[null]],"error":"Cannot read properties of null (reading 'name')"}
+{"fn":"creditSegments","args":["é",[0]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["  padded  ",[true,0,{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["hello",[[]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["a.b.chello",[]],"ok":[{"text":"a.b.chello","credit":null}]}
+{"fn":"creditSegments","args":["Hello World",["a",1]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["emoji 👍🏽 mixhello",[{"a":{"b":"c"}},["a",1]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["İstanbul",[null,{"a":"b"},"x"]],"error":"Cannot read properties of null (reading 'name')"}
+{"fn":"creditSegments","args":["é",[[],{"a":{"b":"c"}},{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["a..b",[{"a":"b"},{"a":"b"}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["hello world",[null,"x","x"]],"error":"Cannot read properties of null (reading 'name')"}
+{"fn":"creditSegments","args":["ns:key.path",[{"a":"b"}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["",[{},["a",1],{"a":"b"}]],"ok":[]}
+{"fn":"creditSegments","args":["",[true]],"ok":[]}
+{"fn":"creditSegments","args":["日本語のテキスト",[true,["a",1]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["emoji 👍🏽 mixtab\tseparated",[0,{"a":"b"}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["İstanbul",[["a",1]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["﻿boma..b",[true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["src/a/b.ts",[null,{"a":{"b":"c"}},"x"]],"error":"Cannot read properties of null (reading 'name')"}
+{"fn":"creditSegments","args":["ΣΊΣΥΦΟΣé",[]],"ok":[{"text":"ΣΊΣΥΦΟΣé","credit":null}]}
+{"fn":"creditSegments","args":["src/a/b.ts",[["a",1],{},{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["a😀b😀c",[["a",1],{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["ünïcödétrailing.",[{},true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["a:b:c",[{},0]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["HELLO﻿bom",[0,null]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["a😀b😀c",[[]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["ns:key.path",[]],"ok":[{"text":"ns:key.path","credit":null}]}
+{"fn":"creditSegments","args":["",[{"a":{"b":"c"}}]],"ok":[]}
+{"fn":"creditSegments","args":["src/a/b.tsab",[]],"ok":[{"text":"src/a/b.tsab","credit":null}]}
+{"fn":"creditSegments","args":["abcİstanbul",[]],"ok":[{"text":"abcİstanbul","credit":null}]}
+{"fn":"creditSegments","args":["a:b:c",["x",null]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["a",[[],"x",true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["src/a/b.ts",[{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["ΣΊΣΥΦΟΣ",[]],"ok":[{"text":"ΣΊΣΥΦΟΣ","credit":null}]}
+{"fn":"creditSegments","args":[".leading",{"a":"b"}],"error":"credits.filter is not a function"}
+{"fn":"creditSegments","args":["﻿bom",[{"a":{"b":"c"}},true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["hello world",["a",1]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["ΣΊΣΥΦΟΣ",[["a",1]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["HELLO",[null]],"error":"Cannot read properties of null (reading 'name')"}
+{"fn":"creditSegments","args":["abca😀b😀c",[0,null,0]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["abckey_name-1",true],"error":"credits.filter is not a function"}
+{"fn":"creditSegments","args":["İstanbul",[{},{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["a.b.c",["x",["a",1],{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["Hello World",[[],["a",1]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["  padded  ",[true,["a",1],true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["İstanbul",["x","x",[]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["a..b",[]],"ok":[{"text":"a..b","credit":null}]}
+{"fn":"creditSegments","args":["😀",[0]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["İstanbulline1\nline2",[[],{"a":"b"},"x"]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["  padded  ",[{"a":"b"}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["ab",[{"a":{"b":"c"}},{"a":"b"}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["straße",0],"error":"credits.filter is not a function"}
+{"fn":"creditSegments","args":["key_name-1",[{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["./x/**/*.json",[{"a":"b"}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["{name} has {count} items",[[],[],{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["key_name-1",[{"a":{"b":"c"}},"x"]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["  padded  ",[0,{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["日本語のテキスト",[null,{"a":"b"},"x"]],"error":"Cannot read properties of null (reading 'name')"}
+{"fn":"creditSegments","args":[".leading",[true,{"a":{"b":"c"}},"x"]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["a..b",["x",[]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["{name} has {count} itemsHELLO",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["Hello World",[["a",1]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["ab",["x",[],{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["ns:key.path",[[]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["emoji 👍🏽 mix",[{"a":"b"},true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["HELLO",[true,{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":[":",[{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["a.b.ctrailing.",[true,[],{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["emoji 👍🏽 mix",[["a",1],null,true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["ünïcödé",[]],"ok":[{"text":"ünïcödé","credit":null}]}
+{"fn":"creditSegments","args":["a",[]],"ok":[{"text":"a","credit":null}]}
+{"fn":"creditSegments","args":["emoji 👍🏽 mix",[["a",1],0]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["﻿bom",[{"a":"b"},0,"x"]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["  padded  ",0],"error":"credits.filter is not a function"}
+{"fn":"creditSegments","args":["key_name-1",[null]],"error":"Cannot read properties of null (reading 'name')"}
+{"fn":"creditSegments","args":["a",[0,{"a":"b"},null]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["  padded  İstanbul",[null]],"error":"Cannot read properties of null (reading 'name')"}
+{"fn":"creditSegments","args":["./x/**/*.json",[[],{"a":"b"},0]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["key_name-1",[{"a":{"b":"c"}},"x",true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["a😀b😀c",["x"]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["straße",[true,0]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["é",[["a",1]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["hello",[true,0]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["a.b.c",[0,true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["hello",[{},true,{"a":"b"}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["abc",[true,[]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":[":﻿bom",[null,"x",[]]],"error":"Cannot read properties of null (reading 'name')"}
+{"fn":"creditSegments","args":["a.b.c",["x"]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["😀",{"a":"b"}],"error":"credits.filter is not a function"}
+{"fn":"creditSegments","args":["straße",[]],"ok":[{"text":"straße","credit":null}]}
+{"fn":"creditSegments","args":["HELLO",{}],"error":"credits.filter is not a function"}
+{"fn":"creditSegments","args":["a..bHELLO",[{"a":"b"},{"a":"b"},["a",1]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["key_name-1  padded  ",{}],"error":"credits.filter is not a function"}
+{"fn":"creditSegments","args":["İstanbul",{"a":"b"}],"error":"credits.filter is not a function"}
+{"fn":"creditSegments","args":["éünïcödé",[null,{"a":"b"}]],"error":"Cannot read properties of null (reading 'name')"}
+{"fn":"creditSegments","args":["  padded  ",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["ns:key.path",["x",null]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["hello",null],"error":"Cannot read properties of null (reading 'filter')"}
+{"fn":"creditSegments","args":[".leading",[{"a":{"b":"c"}},{"a":{"b":"c"}},["a",1]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["  padded  ",[true,[]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["  padded  😀",{"a":"b"}],"error":"credits.filter is not a function"}
+{"fn":"creditSegments","args":["😀",[null,{}]],"error":"Cannot read properties of null (reading 'name')"}
+{"fn":"creditSegments","args":["日本語のテキスト日本語のテキスト",[{"a":{"b":"c"}},0]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["﻿bom",[]],"ok":[{"text":"﻿bom","credit":null}]}
+{"fn":"creditSegments","args":[":",[{"a":{"b":"c"}},"x"]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["a.b.c",["a",1]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["ünïcödé",[{"a":"b"},{"a":{"b":"c"}}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["./x/**/*.json",{"a":"b"}],"error":"credits.filter is not a function"}
+{"fn":"creditSegments","args":["a😀b😀c",[{},["a",1],{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["a",[true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["日本語のテキスト",{"a":{"b":"c"}}],"error":"credits.filter is not a function"}
+{"fn":"creditSegments","args":["a😀b😀c",[null,["a",1],null]],"error":"Cannot read properties of null (reading 'name')"}
+{"fn":"creditSegments","args":["{name} has {count} items",[{"a":{"b":"c"}},{"a":"b"},true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["a.b.c",[true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["abc",[]],"ok":[{"text":"abc","credit":null}]}
+{"fn":"creditSegments","args":["line1\nline2",[]],"ok":[{"text":"line1\nline2","credit":null}]}
+{"fn":"creditSegments","args":["hello world",[[]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["abc",{"a":"b"}],"error":"credits.filter is not a function"}
+{"fn":"creditSegments","args":["hello",[null]],"error":"Cannot read properties of null (reading 'name')"}
+{"fn":"creditSegments","args":["key_name-1",[]],"ok":[{"text":"key_name-1","credit":null}]}
+{"fn":"creditSegments","args":["trailing.",[0,{"a":"b"},true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["key_name-1",[[],0,0]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":[":",{"a":"b"}],"error":"credits.filter is not a function"}
+{"fn":"creditSegments","args":["a.b.c",{"a":"b"}],"error":"credits.filter is not a function"}
+{"fn":"creditSegments","args":["key_name-1",[true,["a",1],{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["./x/**/*.json",[["a",1]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["key_name-1a😀b😀c",[[],[]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["ünïcödé",[true,{"a":"b"},[]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["İstanbul",[true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["{name} has {count} items",["a",1]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["a😀b😀ctrailing.",[true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["é",[{"a":"b"},true]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["İstanbul",[["a",1],[]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["a:b:cline1\nline2",[]],"ok":[{"text":"a:b:cline1\nline2","credit":null}]}
+{"fn":"creditSegments","args":["straße",[{"a":{"b":"c"}},[]]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["emoji 👍🏽 mix",{"a":{"b":"c"}}],"error":"credits.filter is not a function"}
+{"fn":"creditSegments","args":["",[{},{"a":{"b":"c"}},true]],"ok":[]}
+{"fn":"creditSegments","args":[".leading",[{"a":"b"}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["HELLOa:b:c",[{},"x"]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["é",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["",[{"a":{"b":"c"}},["a",1],0]],"ok":[]}
+{"fn":"creditSegments","args":["ünïcödé./x/**/*.json",[]],"ok":[{"text":"ünïcödé./x/**/*.json","credit":null}]}
+{"fn":"creditSegments","args":["héllo wörld",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["👍🏽 thumbs",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["日本語",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["İstanbul",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["straße",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["ılık ırmak",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["👨‍👩‍👧 family",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["a b",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["ΣΊΣΥΦΟΣ",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["a😀b",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["﻿bom",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["a²b x½ y①",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["aⅠb Ⅻ",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["a𐐀b 𝐀bc",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["कि ٣٤",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["Iı İi",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["K K k",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["ſ s S",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["x‍y 👨‍👩‍👧",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["a b c　d",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["١٢٣ ٤٥",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["𝟘𝟙 ²³",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["snake_case foo-bar o'neil",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["ǅungla Ǆ",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["one\r\ntwo threefour",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["café café",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"creditSegments","args":["ΣΑΣ σας ς",[{}]],"error":"Cannot read properties of undefined (reading 'trim')"}
+{"fn":"artistCredits","args":["",[{"name":"BedeoSa","id":"UC_bedeosa"},{"name":"2115","id":"UC_2115"}]],"ok":[{"name":"BedeoSa","id":"UC_bedeosa"},{"name":"2115","id":"UC_2115"}]}
+{"fn":"artistCredits","args":["BedeoSa, 2115, Flexxy",[{"name":"BedeoSa","id":"UC_a"},{"name":"2115","id":"UC_b"}]],"ok":[{"name":"BedeoSa","id":"UC_a"},{"name":"2115","id":"UC_b"}]}
+{"fn":"artistCredits","args":["",[{"name":"BedeoSa","id":null},{"name":"   ","id":null},{"name":"2115","id":null}]],"ok":[{"name":"BedeoSa","id":null},{"name":"2115","id":null}]}
+{"fn":"artistCredits","args":["Beyoncé, Jay-Z & Kanye West",[]],"ok":[{"name":"Beyoncé","id":null},{"name":"Jay-Z","id":null},{"name":"Kanye West","id":null}]}
+{"fn":"artistCredits","args":["Drake ＆ 21 Savage",[]],"ok":[{"name":"Drake","id":null},{"name":"21 Savage","id":null}]}
+{"fn":"artistCredits","args":["AC/DC",[]],"ok":[{"name":"AC/DC","id":null}]}
+{"fn":"artistCredits","args":["Florence and the Machine",[]],"ok":[{"name":"Florence and the Machine","id":null}]}
+{"fn":"artistCredits","args":["Anitta & Shakira",[]],"ok":[{"name":"Anitta","id":null},{"name":"Shakira","id":null}]}
+{"fn":"artistCredits","args":["   ",[]],"ok":[]}
+{"fn":"artistCredits","args":["Anitta &",[]],"ok":[{"name":"Anitta &","id":null}]}
+{"fn":"artistCredits","args":["Anitta,",[]],"ok":[{"name":"Anitta","id":null}]}
+{"fn":"artistCredits","args":["& Shakira",[]],"ok":[{"name":"& Shakira","id":null}]}
+{"fn":"artistCredits","args":[", ,",[]],"ok":[]}
+{"fn":"artistCredits","args":["Anitta, Shakira",[{"name":"Anitta, Shakira","id":null}]],"ok":[{"name":"Anitta","id":null},{"name":"Shakira","id":null}]}
+{"fn":"artistCredits","args":["2115, Bedoes 2115, White 2115",[]],"ok":[{"name":"2115","id":null},{"name":"Bedoes 2115","id":null},{"name":"White 2115","id":null}]}
+{"fn":"creditSegments","args":["2115, Bedoes 2115, White 2115",[{"name":"2115","id":null},{"name":"Bedoes 2115","id":null},{"name":"White 2115","id":null}]],"ok":[{"text":"2115","credit":{"name":"2115","id":null}},{"text":", ","credit":null},{"text":"Bedoes 2115","credit":{"name":"Bedoes 2115","id":null}},{"text":", ","credit":null},{"text":"White 2115","credit":{"name":"White 2115","id":null}}]}
+{"fn":"normalizedArtistName","args":["2115"],"ok":"2115"}
+{"fn":"normalizedArtistName","args":["Bedoes 2115"],"ok":"bedoes 2115"}
+{"fn":"normalizedArtistName","args":["White 2115"],"ok":"white 2115"}
+{"fn":"artistCredits","args":["Bedoes 2115 and Lanek",[]],"ok":[{"name":"Bedoes 2115 and Lanek","id":null}]}
+{"fn":"creditSegments","args":["Bedoes 2115 and Lanek",[{"name":"Bedoes 2115 and Lanek","id":null}]],"ok":[{"text":"Bedoes 2115 and Lanek","credit":{"name":"Bedoes 2115 and Lanek","id":null}}]}
+{"fn":"normalizedArtistName","args":["Bedoes 2115 and Lanek"],"ok":"bedoes 2115 and lanek"}
+{"fn":"creditSegments","args":["Anitta & Shakira",[{"name":"Anitta","id":null},{"name":"Shakira","id":null}]],"ok":[{"text":"Anitta","credit":{"name":"Anitta","id":null}},{"text":" & ","credit":null},{"text":"Shakira","credit":{"name":"Shakira","id":null}}]}
+{"fn":"normalizedArtistName","args":["Anitta"],"ok":"anitta"}
+{"fn":"normalizedArtistName","args":["Shakira"],"ok":"shakira"}
+{"fn":"artistCredits","args":["BedeoSa",[]],"ok":[{"name":"BedeoSa","id":null}]}
+{"fn":"creditSegments","args":["BedeoSa",[{"name":"BedeoSa","id":null}]],"ok":[{"text":"BedeoSa","credit":{"name":"BedeoSa","id":null}}]}
+{"fn":"normalizedArtistName","args":["BedeoSa"],"ok":"bedeosa"}
+{"fn":"creditSegments","args":["2115, Bedoes 2115, White 2115",[{"name":"2115","id":"UC_2115"},{"name":"Bedoes 2115","id":"UC_bedoes"},{"name":"White 2115","id":"UC_white"}]],"ok":[{"text":"2115","credit":{"name":"2115","id":"UC_2115"}},{"text":", ","credit":null},{"text":"Bedoes 2115","credit":{"name":"Bedoes 2115","id":"UC_bedoes"}},{"text":", ","credit":null},{"text":"White 2115","credit":{"name":"White 2115","id":"UC_white"}}]}
+{"fn":"creditSegments","args":["2115 i Bedoes 2115",[{"name":"2115","id":"UC_a"},{"name":"Bedoes 2115","id":"UC_b"}]],"ok":[{"text":"2115","credit":{"name":"2115","id":"UC_a"}},{"text":" i ","credit":null},{"text":"Bedoes 2115","credit":{"name":"Bedoes 2115","id":"UC_b"}}]}
+{"fn":"creditSegments","args":["Bedeosa, 2115",[{"name":"BedeoSa","id":"UC_a"},{"name":"2115","id":"UC_b"}]],"ok":[{"text":"Bedeosa","credit":{"name":"BedeoSa","id":"UC_a"}},{"text":", ","credit":null},{"text":"2115","credit":{"name":"2115","id":"UC_b"}}]}
+{"fn":"creditSegments","args":["BedeoSa, 2115",[]],"ok":[{"text":"BedeoSa, 2115","credit":null}]}
+{"fn":"creditSegments","args":["",[]],"ok":[]}
+{"fn":"isExactArtistMatch","args":["Beyonce","beyoncé"],"ok":true}
+{"fn":"normalizedArtistName","args":["beyoncé"],"ok":"beyonce"}
+{"fn":"normalizedArtistName","args":["Beyonce"],"ok":"beyonce"}
+{"fn":"isExactArtistMatch","args":["Мата","Мата"],"ok":true}
+{"fn":"normalizedArtistName","args":["Мата"],"ok":"мата"}
+{"fn":"isExactArtistMatch","args":["Мета","Мата"],"ok":false}
+{"fn":"normalizedArtistName","args":["Мета"],"ok":"мета"}
+{"fn":"isExactArtistMatch","args":["","  "],"ok":false}
+{"fn":"normalizedArtistName","args":["  "],"ok":""}

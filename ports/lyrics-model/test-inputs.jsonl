@@ -1,0 +1,39 @@
+{"fn":"normalizedSyllables","args":[[{"startMs":27395,"endMs":27549,"startChar":0,"endChar":1}],1]}
+{"fn":"normalizedSyllables","args":[[{"startMs":27549,"endMs":27740,"startChar":0,"endChar":4}],4]}
+{"fn":"normalizedSyllables","args":[[{"startMs":27800,"endMs":28000,"startChar":0,"endChar":1},{"startMs":28000,"endMs":28600,"startChar":1,"endChar":6}],6]}
+{"fn":"normalizedSyllables","args":[[{"startMs":28600,"endMs":29000,"startChar":0,"endChar":5}],5]}
+{"fn":"line","args":[28600,"(ooh)",{"words":[{"startMs":28600,"endMs":29000,"text":"(ooh)","syllables":[]}]}]}
+{"fn":"line","args":[27395,"I been enough",{"words":[{"startMs":27395,"endMs":27549,"text":"I","syllables":[]},{"startMs":27549,"endMs":27740,"text":"been","syllables":[]},{"startMs":27800,"endMs":28600,"text":"enough","syllables":[{"startMs":27800,"endMs":28000,"startChar":0,"endChar":1},{"startMs":28000,"endMs":28600,"startChar":1,"endChar":6}]}],"background":{"timeMs":28600,"text":"(ooh)","words":[{"startMs":28600,"endMs":29000,"text":"(ooh)","syllables":[]}],"sungUntilMs":null,"background":null,"alignment":"start"}}]}
+{"fn":"normalizedSyllables","args":[[{"startMs":31000,"endMs":32000,"startChar":0,"endChar":3}],3]}
+{"fn":"line","args":[31000,"Hey",{"words":[{"startMs":31000,"endMs":32000,"text":"Hey","syllables":[]}],"background":null}]}
+{"fn":"lineAlignments","args":[["v1","v2"],{"v1":"person","v2":"person"}]}
+{"fn":"withInstrumentalGaps","args":[[{"timeMs":27395,"text":"I been enough","words":[{"startMs":27395,"endMs":27549,"text":"I","syllables":[]},{"startMs":27549,"endMs":27740,"text":"been","syllables":[]},{"startMs":27800,"endMs":28600,"text":"enough","syllables":[{"startMs":27800,"endMs":28000,"startChar":0,"endChar":1},{"startMs":28000,"endMs":28600,"startChar":1,"endChar":6}]}],"sungUntilMs":null,"background":{"timeMs":28600,"text":"(ooh)","words":[{"startMs":28600,"endMs":29000,"text":"(ooh)","syllables":[]}],"sungUntilMs":null,"background":null,"alignment":"start"},"alignment":"start"},{"timeMs":31000,"text":"Hey","words":[{"startMs":31000,"endMs":32000,"text":"Hey","syllables":[]}],"sungUntilMs":null,"background":null,"alignment":"end"}]]}
+{"fn":"line","args":[0,""]}
+{"fn":"endMs","args":[{"timeMs":27395,"text":"I been enough","words":[{"startMs":27395,"endMs":27549,"text":"I","syllables":[]},{"startMs":27549,"endMs":27740,"text":"been","syllables":[]},{"startMs":27800,"endMs":28600,"text":"enough","syllables":[{"startMs":27800,"endMs":28000,"startChar":0,"endChar":1},{"startMs":28000,"endMs":28600,"startChar":1,"endChar":6}]}],"sungUntilMs":null,"background":{"timeMs":28600,"text":"(ooh)","words":[{"startMs":28600,"endMs":29000,"text":"(ooh)","syllables":[]}],"sungUntilMs":null,"background":null,"alignment":"start"},"alignment":"start"}]}
+{"fn":"endMs","args":[{"timeMs":28600,"text":"(ooh)","words":[{"startMs":28600,"endMs":29000,"text":"(ooh)","syllables":[]}],"sungUntilMs":null,"background":null,"alignment":"start"}]}
+{"fn":"wordsFromRuns","args":[[{"startMs":27390,"endMs":27540,"raw":"I "},{"startMs":27540,"endMs":27740,"raw":"been "},{"startMs":27740,"endMs":30000,"raw":"tryna"}]]}
+{"fn":"normalizedSyllables","args":[[{"startMs":27390,"endMs":27540,"startChar":0,"endChar":1}],1]}
+{"fn":"normalizedSyllables","args":[[{"startMs":27540,"endMs":27740,"startChar":0,"endChar":4}],4]}
+{"fn":"normalizedSyllables","args":[[{"startMs":27740,"endMs":30000,"startChar":0,"endChar":5}],5]}
+{"fn":"line","args":[27390,"I been tryna",{"words":[{"startMs":27390,"endMs":27540,"text":"I","syllables":[]},{"startMs":27540,"endMs":27740,"text":"been","syllables":[]},{"startMs":27740,"endMs":30000,"text":"tryna","syllables":[]}]}]}
+{"fn":"wordsFromRuns","args":[[{"startMs":30000,"endMs":30800,"raw":"call"}]]}
+{"fn":"normalizedSyllables","args":[[{"startMs":30000,"endMs":30800,"startChar":0,"endChar":4}],4]}
+{"fn":"line","args":[30000,"call",{"words":[{"startMs":30000,"endMs":30800,"text":"call","syllables":[]}]}]}
+{"fn":"withInstrumentalGaps","args":[[{"timeMs":27390,"text":"I been tryna","words":[{"startMs":27390,"endMs":27540,"text":"I","syllables":[]},{"startMs":27540,"endMs":27740,"text":"been","syllables":[]},{"startMs":27740,"endMs":30000,"text":"tryna","syllables":[]}],"sungUntilMs":null,"background":null,"alignment":"start"},{"timeMs":30000,"text":"call","words":[{"startMs":30000,"endMs":30800,"text":"call","syllables":[]}],"sungUntilMs":null,"background":null,"alignment":"start"}]]}
+{"fn":"endMs","args":[{"timeMs":27390,"text":"I been tryna","words":[{"startMs":27390,"endMs":27540,"text":"I","syllables":[]},{"startMs":27540,"endMs":27740,"text":"been","syllables":[]},{"startMs":27740,"endMs":30000,"text":"tryna","syllables":[]}],"sungUntilMs":null,"background":null,"alignment":"start"}]}
+{"fn":"line","args":[1000,"one",{"words":[],"alignment":"start"}]}
+{"fn":"line","args":[2000,"",{"words":[],"alignment":"start"}]}
+{"fn":"line","args":[3500,"two",{"words":[],"alignment":"start"}]}
+{"fn":"wordsFromRuns","args":[[{"startMs":1000,"endMs":1500,"raw":"Hel"},{"startMs":1500,"endMs":2000,"raw":"lo "},{"startMs":2000,"endMs":3000,"raw":"there"}]]}
+{"fn":"normalizedSyllables","args":[[{"startMs":1000,"endMs":1500,"startChar":0,"endChar":3},{"startMs":1500,"endMs":2000,"startChar":3,"endChar":5}],5]}
+{"fn":"normalizedSyllables","args":[[{"startMs":2000,"endMs":3000,"startChar":0,"endChar":5}],5]}
+{"fn":"wordsFromRuns","args":[[{"startMs":1000,"endMs":1500,"raw":""},{"startMs":1500,"endMs":2000,"raw":"Hel"},{"startMs":2000,"endMs":3000,"raw":"lo "}]]}
+{"fn":"normalizedSyllables","args":[[{"startMs":1500,"endMs":2000,"startChar":0,"endChar":3},{"startMs":2000,"endMs":3000,"startChar":3,"endChar":5}],5]}
+{"fn":"line","args":[1000,"Hello there",{"words":[{"startMs":1000,"endMs":2000,"text":"Hello","syllables":[{"startMs":1000,"endMs":1500,"startChar":0,"endChar":3},{"startMs":1500,"endMs":2000,"startChar":3,"endChar":5}]},{"startMs":2000,"endMs":3000,"text":"there","syllables":[]}],"sungUntilMs":3000}]}
+{"fn":"withInstrumentalGaps","args":[[{"timeMs":1000,"text":"Hello there","words":[{"startMs":1000,"endMs":2000,"text":"Hello","syllables":[{"startMs":1000,"endMs":1500,"startChar":0,"endChar":3},{"startMs":1500,"endMs":2000,"startChar":3,"endChar":5}]},{"startMs":2000,"endMs":3000,"text":"there","syllables":[]}],"sungUntilMs":3000,"background":null,"alignment":"start"}]]}
+{"fn":"line","args":[1000,"I'm foolishly patient (Foolishly patient)",{"words":[],"alignment":"start"}]}
+{"fn":"withBackgroundVocals","args":[[{"timeMs":1000,"text":"I'm foolishly patient (Foolishly patient)","words":[],"sungUntilMs":null,"background":null,"alignment":"start"}]]}
+{"fn":"line","args":[1000,"(Foolishly patient)",{"sungUntilMs":null}]}
+{"fn":"lineAlignments","args":[["v1","v2"],{"v1":"person","v2":"other"}]}
+{"fn":"line","args":[0,"first line"]}
+{"fn":"line","args":[0,"second line"]}

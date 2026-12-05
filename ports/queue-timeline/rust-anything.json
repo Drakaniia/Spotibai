@@ -1,0 +1,356 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "C:\\Users\\Qwenzy\\Desktop\\Spotibai\\reference\\Opentune\\web\\app",
+  "unit": "src/playback/queue/timeline.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "queuetimeline-rs",
+  "exports": [
+    {
+      "name": "asEntry",
+      "file": "src/playback/queue/timeline.ts",
+      "line": 42,
+      "params": [
+        {
+          "name": "track",
+          "ts_type": "Track",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "tier",
+          "ts_type": "('context' | 'user' | 'autoplay')",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "source",
+          "ts_type": "QueueSource | null",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "entryId",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "QueueEntry",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "buildContextQueue",
+      "file": "src/playback/queue/timeline.ts",
+      "line": 57,
+      "params": [
+        {
+          "name": "current",
+          "ts_type": "readonly QueueEntry[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "currentIndex",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "tracks",
+          "ts_type": "readonly Track[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "selectedIndex",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "source",
+          "ts_type": "QueueSource",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ timeline: QueueEntry[]; startIndex: number }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "buildOneOffQueue",
+      "file": "src/playback/queue/timeline.ts",
+      "line": 75,
+      "params": [
+        {
+          "name": "current",
+          "ts_type": "readonly QueueEntry[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "currentIndex",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "track",
+          "ts_type": "Track",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "source",
+          "ts_type": "QueueSource",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "QueueEntry[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "userQueueInsertionIndex",
+      "file": "src/playback/queue/timeline.ts",
+      "line": 89,
+      "params": [
+        {
+          "name": "timeline",
+          "ts_type": "readonly QueueEntry[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "currentIndex",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "isNext",
+          "ts_type": "boolean",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "computeJumpOrder",
+      "file": "src/playback/queue/timeline.ts",
+      "line": 117,
+      "params": [
+        {
+          "name": "tiers",
+          "ts_type": "readonly ('context' | 'user' | 'autoplay')[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "currentIndex",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "targetIndex",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "JumpPlan | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "applyJump",
+      "file": "src/playback/queue/timeline.ts",
+      "line": 163,
+      "params": [
+        {
+          "name": "timeline",
+          "ts_type": "readonly QueueEntry[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "currentIndex",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "targetIndex",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ timeline: QueueEntry[]; index: number } | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "upcomingUserQueueIndices",
+      "file": "src/playback/queue/timeline.ts",
+      "line": 187,
+      "params": [
+        {
+          "name": "tiers",
+          "ts_type": "readonly ('context' | 'user' | 'autoplay')[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "currentIndex",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "playedUserQueueIndices",
+      "file": "src/playback/queue/timeline.ts",
+      "line": 196,
+      "params": [
+        {
+          "name": "tiers",
+          "ts_type": "readonly ('context' | 'user' | 'autoplay')[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "currentIndex",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "avoidIdentityShuffle",
+      "file": "src/playback/queue/timeline.ts",
+      "line": 211,
+      "params": [
+        {
+          "name": "original",
+          "ts_type": "readonly number[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "shuffledOrder",
+          "ts_type": "number[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "sectionedOrder",
+      "file": "src/playback/queue/timeline.ts",
+      "line": 245,
+      "params": [
+        {
+          "name": "restored",
+          "ts_type": "readonly number[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "upcoming",
+          "ts_type": "readonly ('context' | 'user' | 'autoplay')[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "autoplaySectionStart",
+      "file": "src/playback/queue/timeline.ts",
+      "line": 254,
+      "params": [
+        {
+          "name": "tiers",
+          "ts_type": "readonly ('context' | 'user' | 'autoplay')[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "currentIndex",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "shuffled",
+      "file": "src/playback/queue/timeline.ts",
+      "line": 201,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "shuffledStartingOrder",
+      "file": "src/playback/queue/timeline.ts",
+      "line": 220,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "shuffledUpcomingOrder",
+      "file": "src/playback/queue/timeline.ts",
+      "line": 233,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

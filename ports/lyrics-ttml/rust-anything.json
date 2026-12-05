@@ -1,0 +1,37 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "C:\\Users\\Qwenzy\\Desktop\\Spotibai\\reference\\Opentune\\web\\app",
+  "unit": "src/lyrics/ttml.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "lyricsttml-rs",
+  "exports": [
+    {
+      "name": "writeTtml",
+      "file": "src/lyrics/ttml.ts",
+      "line": 41,
+      "params": [
+        {
+          "name": "lines",
+          "ts_type": "LyricLine[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "language",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

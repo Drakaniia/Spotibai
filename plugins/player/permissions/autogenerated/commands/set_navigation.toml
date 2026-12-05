@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-set-navigation"
+description = "Enables the set_navigation command without any pre-configured scope."
+commands.allow = ["set_navigation"]
+
+[[permission]]
+identifier = "deny-set-navigation"
+description = "Denies the set_navigation command without any pre-configured scope."
+commands.deny = ["set_navigation"]

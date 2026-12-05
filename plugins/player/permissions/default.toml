@@ -1,0 +1,11 @@
+[default]
+description = "Default permissions for the Spotibai player plugin"
+permissions = [
+  "allow-load-and-play",
+  "allow-pause",
+  "allow-resume",
+  "allow-seek",
+  "allow-stop",
+  "allow-status",
+  "allow-set-navigation",
+]

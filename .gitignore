@@ -1,0 +1,11 @@
+node_modules/
+.svelte-kit/
+build/
+target/
+src-tauri/gen/schemas/
+src-tauri/gen/android/keystore.properties
+*.jks
+*.keystore
+dist/
+!spikes/m0-android/dist/
+plugins/*/android/.tauri/

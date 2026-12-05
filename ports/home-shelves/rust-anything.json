@@ -1,0 +1,38 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "C:\\Users\\Qwenzy\\Desktop\\Spotibai\\reference\\Opentune\\web\\app",
+  "unit": "src/data/music/homeShelves.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "homeshelves-rs",
+  "exports": [
+    {
+      "name": "readableSection",
+      "file": "src/data/music/homeShelves.ts",
+      "line": 52,
+      "params": [
+        {
+          "name": "section",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown> | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "tidyHomeResponse",
+      "file": "src/data/music/homeShelves.ts",
+      "line": 73,
+      "reason": "generic over `T`: values of any shape, functions included"
+    }
+  ],
+  "end_state": "scaffold"
+}

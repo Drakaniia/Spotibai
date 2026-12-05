@@ -1,0 +1,870 @@
+{"fn":"sourceById","args":["ünïcödé"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":[":"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["a"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["emoji 👍🏽 mixabc"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["😀"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["ab"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["line1\nline2"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["é"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":[""],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["a.b.c"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["key_name-1:"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["a😀b😀c"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["{name} has {count} items"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["﻿bom"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["ns:key.path"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["straße  padded  "],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["abcİstanbul"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["straße"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["src/a/b.ts"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["İstanbul"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["aabc"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["abc"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":[".leadinga.b.c"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["./x/**/*.json"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["a:b:c"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["hello"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["a..b"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["{name} has {count} items日本語のテキスト"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["ns:key.pathHello World"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["  padded  "],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["a..bemoji 👍🏽 mix"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["  padded  a😀b😀c"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":[".leading"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["日本語のテキスト"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["{name} has {count} itemsab"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["ΣΊΣΥΦΟΣ"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["Hello World"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["abcemoji 👍🏽 mix"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["a.b.ca.b.c"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["src/a/b.tsHello World"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["HELLOns:key.path"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["hello worlda..b"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["tab\tseparatedabc"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["emoji 👍🏽 mix"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["HELLO"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["key_name-1"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["ünïcödé  padded  "],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["ünïcödé:"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["tab\tseparated"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["日本語のテキストΣΊΣΥΦΟΣ"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["trailing."],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["hello worldΣΊΣΥΦΟΣ"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["日本語のテキストünïcödé"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["hello world"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["éa..b"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["{name} has {count} itemsline1\nline2"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["a..ba"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["a😀b😀chello"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["a:b:cünïcödé"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["éemoji 👍🏽 mix"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["key_name-1Hello World"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["abcline1\nline2"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["HELLOsrc/a/b.ts"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["line1\nline2straße"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["İstanbul:"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["./x/**/*.jsona..b"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["a..b日本語のテキスト"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["hello world😀"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["ab﻿bom"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["{name} has {count} itemstrailing."],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["😀日本語のテキスト"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["a:b:cΣΊΣΥΦΟΣ"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["a..b😀"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["abcünïcödé"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["İstanbulΣΊΣΥΦΟΣ"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["😀a.b.c"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["{name} has {count} itemsns:key.path"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["ab😀"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["tab\tseparated﻿bom"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["emoji 👍🏽 mixhello world"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["a😀b😀ca😀b😀c"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["emoji 👍🏽 mixab"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["aab"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["éa:b:c"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["Hello Worldhello"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["abca😀b😀c"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["İstanbulé"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["a.b.ca..b"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":[":  padded  "],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["src/a/b.tsΣΊΣΥΦΟΣ"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["ns:key.patha"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["İstanbul{name} has {count} items"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["ünïcödéHELLO"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["HELLO日本語のテキスト"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["key_name-1{name} has {count} items"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["hello worlda😀b😀c"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["日本語のテキストkey_name-1"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["  padded  key_name-1"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["src/a/b.tstrailing."],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["日本語のテキストabc"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["abchello"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["HELLOhello"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["HELLOünïcödé"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["😀a..b"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["﻿bomhello world"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["hello worlda:b:c"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["﻿bomHELLO"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["trailing.HELLO"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["ans:key.path"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":[":a..b"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["emoji 👍🏽 mixé"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":[".leading  padded  "],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["ΣΊΣΥΦΟΣ.leading"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["﻿bomünïcödé"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["./x/**/*.jsonΣΊΣΥΦΟΣ"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["ΣΊΣΥΦΟΣhello"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":[".leadingtab\tseparated"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["abc😀"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["Hello Worlda😀b😀c"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["日本語のテキストsrc/a/b.ts"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["line1\nline2hello"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["aemoji 👍🏽 mix"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["src/a/b.tsa:b:c"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["key_name-1straße"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":[":é"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["trailing.a:b:c"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["日本語のテキストa.b.c"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["straße😀"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["ΣΊΣΥΦΟΣünïcödé"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["ns:key.pathΣΊΣΥΦΟΣ"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["HELLOΣΊΣΥΦΟΣ"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":[":ünïcödé"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["a..bİstanbul"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["abΣΊΣΥΦΟΣ"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["İstanbul﻿bom"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["abca"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["a:b:cabc"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":[".leadingünïcödé"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["a.b.cemoji 👍🏽 mix"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["a😀b😀ckey_name-1"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["a😀b😀c./x/**/*.json"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["😀ünïcödé"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["{name} has {count} items{name} has {count} items"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["é:"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":[":hello"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["ΣΊΣΥΦΟΣa😀b😀c"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["Hello World{name} has {count} items"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["{name} has {count} items  padded  "],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["İstanbulab"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["a😀b😀cΣΊΣΥΦΟΣ"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["./x/**/*.json.leading"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["emoji 👍🏽 mixa"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["line1\nline2a..b"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["src/a/b.tsstraße"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["trailing.hello"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["ns:key.patha:b:c"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["ΣΊΣΥΦΟΣİstanbul"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["éa"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["é./x/**/*.json"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["ab日本語のテキスト"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["日本語のテキスト日本語のテキスト"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["﻿bom{name} has {count} items"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["line1\nline2src/a/b.ts"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["😀src/a/b.ts"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["atab\tseparated"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["ΣΊΣΥΦΟΣns:key.path"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["{name} has {count} itemsHELLO"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["éabc"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["ns:key.patha😀b😀c"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["İstanbulHELLO"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["😀tab\tseparated"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["﻿boma..b"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["éa😀b😀c"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["./x/**/*.jsonhello world"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["HELLO😀"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["./x/**/*.jsontab\tseparated"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["a..babc"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["﻿bomé"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["Hello World日本語のテキスト"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["line1\nline2:"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["straßekey_name-1"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["emoji 👍🏽 mix./x/**/*.json"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["line1\nline2ΣΊΣΥΦΟΣ"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["ünïcödéİstanbul"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["helloΣΊΣΥΦΟΣ"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["hello worldhello"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["./x/**/*.jsonkey_name-1"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["a:b:cHELLO"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["😀./x/**/*.json"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["./x/**/*.jsonemoji 👍🏽 mix"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["straßeé"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["a😀b😀ca:b:c"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["﻿bom日本語のテキスト"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["./x/**/*.jsonab"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["hello﻿bom"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["abcstraße"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["a.b.cabc"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["key_name-1emoji 👍🏽 mix"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["{name} has {count} items.leading"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["src/a/b.tsabc"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["héllo wörld"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["👍🏽 thumbs"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["日本語"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["ılık ırmak"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["👨‍👩‍👧 family"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["a b"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["a😀b"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["a²b x½ y①"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["aⅠb Ⅻ"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["a𐐀b 𝐀bc"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["कि ٣٤"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["Iı İi"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["K K k"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["ſ s S"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["x‍y 👨‍👩‍👧"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["a b c　d"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["١٢٣ ٤٥"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["𝟘𝟙 ²³"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["snake_case foo-bar o'neil"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["ǅungla Ǆ"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["one\r\ntwo threefour"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["café café"],"ok":{"$undefined":true}}
+{"fn":"sourceById","args":["ΣΑΣ σας ς"],"ok":{"$undefined":true}}
+{"fn":"orderedSources","args":[["ΣΊΣΥΦΟΣ"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[[]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["tab\tseparatedsrc/a/b.ts","tab\tseparated"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["ns:key.pathemoji 👍🏽 mix"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["./x/**/*.json"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["key_name-1"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["abab","a","a:b:c"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["😀"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["abc","Hello World","😀"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["ünïcödé",".leading","src/a/b.tsa:b:c"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["😀","HELLO"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[[":"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["abc"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["atrailing.","./x/**/*.jsontab\tseparated","ab"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["tab\tseparated"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["a.leading","a..b",""]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["HELLO","  padded  ",":"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["HELLO","hello world","abc{name} has {count} items"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["a😀b😀c"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["trailing.a"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[[":","a.b.c"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["src/a/b.ts"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["Hello World"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["","straße","é"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["İstanbulkey_name-1","ab","a😀b😀c"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[[""]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[[".leading","straße","a😀b😀c"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["a.b.c","日本語のテキスト"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["😀ab","abc  padded  "]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["a.b.c"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["hello world","é"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["a😀b😀cab","a.b.c","a..b.leading"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["hello"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[[".leading"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["a:b:chello world","ΣΊΣΥΦΟΣ"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["key_name-1.leading"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["key_name-1HELLO","😀"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["a","HELLO"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["abc","﻿bom"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[[":key_name-1","ab","a😀b😀c"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["straße",".leading","Hello World"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["😀","a😀b😀c","./x/**/*.json"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["a﻿bom",".leading"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["trailing.","a.b.cabc"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["😀",":Hello World","a.b.c"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[[".leading","ab","a"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["a.b.c","HELLO"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["ΣΊΣΥΦΟΣ","a.b.c","a:b:c"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["a.b.c","😀"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["./x/**/*.json","trailing."]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["a..b"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["  padded  ","a..b😀","日本語のテキストa..b"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["Hello World","é﻿bom","a😀"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["ab"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["Hello World.leading","a..b"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["a","line1\nline2a😀b😀c","日本語のテキスト"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["emoji 👍🏽 mix","😀"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["  padded  "]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["src/a/b.tsé"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["trailing."]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["tab\tseparated","ünïcödé"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["./x/**/*.json",".leading"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["日本語のテキスト"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["ns:key.path","src/a/b.ts"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["src/a/b.ts:","a:b:cİstanbul","a:b:c"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["{name} has {count} itemsns:key.path"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["ΣΊΣΥΦΟΣ","src/a/b.tsline1\nline2"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["line1\nline2","😀a"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["./x/**/*.json","abctab\tseparated"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["hello world"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["éabc","line1\nline2"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["abhello world"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["ns:key.path","  padded  "]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["﻿bomΣΊΣΥΦΟΣ","hello world",""]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["😀trailing.","ab",":"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["ünïcödé","Hello World",":"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["ab","abc","key_name-1"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["ünïcödé"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["trailing.","a.b.c"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["ünïcödé﻿bom","trailing.","a😀b😀c"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["﻿bom","line1\nline2"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["a"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["ns:key.path","éhello world"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["ns:key.path","  padded  ","trailing."]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["src/a/b.ts","trailing.","ünïcödé"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["a","emoji 👍🏽 mix"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["{name} has {count} itemsİstanbul"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["tab\tseparated","tab\tseparated"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[[".leading﻿bom","hello world"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["line1\nline2","İstanbul"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["  padded  ","abc","a😀b😀c"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["hello world","a.b.c","src/a/b.ts"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["key_name-1","é",".leading"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["hello world:"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["aa😀b😀c",":a..b",":"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["é","emoji 👍🏽 mix"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["{name} has {count} items","a.b.c"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["ns:key.path","emoji 👍🏽 mix","key_name-1"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["key_name-1","abc"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[[":",""]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["{name} has {count} items"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["é"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["{name} has {count} items","日本語のテキスト","ünïcödé{name} has {count} items"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["{name} has {count} items","a:b:c{name} has {count} items"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["﻿bom"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["😀",":","éa:b:c"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["./x/**/*.json","a..b","😀"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["line1\nline2"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["line1\nline2","key_name-1","Hello World"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["straße","key_name-1","key_name-1"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[[".leadingtrailing.","hello"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["hello﻿bom","İstanbula"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["ns:key.path","a..b"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[[".leading","a😀b😀c"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["hello",".leading"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["  padded  trailing."]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[[".leading","abc"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["a:b:c",":hello","line1\nline2"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["straße","key_name-1"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["a:b:c日本語のテキスト","ünïcödé"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["ab","a..b","tab\tseparated"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["hello world","a😀b😀c"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["a😀b😀c",".leading"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["tab\tseparated","Hello World","straße"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["src/a/b.tsline1\nline2","hello world./x/**/*.json","a:b:c"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["aa..b","Hello World","ΣΊΣΥΦΟΣ"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["abc","日本語のテキスト"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["İstanbul","﻿bom",""]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["line1\nline2","straße"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["{name} has {count} items","a:b:c",":"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["src/a/b.ts","ΣΊΣΥΦΟΣabc"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["ΣΊΣΥΦΟΣ","key_name-1"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["{name} has {count} items","abc"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["hello","hello","ns:key.path"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[[".leading","hello world","straße"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["hello worldhello",":","日本語のテキストns:key.path"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["a","😀"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["a:b:c","hello"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["a","line1\nline2","😀"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["line1\nline2a..b"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["﻿bom","日本語のテキスト"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["abca:b:c","Hello World"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["emoji 👍🏽 mix﻿bom"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["ΣΊΣΥΦΟΣ","straße"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["ns:key.path"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["emoji 👍🏽 mix","astraße",":"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["a..b","Hello World"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["straße"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["src/a/b.ts:","emoji 👍🏽 mix"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["{name} has {count} itemsHELLO","HELLOa:b:c","a😀b😀c"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[[":",":",":"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["日本語のテキスト﻿bom","ns:key.pathHELLO",":"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[[":ns:key.path"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["trailing.","a","src/a/b.ts./x/**/*.json"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["line1\nline2ns:key.path"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["😀﻿bom"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["trailing.","Hello World","a..b"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["a","./x/**/*.json","tab\tseparated"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["İstanbul","ns:key.path"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["hello","a:b:c","a..b"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["ab","tab\tseparated"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["ns:key.path","ns:key.path","ns:key.path"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["İstanbul","a  padded  "]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["a.b.c日本語のテキスト","a😀b😀c"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["emoji 👍🏽 mix","key_name-1"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["ns:key.path","a😀b😀c:","HELLO"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["{name} has {count} items","hello world"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["{name} has {count} items","Hello Worldsrc/a/b.ts"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["","","a.b.c"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["Hello Worlda.b.c"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["trailing.ab","abc",".leading"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["é","a:b:c  padded  "]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["tab\tseparatedab","ns:key.path"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["src/a/b.tsünïcödé","straße"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["ΣΊΣΥΦΟΣ","key_name-1.leading"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["hello","﻿bom"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["straße","日本語のテキスト","ünïcödé"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["src/a/b.ts","a.b.c","﻿bom"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["straße","a..b","日本語のテキスト"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["日本語のテキストa😀b😀c","ns:key.path"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["Hello World","tab\tseparated"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["trailing.","./x/**/*.jsonline1\nline2"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[[":","straße"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["日本語のテキスト","a😀b😀ctrailing.","Hello World"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["HELLO","HELLO","src/a/b.tsHELLO"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["a😀b😀c","a:b:cab","abc"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["ünïcödéstraße"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["./x/**/*.jsona.b.c","{name} has {count} items","HELLO"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["abc","😀"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["{name} has {count} items","key_name-1"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[[":","straße","straße"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[[".leading","abca:b:c","./x/**/*.jsonstraße"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["",""]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["trailing.","{name} has {count} items"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["./x/**/*.json","{name} has {count} itemsHELLO","Hello World"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["{name} has {count} items","hello world","{name} has {count} items"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["hello world","  padded  İstanbul"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["a.b.c","a..bstraße"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["hello","{name} has {count} items"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["tab\tseparated","﻿bom","a"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"orderedSources","args":[["b","a","B","é","10","9","a"]],"ok":["lrc-red","bini","better-lyrics","better-lyrics-portato","paxsenix","paxsenix-spotify","paxsenix-musixmatch","lyrics-plus","unison","youtube-captions","youtube-music","kugou","lrclib","musixmatch","genius"]}
+{"fn":"forLyricsSearch","args":["éemoji 👍🏽 mix"],"ok":"éemoji 👍🏽 mix"}
+{"fn":"forLyricsSearch","args":["helloa:b:c"],"ok":"helloa:b:c"}
+{"fn":"forLyricsSearch","args":["ab"],"ok":"ab"}
+{"fn":"forLyricsSearch","args":["trailing."],"ok":"trailing."}
+{"fn":"forLyricsSearch","args":["日本語のテキスト"],"ok":"日本語のテキスト"}
+{"fn":"forLyricsSearch","args":["é"],"ok":"é"}
+{"fn":"forLyricsSearch","args":["ünïcödé"],"ok":"ünïcödé"}
+{"fn":"forLyricsSearch","args":["İstanbul"],"ok":"İstanbul"}
+{"fn":"forLyricsSearch","args":["./x/**/*.json"],"ok":"./x/**/*.json"}
+{"fn":"forLyricsSearch","args":[".leading"],"ok":".leading"}
+{"fn":"forLyricsSearch","args":["a:b:cab"],"ok":"a:b:cab"}
+{"fn":"forLyricsSearch","args":["a"],"ok":"a"}
+{"fn":"forLyricsSearch","args":["key_name-1"],"ok":"key_name-1"}
+{"fn":"forLyricsSearch","args":["İstanbul:"],"ok":"İstanbul:"}
+{"fn":"forLyricsSearch","args":[":"],"ok":":"}
+{"fn":"forLyricsSearch","args":["a.b.c"],"ok":"a.b.c"}
+{"fn":"forLyricsSearch","args":["ΣΊΣΥΦΟΣ"],"ok":"ΣΊΣΥΦΟΣ"}
+{"fn":"forLyricsSearch","args":["﻿boma😀b😀c"],"ok":"boma😀b😀c"}
+{"fn":"forLyricsSearch","args":["emoji 👍🏽 mix"],"ok":"emoji 👍🏽 mix"}
+{"fn":"forLyricsSearch","args":["abc"],"ok":"abc"}
+{"fn":"forLyricsSearch","args":["ΣΊΣΥΦΟΣ日本語のテキスト"],"ok":"ΣΊΣΥΦΟΣ日本語のテキスト"}
+{"fn":"forLyricsSearch","args":["a:b:c"],"ok":"a:b:c"}
+{"fn":"forLyricsSearch","args":["HELLO"],"ok":"HELLO"}
+{"fn":"forLyricsSearch","args":["ns:key.path"],"ok":"ns:key.path"}
+{"fn":"forLyricsSearch","args":["aabc"],"ok":"aabc"}
+{"fn":"forLyricsSearch","args":["Hello Worldline1\nline2"],"ok":"Hello Worldline1 line2"}
+{"fn":"forLyricsSearch","args":["src/a/b.ts"],"ok":"src/a/b.ts"}
+{"fn":"forLyricsSearch","args":["tab\tseparated"],"ok":"tab separated"}
+{"fn":"forLyricsSearch","args":["a..b"],"ok":"a..b"}
+{"fn":"forLyricsSearch","args":["😀"],"ok":"😀"}
+{"fn":"forLyricsSearch","args":["Hello World"],"ok":"Hello World"}
+{"fn":"forLyricsSearch","args":["éİstanbul"],"ok":"éİstanbul"}
+{"fn":"forLyricsSearch","args":["ns:key.pathns:key.path"],"ok":"ns:key.pathns:key.path"}
+{"fn":"forLyricsSearch","args":["line1\nline2"],"ok":"line1 line2"}
+{"fn":"forLyricsSearch","args":["hello"],"ok":"hello"}
+{"fn":"forLyricsSearch","args":["a:b:ca😀b😀c"],"ok":"a:b:ca😀b😀c"}
+{"fn":"forLyricsSearch","args":["a😀b😀c"],"ok":"a😀b😀c"}
+{"fn":"forLyricsSearch","args":["﻿bom"],"ok":"bom"}
+{"fn":"forLyricsSearch","args":["  padded  "],"ok":"padded"}
+{"fn":"forLyricsSearch","args":["emoji 👍🏽 mix./x/**/*.json"],"ok":"emoji 👍🏽 mix./x/**/*.json"}
+{"fn":"forLyricsSearch","args":["straße"],"ok":"straße"}
+{"fn":"forLyricsSearch","args":["{name} has {count} items"],"ok":"{name} has {count} items"}
+{"fn":"forLyricsSearch","args":["hellokey_name-1"],"ok":"hellokey_name-1"}
+{"fn":"forLyricsSearch","args":[":a"],"ok":":a"}
+{"fn":"forLyricsSearch","args":["a..b﻿bom"],"ok":"a..b bom"}
+{"fn":"forLyricsSearch","args":["straßeünïcödé"],"ok":"straßeünïcödé"}
+{"fn":"forLyricsSearch","args":["key_name-1😀"],"ok":"key_name-1😀"}
+{"fn":"forLyricsSearch","args":["﻿bomkey_name-1"],"ok":"bomkey_name-1"}
+{"fn":"forLyricsSearch","args":["hello world"],"ok":"hello world"}
+{"fn":"forLyricsSearch","args":[""],"ok":""}
+{"fn":"forLyricsSearch","args":["İstanbulHello World"],"ok":"İstanbulHello World"}
+{"fn":"forLyricsSearch","args":["ns:key.path{name} has {count} items"],"ok":"ns:key.path{name} has {count} items"}
+{"fn":"forLyricsSearch","args":["ΣΊΣΥΦΟΣ{name} has {count} items"],"ok":"ΣΊΣΥΦΟΣ{name} has {count} items"}
+{"fn":"forLyricsSearch","args":["😀a😀b😀c"],"ok":"😀a😀b😀c"}
+{"fn":"forLyricsSearch","args":["İstanbulstraße"],"ok":"İstanbulstraße"}
+{"fn":"forLyricsSearch","args":["﻿bom.leading"],"ok":"bom.leading"}
+{"fn":"forLyricsSearch","args":["straßeab"],"ok":"straßeab"}
+{"fn":"forLyricsSearch","args":["a:b:cline1\nline2"],"ok":"a:b:cline1 line2"}
+{"fn":"forLyricsSearch","args":["a.b.cemoji 👍🏽 mix"],"ok":"a.b.cemoji 👍🏽 mix"}
+{"fn":"forLyricsSearch","args":["ünïcödéHELLO"],"ok":"ünïcödéHELLO"}
+{"fn":"forLyricsSearch","args":["  padded  emoji 👍🏽 mix"],"ok":"padded emoji 👍🏽 mix"}
+{"fn":"forLyricsSearch","args":["a😀b😀c{name} has {count} items"],"ok":"a😀b😀c{name} has {count} items"}
+{"fn":"forLyricsSearch","args":["a.b.cé"],"ok":"a.b.cé"}
+{"fn":"forLyricsSearch","args":["﻿bomline1\nline2"],"ok":"bomline1 line2"}
+{"fn":"forLyricsSearch","args":["﻿boma"],"ok":"boma"}
+{"fn":"forLyricsSearch","args":["hello worldHELLO"],"ok":"hello worldHELLO"}
+{"fn":"forLyricsSearch","args":["é😀"],"ok":"é😀"}
+{"fn":"forLyricsSearch","args":["emoji 👍🏽 mixa😀b😀c"],"ok":"emoji 👍🏽 mixa😀b😀c"}
+{"fn":"forLyricsSearch","args":["src/a/b.ts./x/**/*.json"],"ok":"src/a/b.ts./x/**/*.json"}
+{"fn":"forLyricsSearch","args":["a{name} has {count} items"],"ok":"a{name} has {count} items"}
+{"fn":"forLyricsSearch","args":["﻿bomİstanbul"],"ok":"bomİstanbul"}
+{"fn":"forLyricsSearch","args":["日本語のテキスト﻿bom"],"ok":"日本語のテキスト bom"}
+{"fn":"forLyricsSearch","args":[".leading﻿bom"],"ok":".leading bom"}
+{"fn":"forLyricsSearch","args":["HELLOabc"],"ok":"HELLOabc"}
+{"fn":"forLyricsSearch","args":["a😀b😀ctab\tseparated"],"ok":"a😀b😀ctab separated"}
+{"fn":"forLyricsSearch","args":["ab:"],"ok":"ab:"}
+{"fn":"forLyricsSearch","args":[".leadinga.b.c"],"ok":".leadinga.b.c"}
+{"fn":"forLyricsSearch","args":["ünïcödéa..b"],"ok":"ünïcödéa..b"}
+{"fn":"forLyricsSearch","args":["straßeabc"],"ok":"straßeabc"}
+{"fn":"forLyricsSearch","args":["hello worldİstanbul"],"ok":"hello worldİstanbul"}
+{"fn":"forLyricsSearch","args":["src/a/b.tsa..b"],"ok":"src/a/b.tsa..b"}
+{"fn":"forLyricsSearch","args":["a..bstraße"],"ok":"a..bstraße"}
+{"fn":"forLyricsSearch","args":["a.b.c日本語のテキスト"],"ok":"a.b.c日本語のテキスト"}
+{"fn":"forLyricsSearch","args":["😀a:b:c"],"ok":"😀a:b:c"}
+{"fn":"forLyricsSearch","args":["{name} has {count} items{name} has {count} items"],"ok":"{name} has {count} items{name} has {count} items"}
+{"fn":"forLyricsSearch","args":["﻿boma.b.c"],"ok":"boma.b.c"}
+{"fn":"forLyricsSearch","args":["ünïcödéa"],"ok":"ünïcödéa"}
+{"fn":"forLyricsSearch","args":["a😀b😀cHELLO"],"ok":"a😀b😀cHELLO"}
+{"fn":"forLyricsSearch","args":["src/a/b.tsa😀b😀c"],"ok":"src/a/b.tsa😀b😀c"}
+{"fn":"forLyricsSearch","args":["hello:"],"ok":"hello:"}
+{"fn":"forLyricsSearch","args":["﻿bomabc"],"ok":"bomabc"}
+{"fn":"forLyricsSearch","args":["  padded  {name} has {count} items"],"ok":"padded {name} has {count} items"}
+{"fn":"forLyricsSearch","args":["line1\nline2key_name-1"],"ok":"line1 line2key_name-1"}
+{"fn":"forLyricsSearch","args":["key_name-1.leading"],"ok":"key_name-1.leading"}
+{"fn":"forLyricsSearch","args":["a.b.cΣΊΣΥΦΟΣ"],"ok":"a.b.cΣΊΣΥΦΟΣ"}
+{"fn":"forLyricsSearch","args":["a..ba..b"],"ok":"a..ba..b"}
+{"fn":"forLyricsSearch","args":["key_name-1line1\nline2"],"ok":"key_name-1line1 line2"}
+{"fn":"forLyricsSearch","args":["éab"],"ok":"éab"}
+{"fn":"forLyricsSearch","args":["{name} has {count} itemsΣΊΣΥΦΟΣ"],"ok":"{name} has {count} itemsΣΊΣΥΦΟΣ"}
+{"fn":"forLyricsSearch","args":["ΣΊΣΥΦΟΣtab\tseparated"],"ok":"ΣΊΣΥΦΟΣtab separated"}
+{"fn":"forLyricsSearch","args":["日本語のテキスト日本語のテキスト"],"ok":"日本語のテキスト日本語のテキスト"}
+{"fn":"forLyricsSearch","args":["İstanbul  padded  "],"ok":"İstanbul padded"}
+{"fn":"forLyricsSearch","args":["hello日本語のテキスト"],"ok":"hello日本語のテキスト"}
+{"fn":"forLyricsSearch","args":["abca😀b😀c"],"ok":"abca😀b😀c"}
+{"fn":"forLyricsSearch","args":["HELLO:"],"ok":"HELLO:"}
+{"fn":"forLyricsSearch","args":["abc😀"],"ok":"abc😀"}
+{"fn":"forLyricsSearch","args":["{name} has {count} itemsns:key.path"],"ok":"{name} has {count} itemsns:key.path"}
+{"fn":"forLyricsSearch","args":["a:b:c:"],"ok":"a:b:c:"}
+{"fn":"forLyricsSearch","args":["é日本語のテキスト"],"ok":"é日本語のテキスト"}
+{"fn":"forLyricsSearch","args":["./x/**/*.jsona😀b😀c"],"ok":"./x/**/*.jsona😀b😀c"}
+{"fn":"forLyricsSearch","args":[".leading😀"],"ok":".leading😀"}
+{"fn":"forLyricsSearch","args":["éa😀b😀c"],"ok":"éa😀b😀c"}
+{"fn":"forLyricsSearch","args":["日本語のテキスト{name} has {count} items"],"ok":"日本語のテキスト{name} has {count} items"}
+{"fn":"forLyricsSearch","args":[":./x/**/*.json"],"ok":":./x/**/*.json"}
+{"fn":"forLyricsSearch","args":["😀:"],"ok":"😀:"}
+{"fn":"forLyricsSearch","args":["hello world.leading"],"ok":"hello world.leading"}
+{"fn":"forLyricsSearch","args":["ünïcödéΣΊΣΥΦΟΣ"],"ok":"ünïcödéΣΊΣΥΦΟΣ"}
+{"fn":"forLyricsSearch","args":["ünïcödéstraße"],"ok":"ünïcödéstraße"}
+{"fn":"forLyricsSearch","args":["ns:key.path./x/**/*.json"],"ok":"ns:key.path./x/**/*.json"}
+{"fn":"forLyricsSearch","args":["hello worlda.b.c"],"ok":"hello worlda.b.c"}
+{"fn":"forLyricsSearch","args":["  padded  hello"],"ok":"padded hello"}
+{"fn":"forLyricsSearch","args":["{name} has {count} itemsé"],"ok":"{name} has {count} itemsé"}
+{"fn":"forLyricsSearch","args":["hello worldΣΊΣΥΦΟΣ"],"ok":"hello worldΣΊΣΥΦΟΣ"}
+{"fn":"forLyricsSearch","args":["日本語のテキストa..b"],"ok":"日本語のテキストa..b"}
+{"fn":"forLyricsSearch","args":[":trailing."],"ok":":trailing."}
+{"fn":"forLyricsSearch","args":["src/a/b.ts{name} has {count} items"],"ok":"src/a/b.ts{name} has {count} items"}
+{"fn":"forLyricsSearch","args":["abcsrc/a/b.ts"],"ok":"abcsrc/a/b.ts"}
+{"fn":"forLyricsSearch","args":["Hello Worldünïcödé"],"ok":"Hello Worldünïcödé"}
+{"fn":"forLyricsSearch","args":["ünïcödéab"],"ok":"ünïcödéab"}
+{"fn":"forLyricsSearch","args":["straßeé"],"ok":"straßeé"}
+{"fn":"forLyricsSearch","args":["a..b😀"],"ok":"a..b😀"}
+{"fn":"forLyricsSearch","args":["HELLOa"],"ok":"HELLOa"}
+{"fn":"forLyricsSearch","args":["src/a/b.tsİstanbul"],"ok":"src/a/b.tsİstanbul"}
+{"fn":"forLyricsSearch","args":["  padded  hello world"],"ok":"padded hello world"}
+{"fn":"forLyricsSearch","args":["{name} has {count} itemsa:b:c"],"ok":"{name} has {count} itemsa:b:c"}
+{"fn":"forLyricsSearch","args":["hello worldé"],"ok":"hello worldé"}
+{"fn":"forLyricsSearch","args":["a😀b😀cİstanbul"],"ok":"a😀b😀cİstanbul"}
+{"fn":"forLyricsSearch","args":["./x/**/*.jsonkey_name-1"],"ok":"./x/**/*.jsonkey_name-1"}
+{"fn":"forLyricsSearch","args":["./x/**/*.json  padded  "],"ok":"./x/**/*.json padded"}
+{"fn":"forLyricsSearch","args":["ns:key.pathhello world"],"ok":"ns:key.pathhello world"}
+{"fn":"forLyricsSearch","args":["emoji 👍🏽 mixİstanbul"],"ok":"emoji 👍🏽 mixİstanbul"}
+{"fn":"forLyricsSearch","args":["./x/**/*.jsonΣΊΣΥΦΟΣ"],"ok":"./x/**/*.jsonΣΊΣΥΦΟΣ"}
+{"fn":"forLyricsSearch","args":["a.b.c.leading"],"ok":"a.b.c.leading"}
+{"fn":"forLyricsSearch","args":["İstanbulHELLO"],"ok":"İstanbulHELLO"}
+{"fn":"forLyricsSearch","args":["HELLOemoji 👍🏽 mix"],"ok":"HELLOemoji 👍🏽 mix"}
+{"fn":"forLyricsSearch","args":["hello{name} has {count} items"],"ok":"hello{name} has {count} items"}
+{"fn":"forLyricsSearch","args":["ans:key.path"],"ok":"ans:key.path"}
+{"fn":"forLyricsSearch","args":["emoji 👍🏽 mixhello world"],"ok":"emoji 👍🏽 mixhello world"}
+{"fn":"forLyricsSearch","args":["a..bline1\nline2"],"ok":"a..bline1 line2"}
+{"fn":"forLyricsSearch","args":["tab\tseparateda..b"],"ok":"tab separateda..b"}
+{"fn":"forLyricsSearch","args":["😀hello world"],"ok":"😀hello world"}
+{"fn":"forLyricsSearch","args":["日本語のテキストemoji 👍🏽 mix"],"ok":"日本語のテキストemoji 👍🏽 mix"}
+{"fn":"forLyricsSearch","args":["emoji 👍🏽 mixa..b"],"ok":"emoji 👍🏽 mixa..b"}
+{"fn":"forLyricsSearch","args":["a..ba.b.c"],"ok":"a..ba.b.c"}
+{"fn":"forLyricsSearch","args":["Hello Worldabc"],"ok":"Hello Worldabc"}
+{"fn":"forLyricsSearch","args":["a.b.c{name} has {count} items"],"ok":"a.b.c{name} has {count} items"}
+{"fn":"forLyricsSearch","args":["src/a/b.ts日本語のテキスト"],"ok":"src/a/b.ts日本語のテキスト"}
+{"fn":"forLyricsSearch","args":["İstanbulİstanbul"],"ok":"İstanbulİstanbul"}
+{"fn":"forLyricsSearch","args":[":emoji 👍🏽 mix"],"ok":":emoji 👍🏽 mix"}
+{"fn":"forLyricsSearch","args":["{name} has {count} itemsa"],"ok":"{name} has {count} itemsa"}
+{"fn":"forLyricsSearch","args":["emoji 👍🏽 mixkey_name-1"],"ok":"emoji 👍🏽 mixkey_name-1"}
+{"fn":"forLyricsSearch","args":["HELLOns:key.path"],"ok":"HELLOns:key.path"}
+{"fn":"forLyricsSearch","args":["src/a/b.ts:"],"ok":"src/a/b.ts:"}
+{"fn":"forLyricsSearch","args":["tab\tseparated😀"],"ok":"tab separated😀"}
+{"fn":"forLyricsSearch","args":["straßesrc/a/b.ts"],"ok":"straßesrc/a/b.ts"}
+{"fn":"forLyricsSearch","args":["hello worldhello world"],"ok":"hello worldhello world"}
+{"fn":"forLyricsSearch","args":[".leadinga..b"],"ok":".leadinga..b"}
+{"fn":"forLyricsSearch","args":["key_name-1İstanbul"],"ok":"key_name-1İstanbul"}
+{"fn":"forLyricsSearch","args":["line1\nline2emoji 👍🏽 mix"],"ok":"line1 line2emoji 👍🏽 mix"}
+{"fn":"forLyricsSearch","args":["hellotab\tseparated"],"ok":"hellotab separated"}
+{"fn":"forLyricsSearch","args":["ünïcödé.leading"],"ok":"ünïcödé.leading"}
+{"fn":"forLyricsSearch","args":["hello worldemoji 👍🏽 mix"],"ok":"hello worldemoji 👍🏽 mix"}
+{"fn":"forLyricsSearch","args":["hello worldstraße"],"ok":"hello worldstraße"}
+{"fn":"forLyricsSearch","args":["straßekey_name-1"],"ok":"straßekey_name-1"}
+{"fn":"forLyricsSearch","args":["İstanbulΣΊΣΥΦΟΣ"],"ok":"İstanbulΣΊΣΥΦΟΣ"}
+{"fn":"forLyricsSearch","args":["a:b:cünïcödé"],"ok":"a:b:cünïcödé"}
+{"fn":"forLyricsSearch","args":["a😀b😀ctrailing."],"ok":"a😀b😀ctrailing."}
+{"fn":"forLyricsSearch","args":["./x/**/*.jsona"],"ok":"./x/**/*.jsona"}
+{"fn":"forLyricsSearch","args":["abchello world"],"ok":"abchello world"}
+{"fn":"forLyricsSearch","args":["ünïcödéemoji 👍🏽 mix"],"ok":"ünïcödéemoji 👍🏽 mix"}
+{"fn":"forLyricsSearch","args":["helloa..b"],"ok":"helloa..b"}
+{"fn":"forLyricsSearch","args":["😀line1\nline2"],"ok":"😀line1 line2"}
+{"fn":"forLyricsSearch","args":["hello worldns:key.path"],"ok":"hello worldns:key.path"}
+{"fn":"forLyricsSearch","args":["straßehello world"],"ok":"straßehello world"}
+{"fn":"forLyricsSearch","args":["a😀b😀c.leading"],"ok":"a😀b😀c.leading"}
+{"fn":"forLyricsSearch","args":["日本語のテキストhello world"],"ok":"日本語のテキストhello world"}
+{"fn":"forLyricsSearch","args":["ns:key.path  padded  "],"ok":"ns:key.path padded"}
+{"fn":"forLyricsSearch","args":["src/a/b.tsHello World"],"ok":"src/a/b.tsHello World"}
+{"fn":"forLyricsSearch","args":["ünïcödéİstanbul"],"ok":"ünïcödéİstanbul"}
+{"fn":"forLyricsSearch","args":["  padded  Hello World"],"ok":"padded Hello World"}
+{"fn":"forLyricsSearch","args":["straßehello"],"ok":"straßehello"}
+{"fn":"forLyricsSearch","args":["atrailing."],"ok":"atrailing."}
+{"fn":"forLyricsSearch","args":["{name} has {count} items﻿bom"],"ok":"{name} has {count} items bom"}
+{"fn":"forLyricsSearch","args":["日本語のテキストsrc/a/b.ts"],"ok":"日本語のテキストsrc/a/b.ts"}
+{"fn":"forLyricsSearch","args":["straßetrailing."],"ok":"straßetrailing."}
+{"fn":"forLyricsSearch","args":["éstraße"],"ok":"éstraße"}
+{"fn":"forLyricsSearch","args":["abc.leading"],"ok":"abc.leading"}
+{"fn":"forLyricsSearch","args":["a😀b😀cemoji 👍🏽 mix"],"ok":"a😀b😀cemoji 👍🏽 mix"}
+{"fn":"forLyricsSearch","args":["İstanbula..b"],"ok":"İstanbula..b"}
+{"fn":"forLyricsSearch","args":["  padded  日本語のテキスト"],"ok":"padded 日本語のテキスト"}
+{"fn":"forLyricsSearch","args":["héllo wörld"],"ok":"héllo wörld"}
+{"fn":"forLyricsSearch","args":["👍🏽 thumbs"],"ok":"👍🏽 thumbs"}
+{"fn":"forLyricsSearch","args":["日本語"],"ok":"日本語"}
+{"fn":"forLyricsSearch","args":["ılık ırmak"],"ok":"ılık ırmak"}
+{"fn":"forLyricsSearch","args":["👨‍👩‍👧 family"],"ok":"👨‍👩‍👧 family"}
+{"fn":"forLyricsSearch","args":["a b"],"ok":"a b"}
+{"fn":"forLyricsSearch","args":["a😀b"],"ok":"a😀b"}
+{"fn":"forLyricsSearch","args":["a²b x½ y①"],"ok":"a²b x½ y①"}
+{"fn":"forLyricsSearch","args":["aⅠb Ⅻ"],"ok":"aⅠb Ⅻ"}
+{"fn":"forLyricsSearch","args":["a𐐀b 𝐀bc"],"ok":"a𐐀b 𝐀bc"}
+{"fn":"forLyricsSearch","args":["कि ٣٤"],"ok":"कि ٣٤"}
+{"fn":"forLyricsSearch","args":["Iı İi"],"ok":"Iı İi"}
+{"fn":"forLyricsSearch","args":["K K k"],"ok":"K K k"}
+{"fn":"forLyricsSearch","args":["ſ s S"],"ok":"ſ s S"}
+{"fn":"forLyricsSearch","args":["x‍y 👨‍👩‍👧"],"ok":"x‍y 👨‍👩‍👧"}
+{"fn":"forLyricsSearch","args":["a b c　d"],"ok":"a b c d"}
+{"fn":"forLyricsSearch","args":["١٢٣ ٤٥"],"ok":"١٢٣ ٤٥"}
+{"fn":"forLyricsSearch","args":["𝟘𝟙 ²³"],"ok":"𝟘𝟙 ²³"}
+{"fn":"forLyricsSearch","args":["snake_case foo-bar o'neil"],"ok":"snake_case foo-bar o'neil"}
+{"fn":"forLyricsSearch","args":["ǅungla Ǆ"],"ok":"ǅungla Ǆ"}
+{"fn":"forLyricsSearch","args":["one\r\ntwo threefour"],"ok":"one two threefour"}
+{"fn":"forLyricsSearch","args":["café café"],"ok":"café café"}
+{"fn":"forLyricsSearch","args":["ΣΑΣ σας ς"],"ok":"ΣΑΣ σας ς"}
+{"fn":"artistForLyricsSearch","args":["  padded  "],"ok":"padded"}
+{"fn":"artistForLyricsSearch","args":["﻿bomé"],"ok":"bomé"}
+{"fn":"artistForLyricsSearch","args":["İstanbulab"],"ok":"İstanbulab"}
+{"fn":"artistForLyricsSearch","args":["tab\tseparated"],"ok":"tab\tseparated"}
+{"fn":"artistForLyricsSearch","args":["./x/**/*.json"],"ok":"./x/**/*.json"}
+{"fn":"artistForLyricsSearch","args":["Hello World"],"ok":"Hello World"}
+{"fn":"artistForLyricsSearch","args":["trailing."],"ok":"trailing."}
+{"fn":"artistForLyricsSearch","args":["hello"],"ok":"hello"}
+{"fn":"artistForLyricsSearch","args":["hello worldtab\tseparated"],"ok":"hello worldtab\tseparated"}
+{"fn":"artistForLyricsSearch","args":[":ns:key.path"],"ok":":ns:key.path"}
+{"fn":"artistForLyricsSearch","args":["a"],"ok":"a"}
+{"fn":"artistForLyricsSearch","args":["{name} has {count} items"],"ok":"{name} has {count} items"}
+{"fn":"artistForLyricsSearch","args":["ΣΊΣΥΦΟΣ"],"ok":"ΣΊΣΥΦΟΣ"}
+{"fn":"artistForLyricsSearch","args":["İstanbul"],"ok":"İstanbul"}
+{"fn":"artistForLyricsSearch","args":[":"],"ok":":"}
+{"fn":"artistForLyricsSearch","args":["日本語のテキストhello world"],"ok":"日本語のテキストhello world"}
+{"fn":"artistForLyricsSearch","args":["İstanbul﻿bom"],"ok":"İstanbul﻿bom"}
+{"fn":"artistForLyricsSearch","args":["emoji 👍🏽 mix"],"ok":"emoji 👍🏽 mix"}
+{"fn":"artistForLyricsSearch","args":["😀"],"ok":"😀"}
+{"fn":"artistForLyricsSearch","args":["日本語のテキスト日本語のテキスト"],"ok":"日本語のテキスト日本語のテキスト"}
+{"fn":"artistForLyricsSearch","args":["a.b.c"],"ok":"a.b.c"}
+{"fn":"artistForLyricsSearch","args":[".leading"],"ok":".leading"}
+{"fn":"artistForLyricsSearch","args":["abc"],"ok":"abc"}
+{"fn":"artistForLyricsSearch","args":["./x/**/*.jsontab\tseparated"],"ok":"./x/**/*.jsontab\tseparated"}
+{"fn":"artistForLyricsSearch","args":["a😀b😀c"],"ok":"a😀b😀c"}
+{"fn":"artistForLyricsSearch","args":["HELLOtrailing."],"ok":"HELLOtrailing."}
+{"fn":"artistForLyricsSearch","args":["src/a/b.tsabc"],"ok":"src/a/b.tsabc"}
+{"fn":"artistForLyricsSearch","args":["ab"],"ok":"ab"}
+{"fn":"artistForLyricsSearch","args":["a..b"],"ok":"a..b"}
+{"fn":"artistForLyricsSearch","args":["key_name-1"],"ok":"key_name-1"}
+{"fn":"artistForLyricsSearch","args":["😀a:b:c"],"ok":"😀a:b:c"}
+{"fn":"artistForLyricsSearch","args":["ünïcödé:"],"ok":"ünïcödé:"}
+{"fn":"artistForLyricsSearch","args":["a😀b😀cünïcödé"],"ok":"a😀b😀cünïcödé"}
+{"fn":"artistForLyricsSearch","args":["﻿bom"],"ok":"bom"}
+{"fn":"artistForLyricsSearch","args":["line1\nline2"],"ok":"line1\nline2"}
+{"fn":"artistForLyricsSearch","args":[".leadinga.b.c"],"ok":".leadinga.b.c"}
+{"fn":"artistForLyricsSearch","args":["straßeé"],"ok":"straßeé"}
+{"fn":"artistForLyricsSearch","args":["src/a/b.tssrc/a/b.ts"],"ok":"src/a/b.tssrc/a/b.ts"}
+{"fn":"artistForLyricsSearch","args":["é"],"ok":"é"}
+{"fn":"artistForLyricsSearch","args":["éstraße"],"ok":"éstraße"}
+{"fn":"artistForLyricsSearch","args":["ünïcödé"],"ok":"ünïcödé"}
+{"fn":"artistForLyricsSearch","args":[""],"ok":""}
+{"fn":"artistForLyricsSearch","args":["hello worldtrailing."],"ok":"hello worldtrailing."}
+{"fn":"artistForLyricsSearch","args":["straße"],"ok":"straße"}
+{"fn":"artistForLyricsSearch","args":["key_name-1é"],"ok":"key_name-1é"}
+{"fn":"artistForLyricsSearch","args":["hello world"],"ok":"hello world"}
+{"fn":"artistForLyricsSearch","args":["étrailing."],"ok":"étrailing."}
+{"fn":"artistForLyricsSearch","args":["a:b:c"],"ok":"a:b:c"}
+{"fn":"artistForLyricsSearch","args":["ns:key.path日本語のテキスト"],"ok":"ns:key.path日本語のテキスト"}
+{"fn":"artistForLyricsSearch","args":["a😀b😀cns:key.path"],"ok":"a😀b😀cns:key.path"}
+{"fn":"artistForLyricsSearch","args":["日本語のテキスト"],"ok":"日本語のテキスト"}
+{"fn":"artistForLyricsSearch","args":["trailing.a.b.c"],"ok":"trailing.a.b.c"}
+{"fn":"artistForLyricsSearch","args":["﻿boma"],"ok":"boma"}
+{"fn":"artistForLyricsSearch","args":["ns:key.path"],"ok":"ns:key.path"}
+{"fn":"artistForLyricsSearch","args":["ünïcödéemoji 👍🏽 mix"],"ok":"ünïcödéemoji 👍🏽 mix"}
+{"fn":"artistForLyricsSearch","args":["src/a/b.tsİstanbul"],"ok":"src/a/b.tsİstanbul"}
+{"fn":"artistForLyricsSearch","args":["src/a/b.tsünïcödé"],"ok":"src/a/b.tsünïcödé"}
+{"fn":"artistForLyricsSearch","args":["tab\tseparatedstraße"],"ok":"tab\tseparatedstraße"}
+{"fn":"artistForLyricsSearch","args":["src/a/b.ts"],"ok":"src/a/b.ts"}
+{"fn":"artistForLyricsSearch","args":["{name} has {count} items.leading"],"ok":"{name} has {count} items.leading"}
+{"fn":"artistForLyricsSearch","args":["abstraße"],"ok":"abstraße"}
+{"fn":"artistForLyricsSearch","args":[".leadingkey_name-1"],"ok":".leadingkey_name-1"}
+{"fn":"artistForLyricsSearch","args":["HELLO"],"ok":"HELLO"}
+{"fn":"artistForLyricsSearch","args":["HELLOHello World"],"ok":"HELLOHello World"}
+{"fn":"artistForLyricsSearch","args":["ns:key.pathtrailing."],"ok":"ns:key.pathtrailing."}
+{"fn":"artistForLyricsSearch","args":["trailing.abc"],"ok":"trailing.abc"}
+{"fn":"artistForLyricsSearch","args":["src/a/b.ts  padded  "],"ok":"src/a/b.ts  padded"}
+{"fn":"artistForLyricsSearch","args":["{name} has {count} itemstab\tseparated"],"ok":"{name} has {count} itemstab\tseparated"}
+{"fn":"artistForLyricsSearch","args":["a:b:cHELLO"],"ok":"a:b:cHELLO"}
+{"fn":"artistForLyricsSearch","args":["a:b:c.leading"],"ok":"a:b:c.leading"}
+{"fn":"artistForLyricsSearch","args":["{name} has {count} itemstrailing."],"ok":"{name} has {count} itemstrailing."}
+{"fn":"artistForLyricsSearch","args":["a..bns:key.path"],"ok":"a..bns:key.path"}
+{"fn":"artistForLyricsSearch","args":["a😀b😀ca..b"],"ok":"a😀b😀ca..b"}
+{"fn":"artistForLyricsSearch","args":["a😀b😀c  padded  "],"ok":"a😀b😀c  padded"}
+{"fn":"artistForLyricsSearch","args":["straßea😀b😀c"],"ok":"straßea😀b😀c"}
+{"fn":"artistForLyricsSearch","args":["abcİstanbul"],"ok":"abcİstanbul"}
+{"fn":"artistForLyricsSearch","args":["a.b.c{name} has {count} items"],"ok":"a.b.c{name} has {count} items"}
+{"fn":"artistForLyricsSearch","args":["abca..b"],"ok":"abca..b"}
+{"fn":"artistForLyricsSearch","args":["İstanbula.b.c"],"ok":"İstanbula.b.c"}
+{"fn":"artistForLyricsSearch","args":["a:b:ctrailing."],"ok":"a:b:ctrailing."}
+{"fn":"artistForLyricsSearch","args":["Hello Worldabc"],"ok":"Hello Worldabc"}
+{"fn":"artistForLyricsSearch","args":["./x/**/*.jsonünïcödé"],"ok":"./x/**/*.jsonünïcödé"}
+{"fn":"artistForLyricsSearch","args":["ΣΊΣΥΦΟΣ.leading"],"ok":"ΣΊΣΥΦΟΣ.leading"}
+{"fn":"artistForLyricsSearch","args":["hello worldHello World"],"ok":"hello worldHello World"}
+{"fn":"artistForLyricsSearch","args":["  padded  emoji 👍🏽 mix"],"ok":"padded  emoji 👍🏽 mix"}
+{"fn":"artistForLyricsSearch","args":["line1\nline2Hello World"],"ok":"line1\nline2Hello World"}
+{"fn":"artistForLyricsSearch","args":["İstanbul./x/**/*.json"],"ok":"İstanbul./x/**/*.json"}
+{"fn":"artistForLyricsSearch","args":["line1\nline2ns:key.path"],"ok":"line1\nline2ns:key.path"}
+{"fn":"artistForLyricsSearch","args":["😀é"],"ok":"😀é"}
+{"fn":"artistForLyricsSearch","args":["straße  padded  "],"ok":"straße  padded"}
+{"fn":"artistForLyricsSearch","args":["a.b.cHELLO"],"ok":"a.b.cHELLO"}
+{"fn":"artistForLyricsSearch","args":["HELLO日本語のテキスト"],"ok":"HELLO日本語のテキスト"}
+{"fn":"artistForLyricsSearch","args":["emoji 👍🏽 mix./x/**/*.json"],"ok":"emoji 👍🏽 mix./x/**/*.json"}
+{"fn":"artistForLyricsSearch","args":["é{name} has {count} items"],"ok":"é{name} has {count} items"}
+{"fn":"artistForLyricsSearch","args":["hello worldİstanbul"],"ok":"hello worldİstanbul"}
+{"fn":"artistForLyricsSearch","args":["ab﻿bom"],"ok":"ab﻿bom"}
+{"fn":"artistForLyricsSearch","args":["İstanbulHELLO"],"ok":"İstanbulHELLO"}
+{"fn":"artistForLyricsSearch","args":["hello world  padded  "],"ok":"hello world  padded"}
+{"fn":"artistForLyricsSearch","args":["aba😀b😀c"],"ok":"aba😀b😀c"}
+{"fn":"artistForLyricsSearch","args":["a.b.csrc/a/b.ts"],"ok":"a.b.csrc/a/b.ts"}
+{"fn":"artistForLyricsSearch","args":["key_name-1emoji 👍🏽 mix"],"ok":"key_name-1emoji 👍🏽 mix"}
+{"fn":"artistForLyricsSearch","args":[".leadingé"],"ok":".leadingé"}
+{"fn":"artistForLyricsSearch","args":["straßesrc/a/b.ts"],"ok":"straßesrc/a/b.ts"}
+{"fn":"artistForLyricsSearch","args":["abtrailing."],"ok":"abtrailing."}
+{"fn":"artistForLyricsSearch","args":["İstanbulns:key.path"],"ok":"İstanbulns:key.path"}
+{"fn":"artistForLyricsSearch","args":[":emoji 👍🏽 mix"],"ok":":emoji 👍🏽 mix"}
+{"fn":"artistForLyricsSearch","args":["akey_name-1"],"ok":"akey_name-1"}
+{"fn":"artistForLyricsSearch","args":["a:b:ckey_name-1"],"ok":"a:b:ckey_name-1"}
+{"fn":"artistForLyricsSearch","args":["tab\tseparatedkey_name-1"],"ok":"tab\tseparatedkey_name-1"}
+{"fn":"artistForLyricsSearch","args":["aa.b.c"],"ok":"aa.b.c"}
+{"fn":"artistForLyricsSearch","args":["line1\nline2straße"],"ok":"line1\nline2straße"}
+{"fn":"artistForLyricsSearch","args":["line1\nline2İstanbul"],"ok":"line1\nline2İstanbul"}
+{"fn":"artistForLyricsSearch","args":["😀ns:key.path"],"ok":"😀ns:key.path"}
+{"fn":"artistForLyricsSearch","args":["key_name-1hello world"],"ok":"key_name-1hello world"}
+{"fn":"artistForLyricsSearch","args":["./x/**/*.jsona"],"ok":"./x/**/*.jsona"}
+{"fn":"artistForLyricsSearch","args":["abns:key.path"],"ok":"abns:key.path"}
+{"fn":"artistForLyricsSearch","args":["{name} has {count} itemsünïcödé"],"ok":"{name} has {count} itemsünïcödé"}
+{"fn":"artistForLyricsSearch","args":["日本語のテキスト./x/**/*.json"],"ok":"日本語のテキスト./x/**/*.json"}
+{"fn":"artistForLyricsSearch","args":["a..bHello World"],"ok":"a..bHello World"}
+{"fn":"artistForLyricsSearch","args":["{name} has {count} itemssrc/a/b.ts"],"ok":"{name} has {count} itemssrc/a/b.ts"}
+{"fn":"artistForLyricsSearch","args":["ΣΊΣΥΦΟΣhello"],"ok":"ΣΊΣΥΦΟΣhello"}
+{"fn":"artistForLyricsSearch","args":["  padded  line1\nline2"],"ok":"padded  line1\nline2"}
+{"fn":"artistForLyricsSearch","args":["😀a.b.c"],"ok":"😀a.b.c"}
+{"fn":"artistForLyricsSearch","args":["a😀b😀c😀"],"ok":"a😀b😀c😀"}
+{"fn":"artistForLyricsSearch","args":["Hello Worldünïcödé"],"ok":"Hello Worldünïcödé"}
+{"fn":"artistForLyricsSearch","args":["trailing.hello world"],"ok":"trailing.hello world"}
+{"fn":"artistForLyricsSearch","args":["straßea"],"ok":"straßea"}
+{"fn":"artistForLyricsSearch","args":["key_name-1:"],"ok":"key_name-1:"}
+{"fn":"artistForLyricsSearch","args":["tab\tseparatedsrc/a/b.ts"],"ok":"tab\tseparatedsrc/a/b.ts"}
+{"fn":"artistForLyricsSearch","args":[".leadingns:key.path"],"ok":".leadingns:key.path"}
+{"fn":"artistForLyricsSearch","args":["ΣΊΣΥΦΟΣa😀b😀c"],"ok":"ΣΊΣΥΦΟΣa😀b😀c"}
+{"fn":"artistForLyricsSearch","args":["HELLO😀"],"ok":"HELLO😀"}
+{"fn":"artistForLyricsSearch","args":["a😀b😀cabc"],"ok":"a😀b😀cabc"}
+{"fn":"artistForLyricsSearch","args":["emoji 👍🏽 mixsrc/a/b.ts"],"ok":"emoji 👍🏽 mixsrc/a/b.ts"}
+{"fn":"artistForLyricsSearch","args":["éİstanbul"],"ok":"éİstanbul"}
+{"fn":"artistForLyricsSearch","args":["trailing.line1\nline2"],"ok":"trailing.line1\nline2"}
+{"fn":"artistForLyricsSearch","args":["ns:key.pathΣΊΣΥΦΟΣ"],"ok":"ns:key.pathΣΊΣΥΦΟΣ"}
+{"fn":"artistForLyricsSearch","args":["hellotab\tseparated"],"ok":"hellotab\tseparated"}
+{"fn":"artistForLyricsSearch","args":["a:b:ca.b.c"],"ok":"a:b:ca.b.c"}
+{"fn":"artistForLyricsSearch","args":["tab\tseparated:"],"ok":"tab\tseparated:"}
+{"fn":"artistForLyricsSearch","args":[".leading  padded  "],"ok":".leading  padded"}
+{"fn":"artistForLyricsSearch","args":["emoji 👍🏽 mix日本語のテキスト"],"ok":"emoji 👍🏽 mix日本語のテキスト"}
+{"fn":"artistForLyricsSearch","args":["日本語のテキストΣΊΣΥΦΟΣ"],"ok":"日本語のテキストΣΊΣΥΦΟΣ"}
+{"fn":"artistForLyricsSearch","args":["line1\nline2key_name-1"],"ok":"line1\nline2key_name-1"}
+{"fn":"artistForLyricsSearch","args":["﻿bom  padded  "],"ok":"bom  padded"}
+{"fn":"artistForLyricsSearch","args":["line1\nline2./x/**/*.json"],"ok":"line1\nline2./x/**/*.json"}
+{"fn":"artistForLyricsSearch","args":["trailing.İstanbul"],"ok":"trailing.İstanbul"}
+{"fn":"artistForLyricsSearch","args":["😀src/a/b.ts"],"ok":"😀src/a/b.ts"}
+{"fn":"artistForLyricsSearch","args":["key_name-1ns:key.path"],"ok":"key_name-1ns:key.path"}
+{"fn":"artistForLyricsSearch","args":["ΣΊΣΥΦΟΣab"],"ok":"ΣΊΣΥΦΟΣab"}
+{"fn":"artistForLyricsSearch","args":["  padded  ab"],"ok":"padded  ab"}
+{"fn":"artistForLyricsSearch","args":["a..bİstanbul"],"ok":"a..bİstanbul"}
+{"fn":"artistForLyricsSearch","args":["İstanbulhello world"],"ok":"İstanbulhello world"}
+{"fn":"artistForLyricsSearch","args":["trailing.a"],"ok":"trailing.a"}
+{"fn":"artistForLyricsSearch","args":["😀{name} has {count} items"],"ok":"😀{name} has {count} items"}
+{"fn":"artistForLyricsSearch","args":["﻿bom:"],"ok":"bom:"}
+{"fn":"artistForLyricsSearch","args":["emoji 👍🏽 mixa:b:c"],"ok":"emoji 👍🏽 mixa:b:c"}
+{"fn":"artistForLyricsSearch","args":[".leadingHELLO"],"ok":".leadingHELLO"}
+{"fn":"artistForLyricsSearch","args":[":a:b:c"],"ok":":a:b:c"}
+{"fn":"artistForLyricsSearch","args":[".leadingtab\tseparated"],"ok":".leadingtab\tseparated"}
+{"fn":"artistForLyricsSearch","args":["hello worldemoji 👍🏽 mix"],"ok":"hello worldemoji 👍🏽 mix"}
+{"fn":"artistForLyricsSearch","args":["line1\nline2{name} has {count} items"],"ok":"line1\nline2{name} has {count} items"}
+{"fn":"artistForLyricsSearch","args":["日本語のテキストünïcödé"],"ok":"日本語のテキストünïcödé"}
+{"fn":"artistForLyricsSearch","args":["ünïcödéİstanbul"],"ok":"ünïcödéİstanbul"}
+{"fn":"artistForLyricsSearch","args":["helloa.b.c"],"ok":"helloa.b.c"}
+{"fn":"artistForLyricsSearch","args":["a:b:ca:b:c"],"ok":"a:b:ca:b:c"}
+{"fn":"artistForLyricsSearch","args":["a:b:c:"],"ok":"a:b:c:"}
+{"fn":"artistForLyricsSearch","args":["日本語のテキストİstanbul"],"ok":"日本語のテキストİstanbul"}
+{"fn":"artistForLyricsSearch","args":["line1\nline2😀"],"ok":"line1\nline2😀"}
+{"fn":"artistForLyricsSearch","args":["{name} has {count} itemshello"],"ok":"{name} has {count} itemshello"}
+{"fn":"artistForLyricsSearch","args":["Hello Worldhello"],"ok":"Hello Worldhello"}
+{"fn":"artistForLyricsSearch","args":[":tab\tseparated"],"ok":":tab\tseparated"}
+{"fn":"artistForLyricsSearch","args":["Hello World😀"],"ok":"Hello World😀"}
+{"fn":"artistForLyricsSearch","args":["ünïcödé  padded  "],"ok":"ünïcödé  padded"}
+{"fn":"artistForLyricsSearch","args":["İstanbulabc"],"ok":"İstanbulabc"}
+{"fn":"artistForLyricsSearch","args":["hello.leading"],"ok":"hello.leading"}
+{"fn":"artistForLyricsSearch","args":["abctrailing."],"ok":"abctrailing."}
+{"fn":"artistForLyricsSearch","args":["emoji 👍🏽 mixünïcödé"],"ok":"emoji 👍🏽 mixünïcödé"}
+{"fn":"artistForLyricsSearch","args":["abcabc"],"ok":"abcabc"}
+{"fn":"artistForLyricsSearch","args":["日本語のテキストtrailing."],"ok":"日本語のテキストtrailing."}
+{"fn":"artistForLyricsSearch","args":["hello world﻿bom"],"ok":"hello world﻿bom"}
+{"fn":"artistForLyricsSearch","args":["emoji 👍🏽 mixabc"],"ok":"emoji 👍🏽 mixabc"}
+{"fn":"artistForLyricsSearch","args":["Hello Worldé"],"ok":"Hello Worldé"}
+{"fn":"artistForLyricsSearch","args":["abcHello World"],"ok":"abcHello World"}
+{"fn":"artistForLyricsSearch","args":["straßekey_name-1"],"ok":"straßekey_name-1"}
+{"fn":"artistForLyricsSearch","args":["hellohello world"],"ok":"hellohello world"}
+{"fn":"artistForLyricsSearch","args":["a.b.ckey_name-1"],"ok":"a.b.ckey_name-1"}
+{"fn":"artistForLyricsSearch","args":["Hello World:"],"ok":"Hello World:"}
+{"fn":"artistForLyricsSearch","args":["a.b.cabc"],"ok":"a.b.cabc"}
+{"fn":"artistForLyricsSearch","args":["  padded  İstanbul"],"ok":"padded  İstanbul"}
+{"fn":"artistForLyricsSearch","args":["hello worldhello world"],"ok":"hello worldhello world"}
+{"fn":"artistForLyricsSearch","args":["😀日本語のテキスト"],"ok":"😀日本語のテキスト"}
+{"fn":"artistForLyricsSearch","args":["a..b😀"],"ok":"a..b😀"}
+{"fn":"artistForLyricsSearch","args":["  padded  ./x/**/*.json"],"ok":"padded  ./x/**/*.json"}
+{"fn":"artistForLyricsSearch","args":["ΣΊΣΥΦΟΣhello world"],"ok":"ΣΊΣΥΦΟΣhello world"}
+{"fn":"artistForLyricsSearch","args":["./x/**/*.jsonhello world"],"ok":"./x/**/*.jsonhello world"}
+{"fn":"artistForLyricsSearch","args":[".leadingsrc/a/b.ts"],"ok":".leadingsrc/a/b.ts"}
+{"fn":"artistForLyricsSearch","args":["abhello"],"ok":"abhello"}
+{"fn":"artistForLyricsSearch","args":["ΣΊΣΥΦΟΣa:b:c"],"ok":"ΣΊΣΥΦΟΣa:b:c"}
+{"fn":"artistForLyricsSearch","args":["a{name} has {count} items"],"ok":"a{name} has {count} items"}
+{"fn":"artistForLyricsSearch","args":["héllo wörld"],"ok":"héllo wörld"}
+{"fn":"artistForLyricsSearch","args":["👍🏽 thumbs"],"ok":"👍🏽 thumbs"}
+{"fn":"artistForLyricsSearch","args":["日本語"],"ok":"日本語"}
+{"fn":"artistForLyricsSearch","args":["ılık ırmak"],"ok":"ılık ırmak"}
+{"fn":"artistForLyricsSearch","args":["👨‍👩‍👧 family"],"ok":"👨‍👩‍👧 family"}
+{"fn":"artistForLyricsSearch","args":["a b"],"ok":"a b"}
+{"fn":"artistForLyricsSearch","args":["a😀b"],"ok":"a😀b"}
+{"fn":"artistForLyricsSearch","args":["a²b x½ y①"],"ok":"a²b x½ y①"}
+{"fn":"artistForLyricsSearch","args":["aⅠb Ⅻ"],"ok":"aⅠb Ⅻ"}
+{"fn":"artistForLyricsSearch","args":["a𐐀b 𝐀bc"],"ok":"a𐐀b 𝐀bc"}
+{"fn":"artistForLyricsSearch","args":["कि ٣٤"],"ok":"कि ٣٤"}
+{"fn":"artistForLyricsSearch","args":["Iı İi"],"ok":"Iı İi"}
+{"fn":"artistForLyricsSearch","args":["K K k"],"ok":"K K k"}
+{"fn":"artistForLyricsSearch","args":["ſ s S"],"ok":"ſ s S"}
+{"fn":"artistForLyricsSearch","args":["x‍y 👨‍👩‍👧"],"ok":"x‍y 👨‍👩‍👧"}
+{"fn":"artistForLyricsSearch","args":["a b c　d"],"ok":"a b c　d"}
+{"fn":"artistForLyricsSearch","args":["١٢٣ ٤٥"],"ok":"١٢٣ ٤٥"}
+{"fn":"artistForLyricsSearch","args":["𝟘𝟙 ²³"],"ok":"𝟘𝟙 ²³"}
+{"fn":"artistForLyricsSearch","args":["snake_case foo-bar o'neil"],"ok":"snake_case foo-bar o'neil"}
+{"fn":"artistForLyricsSearch","args":["ǅungla Ǆ"],"ok":"ǅungla Ǆ"}
+{"fn":"artistForLyricsSearch","args":["one\r\ntwo threefour"],"ok":"one\r\ntwo threefour"}
+{"fn":"artistForLyricsSearch","args":["café café"],"ok":"café café"}
+{"fn":"artistForLyricsSearch","args":["ΣΑΣ σας ς"],"ok":"ΣΑΣ σας ς"}

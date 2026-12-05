@@ -1,0 +1,343 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "C:\\Users\\Qwenzy\\Desktop\\Spotibai\\reference\\Opentune\\web\\app",
+  "unit": "src/data/music/mappers.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "mappers-rs",
+  "exports": [
+    {
+      "name": "clean",
+      "file": "src/data/music/mappers.ts",
+      "line": 34,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mapResponsiveItem",
+      "file": "src/data/music/mappers.ts",
+      "line": 105,
+      "params": [
+        {
+          "name": "node",
+          "ts_type": "YTNodes.MusicResponsiveListItem",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "MusicItem | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mapTwoRowItem",
+      "file": "src/data/music/mappers.ts",
+      "line": 129,
+      "params": [
+        {
+          "name": "node",
+          "ts_type": "YTNodes.MusicTwoRowItem",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "MusicItem | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mapItem",
+      "file": "src/data/music/mappers.ts",
+      "line": 148,
+      "params": [
+        {
+          "name": "node",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "MusicItem | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mapTrack",
+      "file": "src/data/music/mappers.ts",
+      "line": 155,
+      "params": [
+        {
+          "name": "node",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Track | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mapShelf",
+      "file": "src/data/music/mappers.ts",
+      "line": 186,
+      "params": [
+        {
+          "name": "node",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Shelf | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mapShelves",
+      "file": "src/data/music/mappers.ts",
+      "line": 216,
+      "params": [
+        {
+          "name": "sections",
+          "ts_type": "readonly unknown[] | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Shelf[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mapHome",
+      "file": "src/data/music/mappers.ts",
+      "line": 222,
+      "params": [
+        {
+          "name": "feed",
+          "ts_type": "Pick<YTMusic.HomeFeed, 'sections'>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Shelf[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mapAlbum",
+      "file": "src/data/music/mappers.ts",
+      "line": 256,
+      "params": [
+        {
+          "name": "id",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "album",
+          "ts_type": "Pick<YTMusic.Album, 'header' | 'contents' | 'sections' | 'url'>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "AlbumPage",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mapPlaylist",
+      "file": "src/data/music/mappers.ts",
+      "line": 267,
+      "params": [
+        {
+          "name": "id",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "playlist",
+          "ts_type": "{ header?: unknown; items: readonly unknown[] }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "PlaylistPage",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mapPlaylistTracks",
+      "file": "src/data/music/mappers.ts",
+      "line": 276,
+      "params": [
+        {
+          "name": "items",
+          "ts_type": "readonly unknown[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Track[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mapArtist",
+      "file": "src/data/music/mappers.ts",
+      "line": 280,
+      "params": [
+        {
+          "name": "id",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "artist",
+          "ts_type": "Pick<YTMusic.Artist, 'header' | 'sections'>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ArtistPage",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mapSearch",
+      "file": "src/data/music/mappers.ts",
+      "line": 306,
+      "params": [
+        {
+          "name": "search",
+          "ts_type": "{ contents?: readonly unknown[] | null }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SearchResults",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mapSuggestions",
+      "file": "src/data/music/mappers.ts",
+      "line": 360,
+      "params": [
+        {
+          "name": "sections",
+          "ts_type": "readonly unknown[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Suggestions",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "argbToCss",
+      "file": "src/data/music/mappers.ts",
+      "line": 384,
+      "params": [
+        {
+          "name": "argb",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mapCategories",
+      "file": "src/data/music/mappers.ts",
+      "line": 395,
+      "params": [
+        {
+          "name": "raw",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "CategoryGroup[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mapBrowse",
+      "file": "src/data/music/mappers.ts",
+      "line": 433,
+      "params": [
+        {
+          "name": "page",
+          "ts_type": "{ header?: unknown; sections?: readonly unknown[] }",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "fallbackTitle",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "BrowsePage",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

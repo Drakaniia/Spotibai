@@ -1,0 +1,25 @@
+{
+  "unit": "src/lyrics/parse.ts",
+  "files": 1,
+  "fingerprint": "29a43aaf186936c8",
+  "cases": 2259,
+  "cases_hash": "15c12a34f3042faf",
+  "coverage": {
+    "lines": 567,
+    "reached": 492,
+    "files": [
+      {
+        "file": "src/lyrics/model.ts",
+        "lines": 192,
+        "reached": 148,
+        "missed": "141-152, 154-162, 166-184, 208, 213-215"
+      },
+      {
+        "file": "src/lyrics/parse.ts",
+        "lines": 375,
+        "reached": 344,
+        "missed": "111, 138-143, 173-174, 200-203, 235-237, 240-247, 277, 349, 356-359, 370"
+      }
+    ]
+  }
+}

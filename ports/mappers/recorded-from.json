@@ -1,0 +1,19 @@
+{
+  "unit": "src/data/music/mappers.ts",
+  "files": 1,
+  "fingerprint": "d82d9270e0e75d3f",
+  "cases": 2031,
+  "cases_hash": "0cac67af8cab5a46",
+  "coverage": {
+    "lines": 429,
+    "reached": 256,
+    "files": [
+      {
+        "file": "src/data/music/mappers.ts",
+        "lines": 429,
+        "reached": 256,
+        "missed": "39-42, 50-54, 58-60, 68-70, 72-94, 97-103, 111, 132, 159-160, 177-184, 189-200, 202-212, 229-234, 310-319, 324-348, 364-378, 404-425, 439-442, 444-454"
+      }
+    ]
+  }
+}

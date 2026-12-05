@@ -1,0 +1,42 @@
+{"fn":"artistCredits","args":["",[{"name":"BedeoSa","id":"UC_bedeosa"},{"name":"2115","id":"UC_2115"}]]}
+{"fn":"artistCredits","args":["BedeoSa, 2115, Flexxy",[{"name":"BedeoSa","id":"UC_a"},{"name":"2115","id":"UC_b"}]]}
+{"fn":"artistCredits","args":["",[{"name":"BedeoSa","id":null},{"name":"   ","id":null},{"name":"2115","id":null}]]}
+{"fn":"artistCredits","args":["Beyoncé, Jay-Z & Kanye West",[]]}
+{"fn":"artistCredits","args":["Drake ＆ 21 Savage",[]]}
+{"fn":"artistCredits","args":["AC/DC",[]]}
+{"fn":"artistCredits","args":["Florence and the Machine",[]]}
+{"fn":"artistCredits","args":["Anitta & Shakira",[]]}
+{"fn":"artistCredits","args":["   ",[]]}
+{"fn":"artistCredits","args":["Anitta &",[]]}
+{"fn":"artistCredits","args":["Anitta,",[]]}
+{"fn":"artistCredits","args":["& Shakira",[]]}
+{"fn":"artistCredits","args":[", ,",[]]}
+{"fn":"artistCredits","args":["Anitta, Shakira",[{"name":"Anitta, Shakira","id":null}]]}
+{"fn":"artistCredits","args":["2115, Bedoes 2115, White 2115",[]]}
+{"fn":"creditSegments","args":["2115, Bedoes 2115, White 2115",[{"name":"2115","id":null},{"name":"Bedoes 2115","id":null},{"name":"White 2115","id":null}]]}
+{"fn":"normalizedArtistName","args":["2115"]}
+{"fn":"normalizedArtistName","args":["Bedoes 2115"]}
+{"fn":"normalizedArtistName","args":["White 2115"]}
+{"fn":"artistCredits","args":["Bedoes 2115 and Lanek",[]]}
+{"fn":"creditSegments","args":["Bedoes 2115 and Lanek",[{"name":"Bedoes 2115 and Lanek","id":null}]]}
+{"fn":"normalizedArtistName","args":["Bedoes 2115 and Lanek"]}
+{"fn":"creditSegments","args":["Anitta & Shakira",[{"name":"Anitta","id":null},{"name":"Shakira","id":null}]]}
+{"fn":"normalizedArtistName","args":["Anitta"]}
+{"fn":"normalizedArtistName","args":["Shakira"]}
+{"fn":"artistCredits","args":["BedeoSa",[]]}
+{"fn":"creditSegments","args":["BedeoSa",[{"name":"BedeoSa","id":null}]]}
+{"fn":"normalizedArtistName","args":["BedeoSa"]}
+{"fn":"creditSegments","args":["2115, Bedoes 2115, White 2115",[{"name":"2115","id":"UC_2115"},{"name":"Bedoes 2115","id":"UC_bedoes"},{"name":"White 2115","id":"UC_white"}]]}
+{"fn":"creditSegments","args":["2115 i Bedoes 2115",[{"name":"2115","id":"UC_a"},{"name":"Bedoes 2115","id":"UC_b"}]]}
+{"fn":"creditSegments","args":["Bedeosa, 2115",[{"name":"BedeoSa","id":"UC_a"},{"name":"2115","id":"UC_b"}]]}
+{"fn":"creditSegments","args":["BedeoSa, 2115",[]]}
+{"fn":"creditSegments","args":["",[]]}
+{"fn":"isExactArtistMatch","args":["Beyonce","beyoncé"]}
+{"fn":"normalizedArtistName","args":["beyoncé"]}
+{"fn":"normalizedArtistName","args":["Beyonce"]}
+{"fn":"isExactArtistMatch","args":["Мата","Мата"]}
+{"fn":"normalizedArtistName","args":["Мата"]}
+{"fn":"isExactArtistMatch","args":["Мета","Мата"]}
+{"fn":"normalizedArtistName","args":["Мета"]}
+{"fn":"isExactArtistMatch","args":["","  "]}
+{"fn":"normalizedArtistName","args":["  "]}

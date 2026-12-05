@@ -1,0 +1,19 @@
+{
+  "unit": "src/data/music/homeShelves.ts",
+  "files": 1,
+  "fingerprint": "83fce2ffb4ec5e6a",
+  "cases": 20,
+  "cases_hash": "7ebf582189c02aee",
+  "coverage": {
+    "lines": 76,
+    "reached": 55,
+    "files": [
+      {
+        "file": "src/data/music/homeShelves.ts",
+        "lines": 76,
+        "reached": 55,
+        "missed": "19-24, 48, 67-70, 74-83"
+      }
+    ]
+  }
+}

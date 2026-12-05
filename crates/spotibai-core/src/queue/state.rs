@@ -1,0 +1,637 @@
+use std::collections::HashMap;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use serde::{Deserialize, Serialize};
+
+use crate::catalog::types::Track;
+use crate::queue::timeline::{
+    BACK_RESTARTS_AFTER_SEC, avoid_identity_shuffle, compute_jump_order, sectioned_order,
+};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum QueueTier {
+    Context,
+    User,
+    Autoplay,
+}
+
+impl QueueTier {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Context => "context",
+            Self::User => "user",
+            Self::Autoplay => "autoplay",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum RepeatMode {
+    #[default]
+    Off,
+    All,
+    One,
+}
+
+impl RepeatMode {
+    pub fn next(self) -> Self {
+        match self {
+            Self::Off => Self::All,
+            Self::All => Self::One,
+            Self::One => Self::Off,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct QueueEntry {
+    pub entry_id: String,
+    pub track: Track,
+    pub tier: QueueTier,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct QueueSnapshot {
+    pub entries: Vec<QueueEntry>,
+    pub current_index: Option<usize>,
+    pub source_title: String,
+    pub shuffle: bool,
+    pub repeat: RepeatMode,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum QueueStep {
+    Play { track: Track, index: usize },
+    RestartCurrent,
+    Stop,
+}
+
+/// Rust-owned playback queue (SPEC §7), backed by the gated `queue::timeline` ordering rules.
+#[derive(Debug, Default)]
+pub struct QueueState {
+    entries: Vec<QueueEntry>,
+    current_index: Option<usize>,
+    source_title: String,
+    shuffle: bool,
+    unshuffled_order: Vec<String>,
+    repeat: RepeatMode,
+    next_id: u64,
+}
+
+impl QueueState {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    fn alloc_id(&mut self) -> String {
+        self.next_id += 1;
+        format!("q-{}", self.next_id)
+    }
+
+    pub fn current(&self) -> Option<&QueueEntry> {
+        self.current_index.and_then(|i| self.entries.get(i))
+    }
+
+    pub fn current_track(&self) -> Option<&Track> {
+        self.current().map(|e| &e.track)
+    }
+
+    pub fn current_index(&self) -> Option<usize> {
+        self.current_index
+    }
+
+    pub fn source_title(&self) -> &str {
+        &self.source_title
+    }
+
+    pub fn shuffle(&self) -> bool {
+        self.shuffle
+    }
+
+    pub fn repeat(&self) -> RepeatMode {
+        self.repeat
+    }
+
+    pub fn has_next(&self) -> bool {
+        match self.current_index {
+            Some(i) => {
+                i + 1 < self.entries.len()
+                    || (self.repeat == RepeatMode::All && !self.entries.is_empty())
+            }
+            None => false,
+        }
+    }
+
+    pub fn has_previous(&self) -> bool {
+        self.current_index.is_some()
+    }
+
+    pub fn snapshot(&self) -> QueueSnapshot {
+        QueueSnapshot {
+            entries: self.entries.clone(),
+            current_index: self.current_index,
+            source_title: self.source_title.clone(),
+            shuffle: self.shuffle,
+            repeat: self.repeat,
+        }
+    }
+
+    fn upcoming_user_entries(&self) -> Vec<QueueEntry> {
+        let Some(cur) = self.current_index else {
+            return Vec::new();
+        };
+        self.entries
+            .get(cur + 1..)
+            .unwrap_or(&[])
+            .iter()
+            .filter(|e| e.tier == QueueTier::User)
+            .cloned()
+            .collect()
+    }
+
+    /// Starts playback of an ordered context (album, playlist, artist top songs, etc.),
+    /// preserving any upcoming user-queued tracks right after the selected track.
+    pub fn play_context(
+        &mut self,
+        tracks: Vec<Track>,
+        start_index: usize,
+        source_title: String,
+    ) -> Option<Track> {
+        if tracks.is_empty() {
+            self.entries.clear();
+            self.current_index = None;
+            self.source_title = source_title;
+            self.unshuffled_order.clear();
+            return None;
+        }
+        let kept = self.upcoming_user_entries();
+        let mut context_entries: Vec<QueueEntry> = tracks
+            .into_iter()
+            .map(|track| QueueEntry {
+                entry_id: self.alloc_id(),
+                track,
+                tier: QueueTier::Context,
+            })
+            .collect();
+        let at = start_index.min(context_entries.len() - 1);
+        let tail = context_entries.split_off(at + 1);
+        let mut timeline = Vec::with_capacity(context_entries.len() + kept.len() + tail.len());
+        timeline.extend(context_entries);
+        timeline.extend(kept);
+        timeline.extend(tail);
+
+        self.entries = timeline;
+        self.current_index = Some(at);
+        self.source_title = source_title;
+        self.unshuffled_order.clear();
+        if self.shuffle {
+            self.apply_shuffle(default_seed());
+        }
+        self.current_track().cloned()
+    }
+
+    /// Starts a single track while preserving upcoming user-queued tracks.
+    pub fn play_one_off(&mut self, track: Track, source_title: String) -> Track {
+        let kept = self.upcoming_user_entries();
+        let first = QueueEntry {
+            entry_id: self.alloc_id(),
+            track: track.clone(),
+            tier: QueueTier::Context,
+        };
+        self.entries = Vec::with_capacity(1 + kept.len());
+        self.entries.push(first);
+        self.entries.extend(kept);
+        self.current_index = Some(0);
+        self.source_title = source_title;
+        self.unshuffled_order.clear();
+        track
+    }
+
+    /// Inserts a track into the user queue (`play_next = true` plays right after current;
+    /// `play_next = false` appends to the end of the upcoming user-queue block).
+    /// Returns `Some(track)` if the queue was previously empty and this becomes the active track.
+    pub fn enqueue(&mut self, track: Track, play_next: bool) -> Option<Track> {
+        let entry = QueueEntry {
+            entry_id: self.alloc_id(),
+            track: track.clone(),
+            tier: QueueTier::User,
+        };
+        if self.entries.is_empty() || self.current_index.is_none() {
+            self.entries.clear();
+            self.entries.push(entry);
+            self.current_index = Some(0);
+            if self.source_title.is_empty() {
+                self.source_title = "Queue".into();
+            }
+            return Some(track);
+        }
+        let cur = self.current_index.unwrap();
+        let start = (cur + 1).min(self.entries.len());
+        let insert_at = if play_next {
+            start
+        } else {
+            let mut i = start;
+            while i < self.entries.len() && self.entries[i].tier == QueueTier::User {
+                i += 1;
+            }
+            i
+        };
+        self.entries.insert(insert_at, entry);
+        None
+    }
+
+    /// Jumps to `target_index` using the gated `queue::timeline::compute_jump_order` semantics
+    /// (preserving crossed user-queued items when jumping forward into context).
+    pub fn jump(&mut self, target_index: usize) -> Option<Track> {
+        let cur = self.current_index?;
+        if target_index >= self.entries.len() {
+            return None;
+        }
+        let tiers: Vec<String> = self
+            .entries
+            .iter()
+            .map(|e| e.tier.as_str().to_string())
+            .collect();
+        let plan = compute_jump_order(tiers, cur as f64, target_index as f64)
+            .ok()
+            .flatten()?;
+        let new_index = plan["newIndex"].as_f64()? as usize;
+        let is_pure_seek = plan["isPureSeek"].as_bool().unwrap_or(false);
+        let promote_target = plan["promoteTarget"].as_bool().unwrap_or(false);
+
+        if !is_pure_seek {
+            let order = plan["order"].as_array()?;
+            let mut reordered = Vec::with_capacity(order.len());
+            for v in order {
+                let idx = v.as_f64()? as usize;
+                let mut entry = self.entries[idx].clone();
+                if idx == target_index && promote_target {
+                    entry.tier = QueueTier::Context;
+                }
+                reordered.push(entry);
+            }
+            self.entries = reordered;
+        }
+        self.current_index = Some(new_index);
+        self.current_track().cloned()
+    }
+
+    /// Removes the entry at `index`. Returns `Some(QueueStep)` only if playback must change
+    /// (because the currently playing entry was removed).
+    pub fn remove(&mut self, index: usize) -> Option<QueueStep> {
+        if index >= self.entries.len() {
+            return None;
+        }
+        let removed_id = self.entries.remove(index).entry_id;
+        self.unshuffled_order.retain(|id| id != &removed_id);
+
+        let cur = self.current_index?;
+        if index < cur {
+            self.current_index = Some(cur - 1);
+            None
+        } else if index > cur {
+            None
+        } else if self.entries.is_empty() {
+            self.current_index = None;
+            Some(QueueStep::Stop)
+        } else {
+            let next_idx = index.min(self.entries.len() - 1);
+            self.current_index = Some(next_idx);
+            Some(QueueStep::Play {
+                track: self.entries[next_idx].track.clone(),
+                index: next_idx,
+            })
+        }
+    }
+
+    pub fn next(&mut self, auto_advance: bool) -> QueueStep {
+        let Some(cur) = self.current_index else {
+            return QueueStep::Stop;
+        };
+        if self.entries.is_empty() {
+            self.current_index = None;
+            return QueueStep::Stop;
+        }
+        if auto_advance && self.repeat == RepeatMode::One {
+            return QueueStep::RestartCurrent;
+        }
+        if cur + 1 < self.entries.len() {
+            let next_idx = cur + 1;
+            self.current_index = Some(next_idx);
+            return QueueStep::Play {
+                track: self.entries[next_idx].track.clone(),
+                index: next_idx,
+            };
+        }
+        if self.repeat == RepeatMode::All {
+            self.current_index = Some(0);
+            return QueueStep::Play {
+                track: self.entries[0].track.clone(),
+                index: 0,
+            };
+        }
+        QueueStep::Stop
+    }
+
+    pub fn previous(&mut self, position_sec: f64) -> QueueStep {
+        let Some(cur) = self.current_index else {
+            return QueueStep::Stop;
+        };
+        if self.entries.is_empty() {
+            self.current_index = None;
+            return QueueStep::Stop;
+        }
+        if position_sec > BACK_RESTARTS_AFTER_SEC {
+            return QueueStep::RestartCurrent;
+        }
+        if cur > 0 {
+            let prev_idx = cur - 1;
+            self.current_index = Some(prev_idx);
+            return QueueStep::Play {
+                track: self.entries[prev_idx].track.clone(),
+                index: prev_idx,
+            };
+        }
+        if self.repeat == RepeatMode::All {
+            let last = self.entries.len() - 1;
+            self.current_index = Some(last);
+            return QueueStep::Play {
+                track: self.entries[last].track.clone(),
+                index: last,
+            };
+        }
+        QueueStep::RestartCurrent
+    }
+
+    pub fn cycle_repeat(&mut self) -> RepeatMode {
+        self.repeat = self.repeat.next();
+        self.repeat
+    }
+
+    pub fn toggle_shuffle(&mut self) -> bool {
+        self.toggle_shuffle_with_seed(default_seed())
+    }
+
+    pub fn toggle_shuffle_with_seed(&mut self, seed: u64) -> bool {
+        self.shuffle = !self.shuffle;
+        if self.shuffle {
+            self.apply_shuffle(seed);
+        } else {
+            self.restore_unshuffled();
+        }
+        self.shuffle
+    }
+
+    fn apply_shuffle(&mut self, seed: u64) {
+        let Some(cur) = self.current_index else {
+            return;
+        };
+        self.unshuffled_order = self.entries.iter().map(|e| e.entry_id.clone()).collect();
+        let upcoming_start = cur + 1;
+        if upcoming_start >= self.entries.len() {
+            return;
+        }
+        let ctx_positions: Vec<usize> = (upcoming_start..self.entries.len())
+            .filter(|&i| self.entries[i].tier == QueueTier::Context)
+            .collect();
+        if ctx_positions.len() <= 1 {
+            return;
+        }
+        let orig: Vec<f64> = (0..ctx_positions.len()).map(|i| i as f64).collect();
+        let mut perm = orig.clone();
+        let mut rng = SplitMix64(seed);
+        for i in (1..perm.len()).rev() {
+            let j = (rng.next_u64() as usize) % (i + 1);
+            perm.swap(i, j);
+        }
+        let non_id = avoid_identity_shuffle(orig, perm).unwrap_or_default();
+        let snapshot_ctx: Vec<QueueEntry> = ctx_positions
+            .iter()
+            .map(|&p| self.entries[p].clone())
+            .collect();
+        for (slot, val) in ctx_positions.iter().zip(non_id.iter()) {
+            if let Some(src_idx) = val.as_f64() {
+                self.entries[*slot] = snapshot_ctx[src_idx as usize].clone();
+            }
+        }
+    }
+
+    fn restore_unshuffled(&mut self) {
+        let Some(cur) = self.current_index else {
+            self.unshuffled_order.clear();
+            return;
+        };
+        let upcoming_start = cur + 1;
+        if upcoming_start >= self.entries.len() || self.unshuffled_order.is_empty() {
+            self.unshuffled_order.clear();
+            return;
+        }
+        let rank: HashMap<&str, usize> = self
+            .unshuffled_order
+            .iter()
+            .enumerate()
+            .map(|(i, id)| (id.as_str(), i))
+            .collect();
+        let upcoming = &self.entries[upcoming_start..];
+        let mut restored: Vec<f64> = (0..upcoming.len()).map(|i| i as f64).collect();
+        restored.sort_by_key(|&i| {
+            let id = upcoming[i as usize].entry_id.as_str();
+            rank.get(id).copied().unwrap_or(usize::MAX)
+        });
+        let tiers: Vec<String> = upcoming
+            .iter()
+            .map(|e| e.tier.as_str().to_string())
+            .collect();
+        if let Ok(ordered) = sectioned_order(restored, tiers) {
+            let rebuilt: Vec<QueueEntry> = ordered
+                .into_iter()
+                .map(|i| upcoming[i as usize].clone())
+                .collect();
+            self.entries.splice(upcoming_start.., rebuilt);
+        }
+        self.unshuffled_order.clear();
+    }
+}
+
+struct SplitMix64(u64);
+
+impl SplitMix64 {
+    fn next_u64(&mut self) -> u64 {
+        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+}
+
+fn default_seed() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos() as u64)
+        .unwrap_or(0x5EED_CAFE)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::catalog::types::ArtistRef;
+
+    fn track(id: &str) -> Track {
+        Track {
+            video_id: id.into(),
+            title: format!("Track {id}"),
+            artists: vec![ArtistRef {
+                name: "Artist".into(),
+                id: None,
+            }],
+            album: None,
+            duration_sec: Some(180),
+            explicit: false,
+            thumbnail: None,
+            index: None,
+            plays: None,
+            set_video_id: None,
+        }
+    }
+
+    #[test]
+    fn album_plays_end_to_end_and_respects_repeat() {
+        let mut q = QueueState::new();
+        let first = q
+            .play_context(vec![track("a"), track("b"), track("c")], 0, "Album".into())
+            .unwrap();
+        assert_eq!(first.video_id, "a");
+        assert!(q.has_next());
+
+        assert_eq!(
+            q.next(true),
+            QueueStep::Play {
+                track: track("b"),
+                index: 1
+            }
+        );
+        assert_eq!(
+            q.next(true),
+            QueueStep::Play {
+                track: track("c"),
+                index: 2
+            }
+        );
+        assert!(!q.has_next());
+        assert_eq!(q.next(true), QueueStep::Stop);
+
+        // Repeat All wraps back to track 0.
+        assert_eq!(q.cycle_repeat(), RepeatMode::All);
+        assert!(q.has_next());
+        assert_eq!(
+            q.next(true),
+            QueueStep::Play {
+                track: track("a"),
+                index: 0
+            }
+        );
+
+        // Repeat One restarts on auto-advance, but manual skip still advances.
+        assert_eq!(q.cycle_repeat(), RepeatMode::One);
+        assert_eq!(q.next(true), QueueStep::RestartCurrent);
+        assert_eq!(
+            q.next(false),
+            QueueStep::Play {
+                track: track("b"),
+                index: 1
+            }
+        );
+    }
+
+    #[test]
+    fn previous_restarts_after_ten_seconds_and_steps_back_before() {
+        let mut q = QueueState::new();
+        q.play_context(vec![track("a"), track("b")], 1, "Album".into());
+
+        assert_eq!(q.previous(12.0), QueueStep::RestartCurrent);
+        assert_eq!(
+            q.previous(3.0),
+            QueueStep::Play {
+                track: track("a"),
+                index: 0
+            }
+        );
+        assert_eq!(q.previous(0.0), QueueStep::RestartCurrent);
+    }
+
+    #[test]
+    fn enqueue_and_jump_preserve_user_queue() {
+        let mut q = QueueState::new();
+        q.play_context(vec![track("a"), track("b"), track("c")], 0, "Album".into());
+        assert!(q.enqueue(track("u1"), true).is_none());
+        assert!(q.enqueue(track("u2"), false).is_none());
+
+        let ids: Vec<String> = q
+            .snapshot()
+            .entries
+            .into_iter()
+            .map(|e| e.track.video_id)
+            .collect();
+        assert_eq!(ids, vec!["a", "u1", "u2", "b", "c"]);
+
+        // Jumping past user-queued tracks to context track "b" keeps u1, u2 right after "b".
+        let jumped = q.jump(3).unwrap();
+        assert_eq!(jumped.video_id, "b");
+        let after_jump: Vec<String> = q
+            .snapshot()
+            .entries
+            .into_iter()
+            .map(|e| e.track.video_id)
+            .collect();
+        assert_eq!(after_jump, vec!["a", "b", "u1", "u2", "c"]);
+        assert_eq!(q.current_index(), Some(1));
+    }
+
+    #[test]
+    fn shuffle_permutes_upcoming_context_and_restores_order() {
+        let mut q = QueueState::new();
+        q.play_context(
+            vec![track("a"), track("b"), track("c"), track("d")],
+            0,
+            "Album".into(),
+        );
+        assert!(q.toggle_shuffle_with_seed(42));
+        let shuffled: Vec<_> = q
+            .snapshot()
+            .entries
+            .iter()
+            .map(|e| e.track.video_id.clone())
+            .collect();
+        assert_eq!(shuffled[0], "a");
+        assert_ne!(shuffled, vec!["a", "b", "c", "d"]);
+
+        assert!(!q.toggle_shuffle_with_seed(42));
+        let restored: Vec<_> = q
+            .snapshot()
+            .entries
+            .iter()
+            .map(|e| e.track.video_id.clone())
+            .collect();
+        assert_eq!(restored, vec!["a", "b", "c", "d"]);
+    }
+
+    #[test]
+    fn removing_current_track_advances_cleanly() {
+        let mut q = QueueState::new();
+        q.play_context(vec![track("a"), track("b")], 0, "Album".into());
+        assert_eq!(
+            q.remove(0),
+            Some(QueueStep::Play {
+                track: track("b"),
+                index: 0
+            })
+        );
+        assert_eq!(q.remove(0), Some(QueueStep::Stop));
+        assert_eq!(q.current_index(), None);
+    }
+}

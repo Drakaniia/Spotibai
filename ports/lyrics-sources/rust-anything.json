@@ -1,0 +1,85 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "C:\\Users\\Qwenzy\\Desktop\\Spotibai\\reference\\Opentune\\web\\app",
+  "unit": "src/lyrics/sources.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "lyricssources-rs",
+  "exports": [
+    {
+      "name": "sourceById",
+      "file": "src/lyrics/sources.ts",
+      "line": 26,
+      "params": [
+        {
+          "name": "id",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "orderedSources",
+      "file": "src/lyrics/sources.ts",
+      "line": 33,
+      "params": [
+        {
+          "name": "saved",
+          "ts_type": "readonly string[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(typeof LYRICS_SOURCES)[number]['id'][]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "forLyricsSearch",
+      "file": "src/lyrics/sources.ts",
+      "line": 54,
+      "params": [
+        {
+          "name": "title",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "artistForLyricsSearch",
+      "file": "src/lyrics/sources.ts",
+      "line": 62,
+      "params": [
+        {
+          "name": "artist",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

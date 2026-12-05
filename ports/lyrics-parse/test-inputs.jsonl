@@ -1,0 +1,41 @@
+{"fn":"parseTtml","args":["<tt xmlns=\"http://www.w3.org/ns/ttml\" xmlns:ttm=\"http://www.w3.org/ns/ttml#metadata\">\n<head><metadata><ttm:agent type=\"person\" xml:id=\"v1\"/><ttm:agent type=\"person\" xml:id=\"v2\"/></metadata></head>\n<body><div>\n<p begin=\"27.395\" end=\"29.0\" ttm:agent=\"v1\"><span begin=\"27.395\" end=\"27.549\">I</span> <span begin=\"27.549\" end=\"27.740\">been</span> <span begin=\"27.8\" end=\"28.0\">e</span><span begin=\"28.0\" end=\"28.6\">nough</span><span ttm:role=\"x-bg\"><span begin=\"28.6\" end=\"29.0\">(ooh)</span></span></p>\n<p begin=\"31.0\" end=\"32.0\" ttm:agent=\"v2\"><span begin=\"31.0\" end=\"32.0\">Hey</span></p>\n</div></body></tt>"]}
+{"fn":"ttmlTime","args":["27.395"]}
+{"fn":"ttmlTime","args":["27.549"]}
+{"fn":"ttmlTime","args":["27.740"]}
+{"fn":"ttmlTime","args":["27.8"]}
+{"fn":"ttmlTime","args":["28.0"]}
+{"fn":"ttmlTime","args":["28.6"]}
+{"fn":"ttmlTime","args":[null]}
+{"fn":"ttmlTime","args":["29.0"]}
+{"fn":"ttmlTime","args":["31.0"]}
+{"fn":"ttmlTime","args":["32.0"]}
+{"fn":"parseEnhancedLrc","args":["[00:27.39]<00:27.39>I <00:27.54>been <00:27.74>tryna\n[00:30.00]<00:30.00>call"]}
+{"fn":"decodeEntities","args":["I "]}
+{"fn":"decodeEntities","args":["been "]}
+{"fn":"decodeEntities","args":["tryna"]}
+{"fn":"decodeEntities","args":["call"]}
+{"fn":"parseLrc","args":["[ar:Someone]\n[00:01.00]one\n[00:02.00]\n[00:03.50]two"]}
+{"fn":"decodeEntities","args":["don&#x27;t &amp; won&#39;t"]}
+{"fn":"parseKaraoke","args":["[1000,2000](1000,500,0)Hel(1500,500,0)lo (2000,1000,0)there"]}
+{"fn":"decodeEntities","args":["Hel"]}
+{"fn":"decodeEntities","args":["lo "]}
+{"fn":"decodeEntities","args":["there"]}
+{"fn":"decodeEntities","args":[""]}
+{"fn":"decodeEntities","args":["Hello there"]}
+{"fn":"parseProvider","args":["{\"ttml\":\"<tt xmlns=\\\"http://www.w3.org/ns/ttml\\\" xmlns:ttm=\\\"http://www.w3.org/ns/ttml#metadata\\\">\\n<head><metadata><ttm:agent type=\\\"person\\\" xml:id=\\\"v1\\\"/><ttm:agent type=\\\"person\\\" xml:id=\\\"v2\\\"/></metadata></head>\\n<body><div>\\n<p begin=\\\"27.395\\\" end=\\\"29.0\\\" ttm:agent=\\\"v1\\\"><span begin=\\\"27.395\\\" end=\\\"27.549\\\">I</span> <span begin=\\\"27.549\\\" end=\\\"27.740\\\">been</span> <span begin=\\\"27.8\\\" end=\\\"28.0\\\">e</span><span begin=\\\"28.0\\\" end=\\\"28.6\\\">nough</span><span ttm:role=\\\"x-bg\\\"><span begin=\\\"28.6\\\" end=\\\"29.0\\\">(ooh)</span></span></p>\\n<p begin=\\\"31.0\\\" end=\\\"32.0\\\" ttm:agent=\\\"v2\\\"><span begin=\\\"31.0\\\" end=\\\"32.0\\\">Hey</span></p>\\n</div></body></tt>\"}"]}
+{"fn":"unwrap","args":["{\"ttml\":\"<tt xmlns=\\\"http://www.w3.org/ns/ttml\\\" xmlns:ttm=\\\"http://www.w3.org/ns/ttml#metadata\\\">\\n<head><metadata><ttm:agent type=\\\"person\\\" xml:id=\\\"v1\\\"/><ttm:agent type=\\\"person\\\" xml:id=\\\"v2\\\"/></metadata></head>\\n<body><div>\\n<p begin=\\\"27.395\\\" end=\\\"29.0\\\" ttm:agent=\\\"v1\\\"><span begin=\\\"27.395\\\" end=\\\"27.549\\\">I</span> <span begin=\\\"27.549\\\" end=\\\"27.740\\\">been</span> <span begin=\\\"27.8\\\" end=\\\"28.0\\\">e</span><span begin=\\\"28.0\\\" end=\\\"28.6\\\">nough</span><span ttm:role=\\\"x-bg\\\"><span begin=\\\"28.6\\\" end=\\\"29.0\\\">(ooh)</span></span></p>\\n<p begin=\\\"31.0\\\" end=\\\"32.0\\\" ttm:agent=\\\"v2\\\"><span begin=\\\"31.0\\\" end=\\\"32.0\\\">Hey</span></p>\\n</div></body></tt>\"}"]}
+{"fn":"parseProvider","args":["{\"error\":\"not found\"}"]}
+{"fn":"unwrap","args":["{\"error\":\"not found\"}"]}
+{"fn":"parseLrc","args":["[00:01.00]I'm foolishly patient (Foolishly patient)"]}
+{"fn":"parseTtml","args":["<tt xmlns=\"http://www.w3.org/ns/ttml\" xmlns:ttm=\"http://www.w3.org/ns/ttml#metadata\" xmlns:itunes=\"http://music.apple.com/lyric-ttml-internal\" xml:lang=\"en\" itunes:timing=\"Word\"><head><metadata><ttm:agent type=\"person\" xml:id=\"v1\"/><ttm:agent type=\"other\" xml:id=\"v2\"/></metadata></head><body><div><p begin=\"27.395\" end=\"29.000\" ttm:agent=\"v1\"><span begin=\"27.395\" end=\"27.549\">I</span> <span begin=\"27.549\" end=\"27.740\">been</span> <span begin=\"27.800\" end=\"28.000\">e</span><span begin=\"28.000\" end=\"28.600\">nough</span> <span ttm:role=\"x-bg\"><span begin=\"28.600\" end=\"29.000\">(ooh)</span></span></p><p begin=\"31.000\" end=\"32.000\" ttm:agent=\"v2\"><span begin=\"31.000\" end=\"32.000\">Hey</span></p></div></body></tt>"]}
+{"fn":"ttmlTime","args":["27.800"]}
+{"fn":"ttmlTime","args":["28.000"]}
+{"fn":"ttmlTime","args":["28.600"]}
+{"fn":"ttmlTime","args":["29.000"]}
+{"fn":"ttmlTime","args":["31.000"]}
+{"fn":"ttmlTime","args":["32.000"]}
+{"fn":"parseProvider","args":["first line\nsecond line"]}
+{"fn":"unwrap","args":["first line\nsecond line"]}
+{"fn":"looksLikeKaraoke","args":["first line\nsecond line"]}
+{"fn":"parseEnhancedLrc","args":["first line\nsecond line"]}
+{"fn":"parseLrc","args":["first line\nsecond line"]}

@@ -1,0 +1,19 @@
+{
+  "unit": "src/playback/queue/timeline.ts",
+  "files": 1,
+  "fingerprint": "0162d7997c8b041a",
+  "cases": 2379,
+  "cases_hash": "4556f123ecefe657",
+  "coverage": {
+    "lines": 233,
+    "reached": 207,
+    "files": [
+      {
+        "file": "src/playback/queue/timeline.ts",
+        "lines": 233,
+        "reached": 207,
+        "missed": "202-208, 221-230, 234-242"
+      }
+    ]
+  }
+}

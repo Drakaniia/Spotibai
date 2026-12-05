@@ -1,0 +1,121 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "C:\\Users\\Qwenzy\\Desktop\\Spotibai\\reference\\Opentune\\web\\app",
+  "unit": "src/playback/queue/builder.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "queuebuilder-rs",
+  "exports": [
+    {
+      "name": "artistLine",
+      "file": "src/playback/queue/builder.ts",
+      "line": 37,
+      "params": [
+        {
+          "name": "track",
+          "ts_type": "Track",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "normalisedTitle",
+      "file": "src/playback/queue/builder.ts",
+      "line": 40,
+      "params": [
+        {
+          "name": "raw",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "artistSet",
+      "file": "src/playback/queue/builder.ts",
+      "line": 45,
+      "params": [
+        {
+          "name": "raw",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Set<string>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isSameRecording",
+      "file": "src/playback/queue/builder.ts",
+      "line": 57,
+      "params": [
+        {
+          "name": "a",
+          "ts_type": "Track",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "b",
+          "ts_type": "Track",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "extendStation",
+      "file": "src/playback/queue/builder.ts",
+      "line": 68,
+      "params": [
+        {
+          "name": "existing",
+          "ts_type": "readonly Track[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "candidates",
+          "ts_type": "readonly Candidate[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "limit",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Track[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

@@ -1,0 +1,9 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/spotibai-core",
+    "plugins/player",
+    "plugins/secure-store",
+    "spikes/m0-android/src-tauri",
+    "src-tauri",
+]

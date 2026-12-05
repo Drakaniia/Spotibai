@@ -1,0 +1,103 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "C:\\Users\\Qwenzy\\Desktop\\Spotibai\\reference\\Opentune\\web\\app",
+  "unit": "src/lib/artistCredits.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "artistcredits-rs",
+  "exports": [
+    {
+      "name": "normalizedArtistName",
+      "file": "src/lib/artistCredits.ts",
+      "line": 27,
+      "params": [
+        {
+          "name": "raw",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isExactArtistMatch",
+      "file": "src/lib/artistCredits.ts",
+      "line": 32,
+      "params": [
+        {
+          "name": "answer",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "wanted",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "artistCredits",
+      "file": "src/lib/artistCredits.ts",
+      "line": 59,
+      "params": [
+        {
+          "name": "artist",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "artists",
+          "ts_type": "readonly ArtistRef[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ArtistRef[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "creditSegments",
+      "file": "src/lib/artistCredits.ts",
+      "line": 72,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "credits",
+          "ts_type": "readonly ArtistRef[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "CreditSegment[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

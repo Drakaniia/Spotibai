@@ -1,0 +1,83 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "C:\\Users\\Qwenzy\\Desktop\\Spotibai\\reference\\Opentune\\core\\src\\main\\java\\com\\opentune\\data\\innertube\\potoken",
+  "unit": "JavaScriptUtil.kt",
+  "language": "kotlin",
+  "kind": "ffi",
+  "crate_name": "javascriptutil-rs",
+  "exports": [
+    {
+      "name": "parseChallengeData",
+      "file": "JavaScriptUtil.kt",
+      "line": 17,
+      "params": [
+        {
+          "name": "rawChallengeData",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "native_type": "String"
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "native_return": "String",
+      "prototype": "com.opentune.data.innertube.potoken.JavaScriptUtilKt.parseChallengeData(String rawChallengeData)"
+    },
+    {
+      "name": "stringToU8",
+      "file": "JavaScriptUtil.kt",
+      "line": 77,
+      "params": [
+        {
+          "name": "identifier",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "native_type": "String"
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "native_return": "String",
+      "prototype": "com.opentune.data.innertube.potoken.JavaScriptUtilKt.stringToU8(String identifier)"
+    },
+    {
+      "name": "u8ToBase64",
+      "file": "JavaScriptUtil.kt",
+      "line": 86,
+      "params": [
+        {
+          "name": "poToken",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "native_type": "String"
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "native_return": "String",
+      "prototype": "com.opentune.data.innertube.potoken.JavaScriptUtilKt.u8ToBase64(String poToken)"
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "parseIntegrityTokenData",
+      "file": "JavaScriptUtil.kt",
+      "line": 68,
+      "reason": "uses `Pair`, no tuple in the dialect"
+    }
+  ],
+  "end_state": "scaffold"
+}

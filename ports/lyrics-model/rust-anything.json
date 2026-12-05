@@ -1,0 +1,241 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "C:\\Users\\Qwenzy\\Desktop\\Spotibai\\reference\\Opentune\\web\\app",
+  "unit": "src/lyrics/model.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "lyricsmodel-rs",
+  "exports": [
+    {
+      "name": "line",
+      "file": "src/lyrics/model.ts",
+      "line": 38,
+      "params": [
+        {
+          "name": "timeMs",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "extra",
+          "ts_type": "Partial<LyricLine>",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "LyricLine",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isGap",
+      "file": "src/lyrics/model.ts",
+      "line": 42,
+      "params": [
+        {
+          "name": "l",
+          "ts_type": "LyricLine",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isWordSynced",
+      "file": "src/lyrics/model.ts",
+      "line": 43,
+      "params": [
+        {
+          "name": "l",
+          "ts_type": "LyricLine",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "hasKnownEnd",
+      "file": "src/lyrics/model.ts",
+      "line": 45,
+      "params": [
+        {
+          "name": "l",
+          "ts_type": "LyricLine",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "endMs",
+      "file": "src/lyrics/model.ts",
+      "line": 48,
+      "params": [
+        {
+          "name": "l",
+          "ts_type": "LyricLine",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "normalizedSyllables",
+      "file": "src/lyrics/model.ts",
+      "line": 54,
+      "params": [
+        {
+          "name": "parts",
+          "ts_type": "LyricSyllable[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "length",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "LyricSyllable[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "wordsFromRuns",
+      "file": "src/lyrics/model.ts",
+      "line": 83,
+      "params": [
+        {
+          "name": "runs",
+          "ts_type": "TimedRun[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "spacingIsExplicit",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "LyricWord[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "withInstrumentalGaps",
+      "file": "src/lyrics/model.ts",
+      "line": 125,
+      "params": [
+        {
+          "name": "lines",
+          "ts_type": "LyricLine[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "LyricLine[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "withBackgroundVocals",
+      "file": "src/lyrics/model.ts",
+      "line": 165,
+      "params": [
+        {
+          "name": "lines",
+          "ts_type": "LyricLine[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "LyricLine[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "lineAlignments",
+      "file": "src/lyrics/model.ts",
+      "line": 191,
+      "params": [
+        {
+          "name": "singers",
+          "ts_type": "(string | null | undefined)[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "types",
+          "ts_type": "Record<string, string>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "('start' | 'end')[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isSectionHeader",
+      "file": "src/lyrics/model.ts",
+      "line": 212,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

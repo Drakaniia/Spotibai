@@ -1,0 +1,19 @@
+{
+  "unit": "src/lib/artistCredits.ts",
+  "files": 1,
+  "fingerprint": "0bb6d4e86e82888f",
+  "cases": 978,
+  "cases_hash": "2716cb7a81c6d4d6",
+  "coverage": {
+    "lines": 96,
+    "reached": 96,
+    "files": [
+      {
+        "file": "src/lib/artistCredits.ts",
+        "lines": 96,
+        "reached": 96,
+        "missed": ""
+      }
+    ]
+  }
+}

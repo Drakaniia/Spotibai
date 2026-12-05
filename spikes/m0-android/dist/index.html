@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spotibai M0 Spike</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #121216;
+      color: #f4f4f8;
+    }
+    h1 { font-size: 20px; margin: 0 0 12px; }
+    section {
+      background: #1c1c24;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    h2 { font-size: 15px; margin: 0 0 8px; color: #9ec5ff; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    input {
+      flex: 1;
+      min-width: 160px;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #323244;
+      background: #121216;
+      color: #fff;
+      font-size: 14px;
+    }
+    button {
+      padding: 10px 14px;
+      min-height: 44px;
+      border-radius: 8px;
+      border: none;
+      background: #3b82f6;
+      color: #fff;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    button.sec { background: #334155; }
+    pre {
+      background: #0b0b0f;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 12px;
+      line-height: 1.4;
+      max-height: 300px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <h1>Spotibai M0 Spikes</h1>
+
+  <section>
+    <h2>Spike 1: InnerTube + WebView PoToken</h2>
+    <div class="row">
+      <input id="query" value="Daft Punk Discovery" />
+      <button id="btnSpike1">Run Spike 1</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Spike 2: Second WebView Sign-In + cookies_for_url</h2>
+    <div class="row">
+      <button id="btnOpenLogin">Open Login WebView</button>
+      <button id="btnReadCookies" class="sec">Read Cookies</button>
+      <button id="btnCloseLogin" class="sec">Close Login</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Spike 3: Media3 Player Plugin</h2>
+    <div class="row">
+      <button id="btnPlay">Play Resolved URL</button>
+      <button id="btnPause" class="sec">Pause</button>
+      <button id="btnResume" class="sec">Resume</button>
+      <button id="btnStatus" class="sec">Status</button>
+    </div>
+  </section>
+
+  <pre id="log">Ready.</pre>
+
+  <!-- BotGuard minter derived from OpenTune app/src/main/assets/po_token.html (GPL-3.0). Modified 2026-12-05. -->
+  <script>
+    var bgVmFunctions = null;
+    var bgVm = null;
+    var bgProgram = null;
+    var poTokenMinter = null;
+
+    function loadBotGuard(challengeData) {
+      bgVm = window[challengeData.globalName];
+      bgProgram = challengeData.program;
+      bgVmFunctions = null;
+      if (!bgVm) throw new Error('[BotGuardClient]: VM not found');
+      if (!bgVm.a) throw new Error('[BotGuardClient]: Could not load program');
+      var vmFunctionsCallback = function (a, b, c, d) {
+        bgVmFunctions = { asyncSnapshotFunction: a, shutdownFunction: b, passEventFunction: c, checkCameraFunction: d };
+      };
+      bgVm.a(bgProgram, vmFunctionsCallback, true, undefined, function () {}, [[], []]);
+      return new Promise(function (resolve, reject) {
+        var attempts = 0;
+        var checkInterval = setInterval(function () {
+          if (bgVmFunctions && bgVmFunctions.asyncSnapshotFunction) {
+            clearInterval(checkInterval);
+            resolve({ vmFunctions: bgVmFunctions, vm: bgVm, program: bgProgram });
+          } else if (attempts >= 10000) {
+            clearInterval(checkInterval);
+            reject(new Error('[BotGuardClient]: Timeout waiting for asyncSnapshotFunction'));
+          }
+          attempts++;
+        }, 1);
+      });
+    }
+
+    function snapshot(botguard, args) {
+      return new Promise(function (resolve, reject) {
+        botguard.vmFunctions.asyncSnapshotFunction(
+          function (response) { resolve(response); },
+          [args.contentBinding, args.signedTimestamp, args.webPoSignalOutput, args.skipPrivacyBuffer]
+        );
+      });
+    }
+
+    function runBotGuard(challengeData) {
+      var interpreterJs = challengeData.interpreterJavascript.privateDoNotAccessOrElseSafeScriptWrappedValue;
+      if (!interpreterJs) throw new Error('[BotGuardClient]: no interpreter JS');
+      new Function(interpreterJs)();
+      var webPoSignalOutput = [];
+      return loadBotGuard({ globalName: challengeData.globalName, program: challengeData.program })
+        .then(function (bg) { return snapshot(bg, { webPoSignalOutput: webPoSignalOutput }); })
+        .then(function (botguardResponse) { return { webPoSignalOutput: webPoSignalOutput, botguardResponse: botguardResponse }; });
+    }
+
+    async function createPoTokenMinter(webPoSignalOutput, integrityToken) {
+      var getMinter = webPoSignalOutput[0];
+      if (typeof getMinter !== 'function') throw new Error('PMD:NotFunction');
+      var res = getMinter(integrityToken);
+      poTokenMinter = (res && typeof res.then === 'function') ? await res : res;
+      if (typeof poTokenMinter !== 'function') throw new Error('APF:NotFunction');
+    }
+
+    async function obtainPoToken(identifierU8) {
+      if (!poTokenMinter) throw new Error('MNT:NotInit');
+      var res = poTokenMinter(identifierU8);
+      var out = (res && typeof res.then === 'function') ? await res : res;
+      if (!(out instanceof Uint8Array)) throw new Error('ODM:Invalid');
+      return out;
+    }
+
+    function bytesToPoToken(u8) {
+      let bin = '';
+      for (let i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_');
+    }
+  </script>
+
+  <script>
+    const logEl = document.getElementById('log');
+    const lines = [];
+    function log(msg) {
+      const line = `[${new Date().toISOString().slice(11, 19)}] ${msg}`;
+      console.log('SPOTIBAI_M0 ' + line);
+      lines.push(line);
+      logEl.textContent = lines.slice(-60).join('\n');
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    const invoke = (cmd, args = {}) => window.__TAURI__.core.invoke(cmd, args);
+    const listen = (ev, cb) => window.__TAURI__.event.listen(ev, cb);
+
+    let lastResolved = null;
+    let lastTitle = null;
+
+    async function mintPoTokenPair(sessionId, videoId) {
+      log('Fetching BotGuard challenge via Rust...');
+      const challenge = await invoke('fetch_botguard_challenge');
+      log(`BotGuard globalName=${challenge.globalName}; executing VM in Tauri webview...`);
+      const bg = await runBotGuard(challenge);
+      log(`BotGuard snapshot len=${bg.botguardResponse.length}; requesting integrity token...`);
+      const it = await invoke('generate_integrity_token', { botguardResponse: bg.botguardResponse });
+      log(`Integrity token bytes=${it.token_bytes.length}, expires=${it.expires_in_secs}s`);
+      await createPoTokenMinter(bg.webPoSignalOutput, new Uint8Array(it.token_bytes));
+      const enc = new TextEncoder();
+      const decodedSession = (() => { try { return decodeURIComponent(sessionId); } catch { return sessionId; } })();
+      const streamPotU8 = await obtainPoToken(enc.encode(decodedSession));
+      const playerPotU8 = await obtainPoToken(enc.encode(videoId));
+      const pair = {
+        streaming_data_po_token: bytesToPoToken(streamPotU8),
+        player_request_po_token: bytesToPoToken(playerPotU8),
+      };
+      log(`PoTokens minted! streamLen=${pair.streaming_data_po_token.length} playerLen=${pair.player_request_po_token.length}`);
+      return pair;
+    }
+
+    async function runSpike1() {
+      try {
+        const q = document.getElementById('query').value;
+        const visitor = await invoke('ensure_visitor_data');
+        log(`visitorData=${visitor ? visitor.slice(0, 24) + '...' : 'null'}`);
+
+        const search = await invoke('ytm_search', { query: q });
+        log(`search('${q}') -> ${search.length} items`);
+        const albumItem = search.find((x) => x.type === 'browse' && x.kind === 'album');
+        if (!albumItem) throw new Error('No album in search results');
+        log(`album: ${albumItem.title} (${albumItem.browse_id})`);
+
+        const album = await invoke('ytm_album', { browseId: albumItem.browse_id });
+        log(`album '${album.title}' -> ${album.tracks.length} tracks`);
+        const firstTrack = album.tracks[0];
+        if (!firstTrack) throw new Error('Album has 0 tracks');
+        lastTitle = firstTrack.title;
+        log(`first track: ${firstTrack.title} (${firstTrack.video_id})`);
+
+        const poToken = await mintPoTokenPair(visitor || firstTrack.video_id, firstTrack.video_id);
+        log('Resolving stream URL with PoToken...');
+        const stream = await invoke('ytm_resolve_stream', {
+          videoId: firstTrack.video_id,
+          poToken,
+        });
+        lastResolved = stream;
+        log(`SPIKE1_PASS client=${stream.client_name} kbps=${stream.kbps} mime=${stream.mime_type} pot=${stream.used_po_token}`);
+        await playResolved();
+      } catch (e) {
+        log(`SPIKE1_FAIL: ${e}`);
+      }
+    }
+
+    async function playResolved() {
+      try {
+        if (!lastResolved) {
+          log('Run Spike 1 first to get a resolved stream URL');
+          return;
+        }
+        const st = await invoke('plugin:spotibai-player|load_and_play', {
+          payload: {
+            url: lastResolved.url,
+            title: lastTitle || lastResolved.video_id,
+            artist: 'Spotibai M0',
+            headers: lastResolved.headers,
+          },
+        });
+        log(`SPIKE3_PLAY: ${JSON.stringify(st)}`);
+      } catch (e) {
+        log(`SPIKE3_PLAY_FAIL: ${e}`);
+      }
+    }
+
+    document.getElementById('btnSpike1').onclick = runSpike1;
+
+    document.getElementById('btnOpenLogin').onclick = async () => {
+      try {
+        const r = await invoke('open_login_webview');
+        log(`SPIKE2_OPEN: ${r}`);
+        setTimeout(async () => {
+          try {
+            const gc = await invoke('read_ytm_cookies', { label: 'login', url: 'https://accounts.google.com/' });
+            log(`SPIKE2_GOOGLE_COOKIES: ${JSON.stringify(gc)}`);
+            const yc = await invoke('read_ytm_cookies', { label: 'login', url: 'https://music.youtube.com/' });
+            log(`SPIKE2_YTM_COOKIES: ${JSON.stringify(yc)}`);
+          } catch (e) {
+            log(`SPIKE2_POLL_ERR: ${e}`);
+          }
+        }, 6000);
+      } catch (e) {
+        log(`SPIKE2_OPEN_FAIL: ${e}`);
+      }
+    };
+
+    document.getElementById('btnReadCookies').onclick = async () => {
+      try {
+        const rep = await invoke('read_ytm_cookies');
+        log(`SPIKE2_COOKIES: ${JSON.stringify(rep)}`);
+        if (rep.hasSession) {
+          const menu = await invoke('ytm_check_auth');
+          log(`SPIKE2_AUTH_OK keys=${Object.keys(menu).join(',')}`);
+        }
+      } catch (e) {
+        log(`SPIKE2_COOKIES_FAIL: ${e}`);
+      }
+    };
+
+    document.getElementById('btnCloseLogin').onclick = async () => {
+      try {
+        log(await invoke('close_login_webview'));
+      } catch (e) {
+        log(`close error: ${e}`);
+      }
+    };
+
+    document.getElementById('btnPlay').onclick = playResolved;
+
+    setInterval(async () => {
+      if (!lastResolved) return;
+      try {
+        const st = await invoke('plugin:spotibai-player|status');
+        log(`SPIKE3_TICK: playing=${st.isPlaying} state=${st.playbackState} pos=${st.positionMs} dur=${st.durationMs} err=${st.error || 'none'}`);
+      } catch {}
+    }, 2500);
+
+    document.getElementById('btnPause').onclick = async () => {
+      log(`PAUSE: ${JSON.stringify(await invoke('plugin:spotibai-player|pause'))}`);
+    };
+    document.getElementById('btnResume').onclick = async () => {
+      log(`RESUME: ${JSON.stringify(await invoke('plugin:spotibai-player|resume'))}`);
+    };
+    document.getElementById('btnStatus').onclick = async () => {
+      log(`STATUS: ${JSON.stringify(await invoke('plugin:spotibai-player|status'))}`);
+    };
+
+    listen('spike://login-nav', (ev) => {
+      log(`LOGIN_NAV: ${ev.payload}`);
+    });
+
+    // Auto-run Spike 1 on launch so logcat captures immediate PoToken + InnerTube result on Android.
+    window.addEventListener('DOMContentLoaded', () => {
+      setTimeout(() => runSpike1(), 1200);
+    });
+  </script>
+</body>
+</html>

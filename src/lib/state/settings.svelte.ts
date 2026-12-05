@@ -1,0 +1,253 @@
+// Persisted user preferences for Appearance, Lyrics, and Playback settings (SPEC §4).
+
+export interface LyricsSourceMeta {
+	id: string;
+	label: string;
+	detail: string;
+	wordSynced: boolean;
+}
+
+export const LYRICS_SOURCES: readonly LyricsSourceMeta[] = [
+	{
+		id: 'lrc-red',
+		label: 'lrc.red',
+		detail: 'Apple timings by recording, syllable by syllable',
+		wordSynced: true
+	},
+	{
+		id: 'bini',
+		label: 'BiniLyrics',
+		detail: 'Word-by-word timings matched on the recording',
+		wordSynced: true
+	},
+	{
+		id: 'better-lyrics',
+		label: 'BetterLyrics',
+		detail: 'Word-by-word timings from Apple Music catalogue',
+		wordSynced: true
+	},
+	{
+		id: 'better-lyrics-portato',
+		label: 'BetterLyrics Portato',
+		detail: 'Karaoke timings through BetterLyrics',
+		wordSynced: true
+	},
+	{
+		id: 'unison',
+		label: 'Unison',
+		detail: 'Community-contributed synced lyrics',
+		wordSynced: true
+	},
+	{
+		id: 'lrclib',
+		label: 'LRCLIB',
+		detail: 'Line-synced fallback, high availability',
+		wordSynced: false
+	}
+];
+
+export const SEED_COLORS: readonly { name: string; hex: string }[] = [
+	{ name: 'Crimson', hex: '#e53935' },
+	{ name: 'Amber', hex: '#e67e22' },
+	{ name: 'Emerald', hex: '#2fa866' },
+	{ name: 'Ocean', hex: '#3478f6' },
+	{ name: 'Violet', hex: '#8e5bd8' },
+	{ name: 'Rose', hex: '#d6337a' }
+];
+
+export interface PersistedSettings {
+	pureBlack: boolean;
+	artworkAccent: boolean;
+	seedColor: string;
+	reducedMotion: boolean;
+	lyricsOrder: string[];
+	lyricsDisabled: string[];
+	wordHighlight: boolean;
+	lyricsLargeText: boolean;
+}
+
+const STORAGE_KEY = 'spotibai.settings.v1';
+
+const DEFAULT_ORDER = LYRICS_SOURCES.map((s) => s.id);
+
+export function defaultSettings(): PersistedSettings {
+	return {
+		pureBlack: true,
+		artworkAccent: true,
+		seedColor: '#e53935',
+		reducedMotion: false,
+		lyricsOrder: [...DEFAULT_ORDER],
+		lyricsDisabled: [],
+		wordHighlight: true,
+		lyricsLargeText: false
+	};
+}
+
+function normalizeOrder(saved: unknown): string[] {
+	const valid = new Set(DEFAULT_ORDER);
+	const out: string[] = [];
+	if (Array.isArray(saved)) {
+		for (const id of saved) {
+			if (typeof id === 'string' && valid.has(id) && !out.includes(id)) {
+				out.push(id);
+			}
+		}
+	}
+	for (const id of DEFAULT_ORDER) {
+		if (!out.includes(id)) out.push(id);
+	}
+	return out;
+}
+
+function loadFromStorage(): PersistedSettings {
+	const base = defaultSettings();
+	if (typeof localStorage === 'undefined') return base;
+	try {
+		const raw = localStorage.getItem(STORAGE_KEY);
+		if (!raw) return base;
+		const parsed = JSON.parse(raw) as Partial<PersistedSettings>;
+		const valid = new Set(DEFAULT_ORDER);
+		return {
+			pureBlack: typeof parsed.pureBlack === 'boolean' ? parsed.pureBlack : base.pureBlack,
+			artworkAccent:
+				typeof parsed.artworkAccent === 'boolean' ? parsed.artworkAccent : base.artworkAccent,
+			seedColor:
+				typeof parsed.seedColor === 'string' && /^#[0-9a-f]{6}$/i.test(parsed.seedColor)
+					? parsed.seedColor
+					: base.seedColor,
+			reducedMotion:
+				typeof parsed.reducedMotion === 'boolean' ? parsed.reducedMotion : base.reducedMotion,
+			lyricsOrder: normalizeOrder(parsed.lyricsOrder),
+			lyricsDisabled: Array.isArray(parsed.lyricsDisabled)
+				? parsed.lyricsDisabled.filter((id): id is string => typeof id === 'string' && valid.has(id))
+				: [],
+			wordHighlight:
+				typeof parsed.wordHighlight === 'boolean' ? parsed.wordHighlight : base.wordHighlight,
+			lyricsLargeText:
+				typeof parsed.lyricsLargeText === 'boolean'
+					? parsed.lyricsLargeText
+					: base.lyricsLargeText
+		};
+	} catch {
+		return base;
+	}
+}
+
+export class SettingsState {
+	pureBlack = $state(true);
+	artworkAccent = $state(true);
+	seedColor = $state('#e53935');
+	reducedMotion = $state(false);
+	lyricsOrder = $state<string[]>([...DEFAULT_ORDER]);
+	lyricsDisabled = $state<string[]>([]);
+	wordHighlight = $state(true);
+	lyricsLargeText = $state(false);
+
+	constructor() {
+		this.hydrate();
+	}
+
+	hydrate() {
+		const s = loadFromStorage();
+		this.pureBlack = s.pureBlack;
+		this.artworkAccent = s.artworkAccent;
+		this.seedColor = s.seedColor;
+		this.reducedMotion = s.reducedMotion;
+		this.lyricsOrder = s.lyricsOrder;
+		this.lyricsDisabled = s.lyricsDisabled;
+		this.wordHighlight = s.wordHighlight;
+		this.lyricsLargeText = s.lyricsLargeText;
+	}
+
+	#save() {
+		if (typeof localStorage === 'undefined') return;
+		const payload: PersistedSettings = {
+			pureBlack: this.pureBlack,
+			artworkAccent: this.artworkAccent,
+			seedColor: this.seedColor,
+			reducedMotion: this.reducedMotion,
+			lyricsOrder: [...this.lyricsOrder],
+			lyricsDisabled: [...this.lyricsDisabled],
+			wordHighlight: this.wordHighlight,
+			lyricsLargeText: this.lyricsLargeText
+		};
+		try {
+			localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+		} catch {
+			// Storage full or unavailable.
+		}
+	}
+
+	setPureBlack(value: boolean) {
+		this.pureBlack = value;
+		this.#save();
+	}
+
+	setArtworkAccent(value: boolean) {
+		this.artworkAccent = value;
+		this.#save();
+	}
+
+	setSeedColor(hex: string) {
+		this.seedColor = hex;
+		this.#save();
+	}
+
+	setReducedMotion(value: boolean) {
+		this.reducedMotion = value;
+		this.#save();
+	}
+
+	setWordHighlight(value: boolean) {
+		this.wordHighlight = value;
+		this.#save();
+	}
+
+	setLyricsLargeText(value: boolean) {
+		this.lyricsLargeText = value;
+		this.#save();
+	}
+
+	isLyricsSourceEnabled(id: string): boolean {
+		return !this.lyricsDisabled.includes(id);
+	}
+
+	toggleLyricsSource(id: string) {
+		if (this.lyricsDisabled.includes(id)) {
+			this.lyricsDisabled = this.lyricsDisabled.filter((x) => x !== id);
+		} else {
+			this.lyricsDisabled = [...this.lyricsDisabled, id];
+		}
+		this.#save();
+	}
+
+	moveLyricsSource(id: string, delta: -1 | 1) {
+		const idx = this.lyricsOrder.indexOf(id);
+		const target = idx + delta;
+		if (idx < 0 || target < 0 || target >= this.lyricsOrder.length) return;
+		const next = [...this.lyricsOrder];
+		const [item] = next.splice(idx, 1);
+		next.splice(target, 0, item!);
+		this.lyricsOrder = next;
+		this.#save();
+	}
+
+	resetLyricsSources() {
+		this.lyricsOrder = [...DEFAULT_ORDER];
+		this.lyricsDisabled = [];
+		this.#save();
+	}
+
+	get enabledLyricsCount(): number {
+		return this.lyricsOrder.filter((id) => !this.lyricsDisabled.includes(id)).length;
+	}
+
+	get orderedLyricsMeta(): LyricsSourceMeta[] {
+		const byId = new Map(LYRICS_SOURCES.map((s) => [s.id, s]));
+		return this.lyricsOrder
+			.map((id) => byId.get(id))
+			.filter((m): m is LyricsSourceMeta => Boolean(m));
+	}
+}
+
+export const settings = new SettingsState();
