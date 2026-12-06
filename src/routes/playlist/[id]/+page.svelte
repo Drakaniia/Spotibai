@@ -9,8 +9,11 @@
 	import DetailHeader from '$lib/components/music/DetailHeader.svelte';
 	import PageState from '$lib/components/music/PageState.svelte';
 	import SpotifyImport from '$lib/components/music/SpotifyImport.svelte';
+	import { cacheGet, cacheSet } from '$lib/cache';
 	import { api, type PlaylistPage } from '$lib/ipc';
+	import { downloads } from '$lib/state/downloads.svelte';
 	import { library } from '$lib/state/library.svelte';
+	import { pins } from '$lib/state/pins.svelte';
 	import { player } from '$lib/state/player.svelte';
 
 	let playlist = $state<PlaylistPage | null>(null);
@@ -26,36 +29,92 @@
 
 	const id = $derived(decodeURIComponent(page.params.id ?? ''));
 	const saved = $derived(id ? library.isSaved('playlist', id) : false);
+	const pinned = $derived(id ? pins.isPinned('playlist', id) : false);
+	const downloadSummary = $derived(playlist ? downloads.listSummary(playlist.tracks) : null);
 
-	async function load(targetId: string) {
+	async function load(targetId: string, useCache = false) {
 		const loadId = ++loadSequence;
-		loading = true;
+		const key = `playlist:${targetId}`;
+		const hit = useCache ? cacheGet<{ result: PlaylistPage; source: string | null }>(key) : null;
 		error = null;
+		if (hit) {
+			playlist = hit.data.result;
+			spotifySource = hit.data.source;
+			draftTitle = hit.data.result.title;
+			loading = false;
+			if (!hit.stale) return;
+		} else {
+			loading = true;
+		}
 		try {
 			const [result, source] = await Promise.all([
 				api.getPlaylist(targetId),
 				api.getSpotifyPlaylistSource(targetId).catch(() => null)
 			]);
+			cacheSet(key, { result, source });
 			if (loadId !== loadSequence) return;
 			playlist = result;
 			spotifySource = source;
 			draftTitle = result.title;
 		} catch (e) {
-			if (loadId === loadSequence) error = String(e);
+			if (hit) return;
+			const offline = await api.downloadsGetList(targetId).catch(() => null);
+			if (loadId === loadSequence && offline) {
+				playlist = {
+					id: offline.id,
+					title: offline.title,
+					subtitle: offline.subtitle,
+					meta: offline.meta,
+					thumbnail: offline.thumbnail,
+					explicit: false,
+					artists: [],
+					description: null,
+					tracks: offline.tracks,
+					continuation: null,
+					library: null,
+					isLocal: false
+				};
+				draftTitle = offline.title;
+			} else if (loadId === loadSequence) {
+				error = String(e);
+			}
 		} finally {
 			if (loadId === loadSequence) loading = false;
 		}
 	}
 
+	function downloadPlaylist() {
+		if (!playlist) return;
+		void downloads.enqueueList({
+			id: playlist.id,
+			kind: 'playlist',
+			title: playlist.title,
+			subtitle: playlist.subtitle || playlist.meta || 'Playlist',
+			thumbnail: playlist.thumbnail,
+			meta: playlist.meta,
+			tracks: playlist.tracks
+		});
+	}
+
 	$effect(() => {
 		if (!id) return;
-		playlist = null;
 		renaming = false;
 		spotifySource = null;
 		refreshingSpotify = false;
 		refreshedSpotify = false;
-		void load(id);
+		void load(id, true);
 	});
+
+	function togglePin() {
+		if (!playlist) return;
+		pins.toggle({
+			kind: 'playlist',
+			id: playlist.id,
+			title: playlist.title,
+			subtitle: playlist.subtitle || playlist.meta || 'Playlist',
+			thumbnail: playlist.thumbnail
+		});
+	}
 
 	async function submitRename(e: SubmitEvent) {
 		e.preventDefault();
@@ -104,6 +163,11 @@
 		onshuffle={() => player.shufflePlay(p.tracks, p.title)}
 		saved={p.isLocal ? null : saved}
 		ontogglesave={toggleSave}
+		{pinned}
+		ontogglepin={togglePin}
+		{downloadSummary}
+		ondownload={downloadPlaylist}
+		onremovedownload={() => void downloads.removeList(p.id)}
 	>
 		{#snippet extra()}
 			{#if p.isLocal}

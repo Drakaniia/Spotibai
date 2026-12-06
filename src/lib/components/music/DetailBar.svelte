@@ -1,7 +1,11 @@
 <!-- Ported from OpenTune (GPL-3.0): web/app/src/components/music/DetailBar.tsx. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
+	import Check from '@lucide/svelte/icons/check';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import Download from '@lucide/svelte/icons/download';
+	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 	import { goto } from '$app/navigation';
+	import type { ListDownloadSummary } from '$lib/state/downloads.svelte';
 	import Artwork from '../Artwork.svelte';
 	import PlayIcon from '../icons/PlayIcon.svelte';
 
@@ -12,7 +16,10 @@
 		onplay,
 		canPlay = true,
 		round = false,
-		overPhoto = false
+		overPhoto = false,
+		downloadSummary = null,
+		ondownload,
+		onremovedownload
 	}: {
 		title: string;
 		thumbnail?: string | null;
@@ -24,6 +31,9 @@
 		round?: boolean;
 		/** The bar starts over a photograph (an artist's), where Back needs a dark glass of its own. */
 		overPhoto?: boolean;
+		downloadSummary?: ListDownloadSummary | null;
+		ondownload?: () => void;
+		onremovedownload?: () => void;
 	} = $props();
 
 	let bar: HTMLDivElement | undefined = $state();
@@ -68,6 +78,23 @@
 		{/if}
 		<span class="min-w-0 truncate type-title-3-emphasized">{title}</span>
 	</div>
+	{#if downloadSummary && (ondownload || onremovedownload)}
+		<button
+			class="ot-detail-back me-1.5"
+			aria-label={downloadSummary.allDone ? `Remove downloaded ${title}` : downloadSummary.anyActive ? `Cancel downloading ${title}` : `Download ${title}`}
+			tabindex={stuck ? 0 : -1}
+			aria-hidden={!stuck}
+			onclick={() => (downloadSummary.allDone || downloadSummary.anyActive ? onremovedownload?.() : ondownload?.())}
+		>
+			{#if downloadSummary.anyActive}
+				<LoaderCircle size={16} class="animate-spin" />
+			{:else if downloadSummary.allDone}
+				<Check size={16} />
+			{:else}
+				<Download size={16} />
+			{/if}
+		</button>
+	{/if}
 	{#if onplay}
 		<button
 			class="ot-detail-bar-play"

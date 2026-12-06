@@ -10,6 +10,7 @@
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import X from '@lucide/svelte/icons/x';
 	import Artwork from '$lib/components/Artwork.svelte';
+	import MoreButton from '$lib/components/music/MoreButton.svelte';
 	import PageState from '$lib/components/music/PageState.svelte';
 	import ShelfRow from '$lib/components/ShelfRow.svelte';
 	import {
@@ -21,6 +22,7 @@
 		type Shelf,
 		type Suggestions
 	} from '$lib/ipc';
+	import { contextMenu } from '$lib/state/contextMenu.svelte';
 	import { player } from '$lib/state/player.svelte';
 
 	let query = $state(cachedQuery);
@@ -127,8 +129,24 @@
 		suggestions = { queries: [], items: [] };
 	}
 
+	const supportsMenu = (item: MusicItem) =>
+		item.kind === 'song' ||
+		item.kind === 'video' ||
+		item.kind === 'album' ||
+		item.kind === 'playlist' ||
+		item.kind === 'artist';
+
+	function openItemMenu(item: MusicItem, key: string, e: MouseEvent) {
+		if (!supportsMenu(item)) return;
+		if (contextMenu.isOpen(key) && e.type !== 'contextmenu') {
+			contextMenu.close();
+			return;
+		}
+		contextMenu.openItem(item, e, key);
+	}
+
 	const top =
-		'grid min-h-[96px] w-full grid-cols-[72px_minmax(0,1fr)] items-center gap-x-3.5 rounded-[12px] bg-quinary px-3 py-3 text-left active:bg-quaternary';
+		'grid min-h-[96px] w-full grid-cols-[72px_minmax(0,1fr)] items-center gap-x-3.5 rounded-[12px] bg-quinary px-3 py-3 pr-11 text-left active:bg-quaternary';
 	const row = 'flex w-full items-center gap-3 rounded-[10px] px-2 py-2 text-left active:bg-quinary';
 </script>
 
@@ -177,6 +195,8 @@
 			<div class="mx-(--body-gutter) mt-3 mb-2 grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2">
 				{#each results.top as item (item.id)}
 					{@const href = itemHref(item)}
+					{@const key = `search-top:${item.kind}:${item.id}`}
+					{@const hasMenu = supportsMenu(item)}
 					{#snippet body()}
 						<div class="w-[72px]">
 							<Artwork src={item.thumbnail} width={72} radius={item.kind === 'artist' ? '50%' : 'var(--radius-artwork-small)'} />
@@ -188,11 +208,29 @@
 							</span>
 						</div>
 					{/snippet}
-					{#if href}
-						<a {href} class={top}>{@render body()}</a>
-					{:else}
-						<button class={top} onclick={() => playSong(item, results?.songs.length ? results.songs : [item])}>{@render body()}</button>
-					{/if}
+					<div
+						class="group/top relative"
+						role="group"
+						oncontextmenu={(e) => {
+							if (!hasMenu) return;
+							e.preventDefault();
+							openItemMenu(item, key, e);
+						}}
+					>
+						{#if href}
+							<a {href} class={top}>{@render body()}</a>
+						{:else}
+							<button class={top} onclick={() => playSong(item, [item])}>{@render body()}</button>
+						{/if}
+						{#if hasMenu}
+							<MoreButton
+								label="More options for {item.title}"
+								open={contextMenu.isOpen(key)}
+								class="absolute top-1/2 right-2 -translate-y-1/2 group-hover/top:opacity-100"
+								onclick={(e) => openItemMenu(item, key, e)}
+							/>
+						{/if}
+					</div>
 				{/each}
 			</div>
 		</section>
@@ -212,6 +250,8 @@
 		{/each}
 		{#each suggestions.items as item (item.id)}
 			{@const href = itemHref(item)}
+			{@const key = `search-sug:${item.kind}:${item.id}`}
+			{@const hasMenu = supportsMenu(item)}
 			{#snippet body()}
 				<div class="w-10 flex-none">
 					<Artwork src={item.thumbnail} width={40} radius={item.kind === 'artist' ? '50%' : 'var(--radius-artwork-small)'} />
@@ -221,11 +261,26 @@
 					<span class="truncate type-callout text-secondary">{[KIND_LABEL[item.kind], artistLine(item.artists, item.subtitle)].filter(Boolean).join(' · ')}</span>
 				</div>
 			{/snippet}
-			<li>
+			<li
+				class="group/sug flex items-center"
+				oncontextmenu={(e) => {
+					if (!hasMenu) return;
+					e.preventDefault();
+					openItemMenu(item, key, e);
+				}}
+			>
 				{#if href}
-					<a {href} class={row}>{@render body()}</a>
+					<a {href} class="{row} flex-1 min-w-0">{@render body()}</a>
 				{:else}
-					<button class={row} onclick={() => playSong(item, [item])}>{@render body()}</button>
+					<button class="{row} flex-1 min-w-0" onclick={() => playSong(item, [item])}>{@render body()}</button>
+				{/if}
+				{#if hasMenu}
+					<MoreButton
+						label="More options for {item.title}"
+						open={contextMenu.isOpen(key)}
+						class="group-hover/sug:opacity-100"
+						onclick={(e) => openItemMenu(item, key, e)}
+					/>
 				{/if}
 			</li>
 		{/each}

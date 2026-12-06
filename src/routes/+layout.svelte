@@ -11,9 +11,11 @@
 	import QueuePanel from '$lib/components/shell/QueuePanel.svelte';
 	import Sidebar from '$lib/components/shell/Sidebar.svelte';
 	import TitleBar from '$lib/components/shell/TitleBar.svelte';
+	import ItemContextMenu from '$lib/components/music/ItemContextMenu.svelte';
 	import { installKeyboardFocus } from '$lib/keyboardFocus';
 	import { api } from '$lib/ipc';
 	import { auth } from '$lib/state/auth.svelte';
+	import { downloads } from '$lib/state/downloads.svelte';
 	import { library } from '$lib/state/library.svelte';
 	import { player } from '$lib/state/player.svelte';
 	import { settings } from '$lib/state/settings.svelte';
@@ -39,8 +41,7 @@
 	const showShell = $derived(!isLogin && !isOnboarding && !checkingOnboarding);
 	const showMobileTopBar = $derived(
 		showShell &&
-			(page.url.pathname === '/' ||
-				page.url.pathname === '/explore' ||
+			(page.url.pathname === '/explore' ||
 				page.url.pathname === '/library' ||
 				page.url.pathname === '/settings' ||
 				page.url.pathname.startsWith('/settings/'))
@@ -60,6 +61,7 @@
 
 	$effect(() => {
 		void auth.init();
+		void downloads.init();
 		void library.init();
 		void player.init();
 		void together.init();
@@ -208,6 +210,7 @@
 	{/if}
 
 	{#if !isOnboarding}<PlayerSheet bind:panel={sheetPanel} />{/if}
+	<ItemContextMenu />
 </div>
 
 <style>

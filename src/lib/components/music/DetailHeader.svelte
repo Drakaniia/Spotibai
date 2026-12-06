@@ -1,10 +1,14 @@
 <!-- Ported from OpenTune (GPL-3.0): web/app/src/components/music/DetailHeader.tsx. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
+	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import Check from '@lucide/svelte/icons/check';
+	import Download from '@lucide/svelte/icons/download';
+	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Shuffle from '@lucide/svelte/icons/shuffle';
 	import type { Snippet } from 'svelte';
 	import type { HeaderInfo } from '$lib/ipc';
+	import type { ListDownloadSummary } from '$lib/state/downloads.svelte';
 	import { sizedArtwork } from '$lib/artwork';
 	import { usePageTint } from '$lib/usePageTint.svelte';
 	import Artwork from '../Artwork.svelte';
@@ -19,6 +23,11 @@
 		canPlay,
 		saved = null,
 		ontogglesave,
+		pinned = null,
+		ontogglepin,
+		downloadSummary = null,
+		ondownload,
+		onremovedownload,
 		extra
 	}: {
 		info: HeaderInfo;
@@ -28,6 +37,12 @@
 		/** In the library: true/false; null hides the button. */
 		saved?: boolean | null;
 		ontogglesave?: () => void;
+		/** Pinned to top of Library: true/false; null hides the button. */
+		pinned?: boolean | null;
+		ontogglepin?: () => void;
+		downloadSummary?: ListDownloadSummary | null;
+		ondownload?: () => void;
+		onremovedownload?: () => void;
 		extra?: Snippet;
 	} = $props();
 
@@ -44,7 +59,16 @@
 		'ot-press grid size-10 place-items-center rounded-full border-[0.75px] border-quaternary bg-quinary text-primary backdrop-blur-xl transition-[scale,background-color] disabled:opacity-40 enabled:hover:bg-quaternary';
 </script>
 
-<DetailBar title={info.title} thumbnail={info.thumbnail} watch={heading} {onplay} {canPlay} />
+<DetailBar
+	title={info.title}
+	thumbnail={info.thumbnail}
+	watch={heading}
+	{onplay}
+	{canPlay}
+	{downloadSummary}
+	{ondownload}
+	{onremovedownload}
+/>
 <!-- Artwork beside the headings, description and actions; stacked and centred below 768px. -->
 <div class="ot-detail relative isolate mb-8 px-(--body-gutter)">
 	{#if info.thumbnail}
@@ -110,6 +134,38 @@
 					onclick={ontogglesave}
 				>
 					{#if saved}<Check size={18} strokeWidth={2.4} />{:else}<Plus size={18} strokeWidth={2.4} />{/if}
+				</button>
+			{/if}
+			{#if pinned !== null && ontogglepin}
+				<button
+					class={circle}
+					aria-label={pinned ? 'Unpin from Library' : 'Pin to Library'}
+					title={pinned ? 'Unpin' : 'Pin to Library'}
+					aria-pressed={pinned}
+					onclick={ontogglepin}
+				>
+					<Bookmark size={18} strokeWidth={2.2} class={pinned ? 'fill-current text-key' : ''} />
+				</button>
+			{/if}
+			{#if downloadSummary && (ondownload || onremovedownload)}
+				<button
+					class={circle}
+					aria-label={downloadSummary.allDone ? 'Remove download' : downloadSummary.anyActive ? 'Cancel download' : 'Download all'}
+					title={downloadSummary.allDone
+						? 'Downloaded · Click to remove'
+						: downloadSummary.anyActive
+							? `Downloading (${downloadSummary.done}/${downloadSummary.total}) · Click to cancel`
+							: 'Download for offline playback'}
+					disabled={!canPlay}
+					onclick={() => (downloadSummary.allDone || downloadSummary.anyActive ? onremovedownload?.() : ondownload?.())}
+				>
+					{#if downloadSummary.anyActive}
+						<LoaderCircle size={18} class="animate-spin" />
+					{:else if downloadSummary.allDone}
+						<Check size={18} strokeWidth={2.4} />
+					{:else}
+						<Download size={18} strokeWidth={2.2} />
+					{/if}
 				</button>
 			{/if}
 			{@render extra?.()}

@@ -1,7 +1,9 @@
 <!-- Layout from OpenTune (GPL-3.0): web/app/src/pages/LibraryPage.tsx. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import Download from '@lucide/svelte/icons/download';
 	import Import from '@lucide/svelte/icons/import';
+	import Pin from '@lucide/svelte/icons/pin';
 	import Plus from '@lucide/svelte/icons/plus';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import Artwork from '$lib/components/Artwork.svelte';
@@ -11,7 +13,10 @@
 	import PageTitle from '$lib/components/PageTitle.svelte';
 	import TrackRow from '$lib/components/TrackRow.svelte';
 	import { auth } from '$lib/state/auth.svelte';
+	import { contextMenu } from '$lib/state/contextMenu.svelte';
+	import { downloads, formatBytes } from '$lib/state/downloads.svelte';
 	import { library } from '$lib/state/library.svelte';
+	import { pins } from '$lib/state/pins.svelte';
 	import { player } from '$lib/state/player.svelte';
 
 	const filters = ['All', 'Songs', 'Playlists', 'Albums', 'Artists'] as const;
@@ -42,23 +47,69 @@
 			snap.localPlaylists.length === 0 &&
 			snap.savedAlbums.length === 0 &&
 			snap.savedArtists.length === 0 &&
-			snap.savedPlaylists.length === 0
+			snap.savedPlaylists.length === 0 &&
+			pins.items.length === 0
 	);
 
-	const collections = $derived([
-		...(active === 'All' || active === 'Playlists'
-			? [
-					...snap.localPlaylists.map((p) => ({ href: `/playlist/${encodeURIComponent(p.id)}`, id: p.id, title: p.title, subtitle: `On this device · ${p.trackCount} ${p.trackCount === 1 ? 'song' : 'songs'}`, thumbnail: p.thumbnail, round: false })),
-					...snap.savedPlaylists.map((p) => ({ href: `/playlist/${encodeURIComponent(p.id)}`, id: p.id, title: p.title, subtitle: p.subtitle || 'Playlist', thumbnail: p.thumbnail, round: false }))
-				]
-			: []),
-		...(active === 'All' || active === 'Albums'
-			? snap.savedAlbums.map((a) => ({ href: `/album/${encodeURIComponent(a.id)}`, id: a.id, title: a.title, subtitle: a.subtitle || 'Album', thumbnail: a.thumbnail, round: false }))
-			: []),
-		...(active === 'All' || active === 'Artists'
-			? snap.savedArtists.map((a) => ({ href: `/artist/${encodeURIComponent(a.id)}`, id: a.id, title: a.title, subtitle: a.subtitle || 'Artist', thumbnail: a.thumbnail, round: true }))
-			: [])
-	]);
+	const collections = $derived.by(() => {
+		type Card = {
+			kind: 'playlist' | 'album' | 'artist';
+			href: string;
+			id: string;
+			title: string;
+			subtitle: string;
+			thumbnail: string | null;
+			round: boolean;
+			pinRank: number;
+		};
+		const list: Card[] = [];
+		const seen = new Set<string>();
+		const norm = (k: string, id: string) => `${k}:${id.replace(/^VL/, '')}`;
+		const push = (c: Omit<Card, 'pinRank'>) => {
+			const key = norm(c.kind, c.id);
+			if (seen.has(key)) return;
+			seen.add(key);
+			const pinRank = c.kind === 'artist' ? -1 : pins.rank(c.kind, c.id);
+			list.push({ ...c, pinRank });
+		};
+
+		if (active === 'All' || active === 'Playlists') {
+			for (const p of snap.localPlaylists) {
+				push({ kind: 'playlist', href: `/playlist/${encodeURIComponent(p.id)}`, id: p.id, title: p.title, subtitle: `On this device · ${p.trackCount} ${p.trackCount === 1 ? 'song' : 'songs'}`, thumbnail: p.thumbnail, round: false });
+			}
+			for (const p of snap.savedPlaylists) {
+				push({ kind: 'playlist', href: `/playlist/${encodeURIComponent(p.id)}`, id: p.id, title: p.title, subtitle: p.subtitle || 'Playlist', thumbnail: p.thumbnail, round: false });
+			}
+			for (const p of pins.items) {
+				if (p.kind === 'playlist') {
+					push({ kind: 'playlist', href: `/playlist/${encodeURIComponent(p.id)}`, id: p.id, title: p.title, subtitle: p.subtitle || 'Playlist', thumbnail: p.thumbnail, round: false });
+				}
+			}
+		}
+		if (active === 'All' || active === 'Albums') {
+			for (const a of snap.savedAlbums) {
+				push({ kind: 'album', href: `/album/${encodeURIComponent(a.id)}`, id: a.id, title: a.title, subtitle: a.subtitle || 'Album', thumbnail: a.thumbnail, round: false });
+			}
+			for (const p of pins.items) {
+				if (p.kind === 'album') {
+					push({ kind: 'album', href: `/album/${encodeURIComponent(p.id)}`, id: p.id, title: p.title, subtitle: p.subtitle || 'Album', thumbnail: p.thumbnail, round: false });
+				}
+			}
+		}
+		if (active === 'All' || active === 'Artists') {
+			for (const a of snap.savedArtists) {
+				push({ kind: 'artist', href: `/artist/${encodeURIComponent(a.id)}`, id: a.id, title: a.title, subtitle: a.subtitle || 'Artist', thumbnail: a.thumbnail, round: true });
+			}
+		}
+
+		// Pinned items first in pin order, matching OpenTune's LibraryPins.
+		return list.sort((a, b) => {
+			if (a.pinRank >= 0 && b.pinRank >= 0) return a.pinRank - b.pinRank;
+			if (a.pinRank >= 0) return -1;
+			if (b.pinRank >= 0) return 1;
+			return 0;
+		});
+	});
 	const circle = 'ot-circle-button disabled:opacity-50';
 </script>
 
@@ -83,7 +134,19 @@
 	{/if}
 </p>
 
-<div class="mx-(--body-gutter) mt-3">
+<div class="mx-(--body-gutter) mt-3 flex flex-wrap items-center gap-3">
+	<a
+		href="/library/downloads"
+		class="ot-press inline-flex min-h-10 items-center gap-2.5 rounded-pill border-[0.75px] border-quaternary bg-quinary px-4 py-1.5 type-callout-emphasized text-primary transition-colors hover:bg-quaternary"
+	>
+		<Download size={16} class="text-key" />
+		<span>Downloads</span>
+		<span class="type-callout text-secondary">
+			{downloads.doneEntries.length > 0
+				? `${downloads.doneEntries.length} · ${formatBytes(downloads.snapshot.stats.downloadsBytes)}`
+				: 'Offline songs'}
+		</span>
+	</a>
 	<button type="button" class="ot-link inline-flex min-h-10 cursor-pointer items-center gap-2 type-callout-emphasized text-primary"
 		aria-expanded={importing} bind:this={importButton} onclick={() => (importing = !importing)}>
 		<Import size={17} /> Import from Spotify
@@ -119,6 +182,10 @@
 	</div>
 </div>
 
+{#if pins.notice}
+	<p role="status" class="mx-(--body-gutter) mt-3 type-callout text-key">{pins.notice}</p>
+{/if}
+
 {#if library.error}
 	<PageState title="Couldn’t load your library" detail={library.error} onretry={() => void library.forceRefresh()} />
 {:else if loadingRemote && isEmpty}
@@ -132,9 +199,25 @@
 	{#if collections.length > 0}
 		<ul class="{seeAllGrid} ot-shelf">
 			{#each collections as c (c.href)}
-				<li>
-					<a href={c.href} class="ot-lockup-art group/card block min-w-0 {c.round ? 'rounded-full' : 'rounded-artwork-md'}">
+				<li
+					oncontextmenu={(e) => {
+						e.preventDefault();
+						contextMenu.openItem(
+							{ kind: c.kind, id: c.id, title: c.title, subtitle: c.subtitle, artists: [], album: null, thumbnail: c.thumbnail, wide: false, durationSec: null, explicit: false },
+							e
+						);
+					}}
+				>
+					<a href={c.href} class="ot-lockup-art group/card relative block min-w-0 {c.round ? 'rounded-full' : 'rounded-artwork-md'}">
 						<Artwork src={c.thumbnail} width={180} radius={c.round ? '50%' : 'var(--radius-artwork-medium)'} />
+						{#if c.pinRank >= 0}
+							<span
+								class="pointer-events-none absolute top-2 right-2 grid size-6 place-items-center rounded-full bg-black/60 text-key backdrop-blur-md"
+								aria-label="Pinned"
+							>
+								<Pin size={12} strokeWidth={2.4} />
+							</span>
+						{/if}
 					</a>
 					<a href={c.href} class="mt-2 flex min-w-0 flex-col gap-px {c.round ? 'items-center text-center' : ''}">
 						<span class="truncate type-callout">{c.title}</span>

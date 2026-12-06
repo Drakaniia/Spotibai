@@ -1,15 +1,19 @@
 <!-- Ported from OpenTune (GPL-3.0): web/app/src/components/music/TrackList.tsx (Row). Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
+	import AlertCircle from '@lucide/svelte/icons/alert-circle';
+	import CheckCircle2 from '@lucide/svelte/icons/check-circle-2';
 	import Heart from '@lucide/svelte/icons/heart';
-	import Radio from '@lucide/svelte/icons/radio';
-	import X from '@lucide/svelte/icons/x';
+	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 	import type { Track } from '$lib/ipc';
+	import { contextMenu } from '$lib/state/contextMenu.svelte';
+	import { downloads } from '$lib/state/downloads.svelte';
 	import { library } from '$lib/state/library.svelte';
 	import { formatTime, player } from '$lib/state/player.svelte';
 	import Artwork from './Artwork.svelte';
 	import PauseIcon from './icons/PauseIcon.svelte';
 	import PlayIcon from './icons/PlayIcon.svelte';
 	import ExplicitBadge from './music/ExplicitBadge.svelte';
+	import MoreButton from './music/MoreButton.svelte';
 
 	let {
 		track,
@@ -29,9 +33,22 @@
 	} = $props();
 
 	const liked = $derived(library.isLiked(track.videoId));
+	const dl = $derived(track.videoId ? downloads.entry(track.videoId) : undefined);
+	const dlPercent = $derived(
+		dl?.totalBytes && dl.totalBytes > 0 ? Math.min(100, Math.round((dl.bytesDownloaded / dl.totalBytes) * 100)) : null
+	);
 	const current = $derived(player.track?.videoId === track.videoId);
 	const playing = $derived(current && (player.playing || player.buffering));
+	const menuKey = $derived(`track:${track.setVideoId ?? track.videoId}`);
+	const menuOpen = $derived(contextMenu.isOpen(menuKey));
 	const play = () => (current ? player.toggle() : onplay());
+	const openMenu = (e: MouseEvent) => {
+		if (menuOpen && e.type !== 'contextmenu') {
+			contextMenu.close();
+			return;
+		}
+		contextMenu.openTrack(track, e, { removable, onremove, key: menuKey });
+	};
 	const link = 'ot-link text-inherit group-data-current/row:text-primary';
 </script>
 
@@ -44,6 +61,10 @@
 		{showArtwork ? 'h-[56px] grid-cols-[minmax(0,1fr)_auto] rounded-[12px]' : 'h-[50px] grid-cols-[minmax(0,1fr)_auto] rounded-row'}"
 	data-current={current || undefined}
 	role="listitem"
+	oncontextmenu={(e) => {
+		e.preventDefault();
+		openMenu(e);
+	}}
 >
 	<div class="flex h-full min-w-0 items-center gap-3">
 		<div class="relative grid w-10 shrink-0 place-items-center {showArtwork ? 'ms-[7px]' : ''}">
@@ -94,32 +115,50 @@
 		{#if track.durationSec !== null}
 			<span class="pe-1">{formatTime(track.durationSec)}</span>
 		{/if}
-		{#if removable && onremove}
-			<button
-				class="grid size-8 place-items-center rounded-full text-secondary hover:bg-quinary hover:text-primary"
-				aria-label="Remove {track.title}"
-				onclick={onremove}
-			>
-				<X size={16} />
-			</button>
-		{:else}
-			<button
-				class="grid size-8 place-items-center rounded-full text-tertiary opacity-0 transition-opacity hover:bg-quinary hover:text-primary group-hover/row:opacity-100 focus-visible:opacity-100"
-				aria-label="Start radio from {track.title}"
-				title="Start radio"
-				onclick={() => void player.startSongRadio(track)}
-			>
-				<Radio size={15} />
-			</button>
-			<button
-				class="ot-fav grid size-8 place-items-center rounded-full hover:bg-quinary {liked ? 'text-key' : 'text-tertiary'}"
-				aria-label={liked ? `Unlike ${track.title}` : `Like ${track.title}`}
-				aria-pressed={liked}
-				data-liked={liked || undefined}
-				onclick={() => void library.toggleLike(track)}
-			>
-				<Heart size={16} fill={liked ? 'currentColor' : 'none'} />
-			</button>
+		{#if track.videoId}
+			{#if dl?.state === 'done'}
+				<button
+					class="grid size-8 place-items-center rounded-full text-key hover:bg-quinary"
+					aria-label="Remove download {track.title}"
+					title="Downloaded · Click to remove"
+					onclick={() => void downloads.removeTrack(track.videoId)}
+				>
+					<CheckCircle2 size={15} />
+				</button>
+			{:else if dl?.state === 'queued' || dl?.state === 'downloading'}
+				<button
+					class="grid size-8 place-items-center rounded-full text-primary hover:bg-quinary"
+					aria-label="Cancel download {track.title}"
+					title={dlPercent !== null ? `Downloading ${dlPercent}% · Click to cancel` : 'Downloading · Click to cancel'}
+					onclick={() => void downloads.removeTrack(track.videoId)}
+				>
+					<LoaderCircle size={15} class="animate-spin" />
+				</button>
+			{:else if dl?.state === 'failed'}
+				<button
+					class="grid size-8 place-items-center rounded-full text-red hover:bg-quinary"
+					aria-label="Retry download {track.title}"
+					title={dl.error ? `Failed: ${dl.error} · Click to retry` : 'Download failed · Click to retry'}
+					onclick={() => void downloads.retryTrack(track.videoId)}
+				>
+					<AlertCircle size={15} />
+				</button>
+			{/if}
 		{/if}
+		<button
+			class="ot-fav grid size-8 place-items-center rounded-full hover:bg-quinary {liked ? 'text-key' : 'text-tertiary'}"
+			aria-label={liked ? `Unlike ${track.title}` : `Like ${track.title}`}
+			aria-pressed={liked}
+			data-liked={liked || undefined}
+			onclick={() => void library.toggleLike(track)}
+		>
+			<Heart size={16} fill={liked ? 'currentColor' : 'none'} />
+		</button>
+		<MoreButton
+			label="More options for {track.title}"
+			open={menuOpen}
+			class="group-hover/row:opacity-100"
+			onclick={openMenu}
+		/>
 	</div>
 </div>
