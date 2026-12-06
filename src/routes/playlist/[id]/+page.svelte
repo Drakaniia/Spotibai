@@ -3,10 +3,12 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import Pencil from '@lucide/svelte/icons/pencil';
+	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import Trash from '@lucide/svelte/icons/trash';
 	import TrackRow from '$lib/components/TrackRow.svelte';
 	import DetailHeader from '$lib/components/music/DetailHeader.svelte';
 	import PageState from '$lib/components/music/PageState.svelte';
+	import SpotifyImport from '$lib/components/music/SpotifyImport.svelte';
 	import { api, type PlaylistPage } from '$lib/ipc';
 	import { library } from '$lib/state/library.svelte';
 	import { player } from '$lib/state/player.svelte';
@@ -16,20 +18,32 @@
 	let error = $state<string | null>(null);
 	let renaming = $state(false);
 	let draftTitle = $state('');
+	let spotifySource = $state<string | null>(null);
+	let refreshingSpotify = $state(false);
+	let refreshedSpotify = $state(false);
+	let refreshButton = $state<HTMLButtonElement>();
+	let loadSequence = 0;
 
 	const id = $derived(decodeURIComponent(page.params.id ?? ''));
 	const saved = $derived(id ? library.isSaved('playlist', id) : false);
 
 	async function load(targetId: string) {
+		const loadId = ++loadSequence;
 		loading = true;
 		error = null;
 		try {
-			playlist = await api.getPlaylist(targetId);
-			draftTitle = playlist.title;
+			const [result, source] = await Promise.all([
+				api.getPlaylist(targetId),
+				api.getSpotifyPlaylistSource(targetId).catch(() => null)
+			]);
+			if (loadId !== loadSequence) return;
+			playlist = result;
+			spotifySource = source;
+			draftTitle = result.title;
 		} catch (e) {
-			error = String(e);
+			if (loadId === loadSequence) error = String(e);
 		} finally {
-			loading = false;
+			if (loadId === loadSequence) loading = false;
 		}
 	}
 
@@ -37,6 +51,9 @@
 		if (!id) return;
 		playlist = null;
 		renaming = false;
+		spotifySource = null;
+		refreshingSpotify = false;
+		refreshedSpotify = false;
 		void load(id);
 	});
 
@@ -99,6 +116,32 @@
 			{/if}
 		{/snippet}
 	</DetailHeader>
+	{#if spotifySource}
+		<div class="mx-(--body-gutter) mb-3">
+			<button type="button" class="ot-link inline-flex min-h-10 cursor-pointer items-center gap-2 type-callout-emphasized text-primary"
+				aria-expanded={refreshingSpotify} bind:this={refreshButton} onclick={() => {
+					refreshedSpotify = false;
+					refreshingSpotify = !refreshingSpotify;
+				}}>
+				<RefreshCw size={17} /> Refresh from Spotify export
+			</button>
+			{#if refreshedSpotify}
+				<p role="status" class="type-callout text-secondary">Playlist refreshed.</p>
+			{/if}
+		</div>
+		{#if refreshingSpotify}
+			<SpotifyImport target={{ id: p.id, title: p.title, isLocal: p.isLocal, sourceTitle: spotifySource }}
+				oncancel={() => {
+					refreshingSpotify = false;
+					refreshButton?.focus();
+				}}
+				oncomplete={async (playlistId) => {
+					refreshingSpotify = false;
+					refreshedSpotify = true;
+					await Promise.all([load(playlistId), library.refresh()]);
+				}} />
+		{/if}
+	{/if}
 	{#if renaming}
 		<form class="mx-(--body-gutter) mb-6 flex max-w-md gap-2" onsubmit={submitRename}>
 			<!-- svelte-ignore a11y_autofocus -->
@@ -111,7 +154,7 @@
 		<PageState title="No songs yet" detail={p.isLocal ? 'Add songs from the player’s menu.' : ''} />
 	{:else}
 		<div class="px-(--body-gutter)" role="list">
-			{#each p.tracks as track (track.videoId)}
+			{#each p.tracks as track (track.setVideoId ?? track.videoId)}
 				<TrackRow
 					{track}
 					removable={p.isLocal || (library.snapshot.isRemote && Boolean(track.setVideoId))}

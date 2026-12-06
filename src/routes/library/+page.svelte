@@ -1,9 +1,12 @@
 <!-- Layout from OpenTune (GPL-3.0): web/app/src/pages/LibraryPage.tsx. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import Import from '@lucide/svelte/icons/import';
 	import Plus from '@lucide/svelte/icons/plus';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import Artwork from '$lib/components/Artwork.svelte';
 	import PageState from '$lib/components/music/PageState.svelte';
+	import SpotifyImport from '$lib/components/music/SpotifyImport.svelte';
 	import { seeAllGrid } from '$lib/components/music/shelf';
 	import PageTitle from '$lib/components/PageTitle.svelte';
 	import TrackRow from '$lib/components/TrackRow.svelte';
@@ -15,6 +18,13 @@
 	let active = $state<(typeof filters)[number]>('All');
 	let creating = $state(false);
 	let newTitle = $state('');
+	let importing = $state(false);
+	let importButton = $state<HTMLButtonElement>();
+
+	function closeImport() {
+		importing = false;
+		importButton?.focus();
+	}
 
 	async function createPlaylist(e: SubmitEvent) {
 		e.preventDefault();
@@ -72,6 +82,19 @@
 		On this device · <a href="/login" class="text-key">Sign in</a> for your YouTube Music library
 	{/if}
 </p>
+
+<div class="mx-(--body-gutter) mt-3">
+	<button type="button" class="ot-link inline-flex min-h-10 cursor-pointer items-center gap-2 type-callout-emphasized text-primary"
+		aria-expanded={importing} bind:this={importButton} onclick={() => (importing = !importing)}>
+		<Import size={17} /> Import from Spotify
+	</button>
+</div>
+{#if importing}
+	<SpotifyImport oncancel={closeImport} oncomplete={async (id) => {
+		await library.refresh();
+		await goto(`/playlist/${encodeURIComponent(id)}`);
+	}} />
+{/if}
 
 {#if creating}
 	<form class="mx-(--body-gutter) mt-4 flex max-w-md gap-2" onsubmit={createPlaylist}>
