@@ -145,6 +145,7 @@
 		<SearchIcon size={16} strokeWidth={2.4} class="pointer-events-none absolute left-3 text-secondary" aria-hidden="true" />
 		<!-- svelte-ignore a11y_autofocus -->
 		<input
+			id="catalog-search"
 			type="search"
 			enterkeyhint="search"
 			autofocus={!results}

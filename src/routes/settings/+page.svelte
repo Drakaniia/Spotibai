@@ -8,6 +8,7 @@
 	import { settingsUi } from '$lib/components/settings/styles';
 	import { auth } from '$lib/state/auth.svelte';
 	import { settings } from '$lib/state/settings.svelte';
+	import { formatRoomCode, together } from '$lib/state/together.svelte';
 </script>
 
 <PageTitle title="Settings" />
@@ -50,6 +51,14 @@
 			detail="{settings.enabledLyricsCount} sources · {settings.wordHighlight ? 'Word by word' : 'Line by line'}"
 		/>
 		<LinkRow href="/settings/playback" label="Playback & Storage" detail="Audio cache, history and lyrics cache" />
+		<LinkRow
+			href="/together"
+			label="Listen Together"
+			detail={together.active && together.view
+				? `In room ${formatRoomCode(together.view.code)} · ${together.view.members.length} listening`
+				: 'Play in sync with friends over encrypted rooms'}
+		/>
+		<LinkRow href="/onboarding" label="Run setup again" detail="Pick artists and preview a new look" />
 		<LinkRow href="/settings/about" label="About" detail="Spotibai v0.1.0 · GPL-3.0-or-later" />
 	</nav>
 </div>

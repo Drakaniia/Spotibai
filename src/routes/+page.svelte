@@ -11,10 +11,10 @@
 	import ListMusic from '@lucide/svelte/icons/list-music';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import Search from '@lucide/svelte/icons/search';
-	import Settings from '@lucide/svelte/icons/settings';
 	import PageState from '$lib/components/music/PageState.svelte';
 	import ShelfRow from '$lib/components/ShelfRow.svelte';
 	import { api } from '$lib/ipc';
+	import { artistShelf } from '$lib/onboarding/artists';
 	import { auth } from '$lib/state/auth.svelte';
 
 	let shelves = $state<Shelf[]>(cachedShelves);
@@ -23,9 +23,26 @@
 	let loadingMore = $state(false);
 	let error = $state<string | null>(null);
 	let sentinel: HTMLDivElement | undefined = $state();
+	let fromArtists = $state<Shelf | null>(null);
+	let refreshCount = $state(0);
 
 	const hour = new Date().getHours();
 	const greeting = hour < 5 ? 'Late night' : hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+
+	$effect(() => {
+		void refreshCount;
+		let active = true;
+		void api.getOnboarding().then(async ({ artists }) => {
+			if (!active) return;
+			fromArtists = artistShelf(artists, []);
+			if (!artists.length) return;
+			const tracks = await Promise.all(artists.map(({ id }) =>
+				api.getArtist(id).then((artist) => artist.topSongs).catch(() => [])
+			));
+			if (active) fromArtists = artistShelf(artists, tracks);
+		}).catch(() => {});
+		return () => { active = false; };
+	});
 
 	// Loads the next shelves before the bottom comes into view.
 	$effect(() => {
@@ -42,6 +59,7 @@
 	});
 
 	function refresh() {
+		refreshCount++;
 		cachedShelves = [];
 		cachedContinuation = null;
 		continuation = null;
@@ -112,8 +130,9 @@
 	<div class="ot-home-links">
 		<a href="/search"><Search size={18} />Search</a>
 		<a href="/library"><ListMusic size={18} />Your library</a>
-		<a href="/settings"><Settings size={18} />Settings</a>
 	</div>
+
+	{#if fromArtists}<ShelfRow shelf={fromArtists} />{/if}
 
 	{#if loading && shelves.length === 0}
 		<!-- Skeleton shelves while the feed loads. -->

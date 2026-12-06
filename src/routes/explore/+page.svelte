@@ -5,6 +5,8 @@
 </script>
 
 <script lang="ts">
+	import Podcast from '@lucide/svelte/icons/podcast';
+	import Radio from '@lucide/svelte/icons/radio';
 	import PageState from '$lib/components/music/PageState.svelte';
 	import PageTitle from '$lib/components/PageTitle.svelte';
 	import ShelfRow from '$lib/components/ShelfRow.svelte';
@@ -44,6 +46,27 @@
 </script>
 
 <PageTitle title="Explore" />
+
+<div class="mx-(--body-gutter) mt-4 grid grid-cols-2 gap-2.5 md:hidden">
+	<a
+		href="/podcasts"
+		class="ot-press flex items-center gap-3 rounded-artwork-lg bg-quinary px-3.5 py-3 text-primary"
+	>
+		<span class="grid size-9 flex-none place-items-center rounded-full bg-key/15 text-key">
+			<Podcast size={18} />
+		</span>
+		<span class="min-w-0 truncate type-body-emphasized">Podcasts</span>
+	</a>
+	<a
+		href="/radio"
+		class="ot-press flex items-center gap-3 rounded-artwork-lg bg-quinary px-3.5 py-3 text-primary"
+	>
+		<span class="grid size-9 flex-none place-items-center rounded-full bg-key/15 text-key">
+			<Radio size={18} />
+		</span>
+		<span class="min-w-0 truncate type-body-emphasized">Radio</span>
+	</a>
+</div>
 
 <div class="mx-(--body-gutter) mt-4">
 	<div class="ot-segmented" role="radiogroup" aria-label="Show">
