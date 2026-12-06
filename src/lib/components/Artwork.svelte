@@ -25,13 +25,22 @@
 	// googleusercontent answers bursts with 429 (lib/artwork.ts). A failed load
 	// is retried once after a pause, then falls back to YouTube's own URL.
 	let attempt = $state(0);
+	let imgEl = $state<HTMLImageElement | null>(null);
+	let retryTimer: ReturnType<typeof setTimeout> | undefined;
 	const sized = $derived(src ? sizedArtwork(src, width, aspect) : null);
 	const url = $derived(attempt >= 2 || sized === src ? src : sized);
 
-	$effect(() => {
+	$effect.pre(() => {
 		void src;
+		clearTimeout(retryTimer);
 		loaded = false;
 		attempt = 0;
+	});
+
+	$effect(() => {
+		void url;
+		if (imgEl?.complete && imgEl.naturalWidth > 0) loaded = true;
+		return () => clearTimeout(retryTimer);
 	});
 </script>
 
@@ -44,6 +53,7 @@
 	{#if url}
 		{#key `${url}#${attempt}`}
 			<img
+				bind:this={imgEl}
 				class="absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-200 ease-out data-loaded:opacity-100"
 				data-loaded={loaded || undefined}
 				src={url}
@@ -54,8 +64,12 @@
 				draggable="false"
 				onload={() => (loaded = true)}
 				onerror={() => {
-					if (attempt === 0) setTimeout(() => (attempt = 1), 1500);
-					else if (attempt === 1 && url !== src) attempt = 2;
+					if (attempt === 0) {
+						clearTimeout(retryTimer);
+						retryTimer = setTimeout(() => (attempt = 1), 1500);
+					} else if (attempt === 1 && url !== src) {
+						attempt = 2;
+					}
 				}}
 			/>
 		{/key}

@@ -10,6 +10,7 @@
 
 	let result = $state<LyricsResult | null>(null);
 	let loading = $state(false);
+	let showSkeleton = $state(false);
 	let error = $state<string | null>(null);
 	let displayMs = $state(0);
 	let userScrolled = $state(false);
@@ -19,7 +20,20 @@
 	const clock = new LyricClock(0, true);
 	let lastScrolledIdx = -1;
 	let resumeTimer: ReturnType<typeof setTimeout> | undefined;
+	let skeletonTimer: ReturnType<typeof setTimeout> | undefined;
 	let fetchGen = 0;
+
+	const reducedMotion = $derived(
+		settings.reducedMotion ||
+			(typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches)
+	);
+
+	// Stanza-grouped lyric skeleton widths (each entry is 1 line or [line1, wrappedLine2]%).
+	const skeletonStanzas: (number | [number, number])[][] = [
+		[72, [88, 52], 64, 80],
+		[[84, 46], 68, 76],
+		[58, [82, 44], 70]
+	];
 
 	const prefKey = $derived(
 		`${settings.lyricsOrder.join(',')}|${settings.lyricsDisabled.join(',')}`
@@ -28,6 +42,12 @@
 	async function loadLyrics(t: Track, forceRefresh = false) {
 		const gen = ++fetchGen;
 		loading = true;
+		showSkeleton = false;
+		clearTimeout(skeletonTimer);
+		// Delay skeleton slightly so fast cached hits do not flash.
+		skeletonTimer = setTimeout(() => {
+			if (gen === fetchGen && loading && !result) showSkeleton = true;
+		}, 120);
 		error = null;
 		if (forceRefresh) result = null;
 		try {
@@ -51,7 +71,11 @@
 			if (gen !== fetchGen) return;
 			error = String(e);
 		} finally {
-			if (gen === fetchGen) loading = false;
+			if (gen === fetchGen) {
+				clearTimeout(skeletonTimer);
+				loading = false;
+				showSkeleton = false;
+			}
 		}
 	}
 
@@ -73,6 +97,7 @@
 			displayMs = player.positionMs;
 			void loadLyrics(track, false);
 		});
+		return () => clearTimeout(skeletonTimer);
 	});
 
 	// Drive smooth 60fps lyric timing while playing and visible.
@@ -111,12 +136,9 @@
 		const el = lineEls[activeIdx];
 		if (!el || !scroller) return;
 		const target = el.offsetTop - scroller.clientHeight * 0.34 + el.clientHeight * 0.5;
-		const reduced =
-			settings.reducedMotion ||
-			(typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches);
 		scroller.scrollTo({
 			top: Math.max(0, target),
-			behavior: reduced ? 'auto' : 'smooth'
+			behavior: reducedMotion ? 'auto' : 'smooth'
 		});
 	});
 
@@ -148,18 +170,38 @@
 			? 'text-[28px] leading-[1.3] font-bold tracking-[-0.02em]'
 			: 'text-[24px] leading-[1.32] font-bold tracking-[-0.015em]'
 	);
+	const skeletonBarCls = $derived(
+		`${settings.lyricsLargeText ? 'h-7' : 'h-6'} rounded-md bg-white/12 [--shimmer-color:rgba(255,255,255,0.16)] ${reducedMotion ? '' : 'animate-shimmer'}`
+	);
 </script>
 
 <div class="relative flex min-h-0 flex-1 flex-col">
 	{#if loading && !result}
-		<div class="flex flex-1 flex-col justify-center gap-5 px-1" aria-busy="true" aria-label="Loading lyrics">
-			{#each [62, 84, 54, 78, 48] as w, i (i)}
-				<div
-					class="h-7 animate-shimmer rounded-md bg-quinary"
-					style="width: {w}%"
-				></div>
-			{/each}
-		</div>
+		{#if showSkeleton}
+			<div class="lyrics-mask flex-1 overflow-hidden py-10" aria-busy="true" aria-label="Loading lyrics">
+				<div class="flex flex-col gap-7">
+					{#each skeletonStanzas as stanza, si (si)}
+						<div class="flex flex-col gap-5">
+							{#each stanza as line, li (li)}
+								{@const delay = (si * 4 + li) * 75}
+								{#if Array.isArray(line)}
+									<div class="flex flex-col gap-2 px-0.5 py-1">
+										<div class={skeletonBarCls} style="width: {line[0]}%; --shimmer-delay: {delay}ms"></div>
+										<div class={skeletonBarCls} style="width: {line[1]}%; --shimmer-delay: {delay + 40}ms"></div>
+									</div>
+								{:else}
+									<div class="px-0.5 py-1">
+										<div class={skeletonBarCls} style="width: {line}%; --shimmer-delay: {delay}ms"></div>
+									</div>
+								{/if}
+							{/each}
+						</div>
+					{/each}
+				</div>
+			</div>
+		{:else}
+			<div class="flex-1" aria-busy="true" aria-label="Loading lyrics"></div>
+		{/if}
 	{:else if error}
 		<div class="flex flex-1 flex-col items-center justify-center px-4 text-center">
 			<p class="type-title-2-emphasized">Couldn’t load lyrics</p>
@@ -190,7 +232,7 @@
 		<div
 			bind:this={scroller}
 			data-scrollable
-			class="lyrics-mask flex-1 overflow-y-auto overscroll-contain py-10 touch-pan-y [scrollbar-width:none]"
+			class="lyrics-mask flex-1 overflow-y-auto overscroll-contain py-10 touch-pan-y [scrollbar-width:none] {reducedMotion ? '' : 'ot-hero-in'}"
 			onwheel={markManualScroll}
 			ontouchstart={markManualScroll}
 			role="region"

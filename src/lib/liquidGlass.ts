@@ -66,6 +66,7 @@ export function displacementPixels(width: number, height: number, radius: number
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
+const MAX_CACHED_FILTERS = 12;
 let host: SVGSVGElement | null = null;
 const filters = new Map<string, { id: string; node: SVGFilterElement; users: number }>();
 let next = 0;
@@ -108,12 +109,15 @@ function acquire(width: number, height: number, radius: number, bezel: number, d
   const known = filters.get(key);
   if (known) {
     known.users++;
+    // Refresh insertion order so recently used sizes stay cached.
+    filters.delete(key);
+    filters.set(key, known);
     return key;
   }
   const id = `ot-liquid-${next++}`;
-  const box = { x: 0, y: 0, width, height };
-  const filter = el('filter', { id, ...box, filterUnits: 'userSpaceOnUse', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' });
-  const image = el('feImage', { ...box, result: 'map', preserveAspectRatio: 'none' });
+  // objectBoundingBox lets the existing lens stretch with the pill during a resize instead of clipping.
+  const filter = el('filter', { id, x: 0, y: 0, width: 1, height: 1, filterUnits: 'objectBoundingBox', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' });
+  const image = el('feImage', { x: '0%', y: '0%', width: '100%', height: '100%', result: 'map', preserveAspectRatio: 'none' });
   image.setAttribute('href', mapUrl(width, height, radius, bezel));
   filter.append(image);
   // Red, green and blue each bent a little less than the last: the rim's colour fringe.
@@ -137,8 +141,13 @@ function acquire(width: number, height: number, radius: number, bezel: number, d
 function release(key: string) {
   const known = filters.get(key);
   if (!known || --known.users > 0) return;
-  known.node.remove();
-  filters.delete(key);
+  for (const [candidate, entry] of filters) {
+    if (filters.size <= MAX_CACHED_FILTERS) break;
+    if (entry.users === 0) {
+      entry.node.remove();
+      filters.delete(candidate);
+    }
+  }
 }
 
 export interface LiquidGlassOptions {
@@ -158,11 +167,20 @@ export function liquidGlass(node: HTMLElement, options: LiquidGlassOptions) {
   let held: string | null = null;
   let observer: ResizeObserver | null = null;
   let resizeTimer: ReturnType<typeof setTimeout> | undefined;
+  let onTransitionEnd: ((e: TransitionEvent) => void) | null = null;
+  let lastWidth = 0;
+  let lastHeight = 0;
 
   const stop = () => {
     clearTimeout(resizeTimer);
+    if (onTransitionEnd) {
+      node.removeEventListener('transitionend', onTransitionEnd);
+      onTransitionEnd = null;
+    }
     observer?.disconnect();
     observer = null;
+    lastWidth = 0;
+    lastHeight = 0;
     if (held) release(held);
     held = null;
     node.style.removeProperty('--liquid-filter');
@@ -173,9 +191,12 @@ export function liquidGlass(node: HTMLElement, options: LiquidGlassOptions) {
     stop();
     if (!enabled || !liquidGlassSupported()) return;
     const apply = () => {
+      clearTimeout(resizeTimer);
       const width = Math.round(node.offsetWidth);
       const height = Math.round(node.offsetHeight);
-      if (!width || !height) return;
+      if (!width || !height || (width === lastWidth && height === lastHeight)) return;
+      lastWidth = width;
+      lastHeight = height;
       const radius = Math.round(Math.min(Number.parseFloat(getComputedStyle(node).borderTopLeftRadius) || 0, width / 2, height / 2));
       const key = acquire(width, height, radius, bezel, depth);
       if (held) release(held);
@@ -184,13 +205,18 @@ export function liquidGlass(node: HTMLElement, options: LiquidGlassOptions) {
       node.dataset.liquid = '';
     };
     apply();
+    if (resizeDelay > 0) {
+      onTransitionEnd = (e: TransitionEvent) => {
+        if (e.target === node && (e.propertyName === 'width' || e.propertyName === 'height')) apply();
+      };
+      node.addEventListener('transitionend', onTransitionEnd);
+    }
     observer = new ResizeObserver(() => {
       if (!resizeDelay) {
         apply();
         return;
       }
-      // Animated pills use frosted glass until their displacement map fits again.
-      delete node.dataset.liquid;
+      // Keep the current stretched lens active while animating; swap to the exact map once settled.
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(apply, resizeDelay);
     });

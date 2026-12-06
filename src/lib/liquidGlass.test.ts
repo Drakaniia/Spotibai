@@ -1,6 +1,6 @@
 // Ported from OpenTune (GPL-3.0): web/app/src/lib/liquidGlass.test.ts. Modified for Spotibai, 2026-12-05.
-import { expect, it } from 'vitest';
-import { displacementPixels } from './liquidGlass';
+import { afterEach, expect, it, vi } from 'vitest';
+import { displacementPixels, liquidGlass } from './liquidGlass';
 
 const at = (data: Uint8ClampedArray, width: number, x: number, y: number) => {
   const i = (y * width + x) * 4;
@@ -31,4 +31,86 @@ it('bends corners along their diagonal', () => {
   expect(x).toBeGreaterThan(150);
   expect(y).toBeGreaterThan(150);
   expect(Math.abs(x! - y!)).toBeLessThan(3);
+});
+
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+it('keeps data-liquid active during resize transitions and caches filters across collapse/expand', () => {
+  let resizeCb: (() => void) | null = null;
+  let canvasCount = 0;
+  const fakeSvgNode = () => {
+    const attrs = new Map<string, string>();
+    return {
+      isConnected: true,
+      style: { setProperty: () => {}, removeProperty: () => {} },
+      setAttribute: (k: string, v: string) => attrs.set(k, v),
+      getAttribute: (k: string) => attrs.get(k),
+      append: () => {},
+      remove: () => {},
+    };
+  };
+  vi.stubGlobal('navigator', { userAgentData: { brands: [{ brand: 'Chromium' }] } });
+  vi.stubGlobal('ImageData', class { constructor(public data: Uint8ClampedArray, public width: number, public height: number) {} });
+  vi.stubGlobal('getComputedStyle', () => ({ borderTopLeftRadius: '32px' }));
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(cb: () => void) { resizeCb = cb; }
+    observe() {}
+    disconnect() {}
+  });
+  vi.stubGlobal('document', {
+    body: { append: () => {} },
+    createElementNS: () => fakeSvgNode(),
+    createElement: () => {
+      canvasCount++;
+      return { width: 0, height: 0, getContext: () => ({ putImageData: () => {} }), toDataURL: () => 'data:,' };
+    },
+  });
+
+  let width = 280;
+  let height = 64;
+  const props = new Map<string, string>();
+  const node = Object.defineProperties(new EventTarget(), {
+    dataset: { value: {} as DOMStringMap, enumerable: true },
+    style: {
+      value: {
+        setProperty: (k: string, v: string) => props.set(k, v),
+        removeProperty: (k: string) => props.delete(k),
+      },
+      enumerable: true,
+    },
+    offsetWidth: { get: () => width, enumerable: true },
+    offsetHeight: { get: () => height, enumerable: true },
+  }) as unknown as HTMLElement;
+
+  const action = liquidGlass(node, { enabled: true, bezel: 20, depth: 20, resizeDelay: 350 });
+  const expandedFilter = props.get('--liquid-filter');
+  expect(node.dataset.liquid).toBe('');
+  expect(expandedFilter).toBeTruthy();
+
+  // Mid-collapse resize must not drop data-liquid.
+  width = 150;
+  height = 60;
+  resizeCb!();
+  expect(node.dataset.liquid).toBe('');
+
+  // Settling at collapsed size swaps to a new filter on transitionend.
+  width = 56;
+  height = 56;
+  node.dispatchEvent(Object.assign(new Event('transitionend'), { propertyName: 'width' }));
+  const collapsedFilter = props.get('--liquid-filter');
+  expect(collapsedFilter).not.toBe(expandedFilter);
+  expect(node.dataset.liquid).toBe('');
+
+  // Expanding back reuses the cached expanded filter without rebuilding canvas.
+  const buildsBeforeExpand = canvasCount;
+  width = 280;
+  height = 64;
+  node.dispatchEvent(Object.assign(new Event('transitionend'), { propertyName: 'width' }));
+  expect(props.get('--liquid-filter')).toBe(expandedFilter);
+  expect(canvasCount).toBe(buildsBeforeExpand);
+
+  action.destroy();
 });

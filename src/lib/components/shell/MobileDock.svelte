@@ -29,7 +29,7 @@
 	const activeTab = $derived(tab < 0 ? lastTab : tab);
 	const track = $derived(player.track);
 	const progress = $derived(track ? Math.min(1, player.positionSec / Math.max(1, player.durationSec)) : 0);
-	const glass = $derived({ enabled: settings.liquidGlass, bezel: 20, depth: 20, resizeDelay: 75 });
+	const glass = $derived({ enabled: settings.liquidGlass, bezel: 20, depth: 20, resizeDelay: 350 });
 
 	let startY = 0;
 

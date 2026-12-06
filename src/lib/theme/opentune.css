@@ -171,7 +171,7 @@
 .ot-audio-details .ot-audio-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 28px; }
 .ot-audio-details p { margin: 14px 0; overflow-wrap: anywhere; }
 .ot-audio-details .ot-audio-done { flex: none; margin: 8px 28px 28px; padding: 15px; border-radius: 30px; background: var(--ot-key-on-dark); color: #26110d; font-weight: 700; }
-.ot-playing-from { position: absolute; top: 22px; left: 25%; right: 25%; text-align: center; text-transform: uppercase; font-size: 10px; letter-spacing: .14em; color: #ffffff99; }
+.ot-playing-from { position: absolute; top: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 14px); left: 25%; right: 25%; text-align: center; text-transform: uppercase; font-size: 10px; letter-spacing: .14em; color: #ffffff99; }
 .ot-playing-from strong { display: inline-block; margin-top: 3px; text-transform: none; letter-spacing: 0; font-size: 13px; color: #ffffffdd; }
 .ot-player-backdrop { position: absolute; inset: 0; z-index: -1; background: linear-gradient(155deg, var(--cover-color), #100d0c 95%); }
 .ot-player-backdrop.ot-echo { background: radial-gradient(ellipse at 30% 30%, var(--cover-color), transparent 60%), radial-gradient(ellipse at 80% 80%, var(--ot-seed), #100d0c 75%); }
@@ -540,7 +540,7 @@
   --compact-size: 56px;
   --dock-gap: 10px;
   --dock-inset: 5px;
-  --dock-shift: .38s var(--ot-ease-settle);
+  --dock-shift: .28s var(--ot-ease-settle);
   position: fixed;
   z-index: 9900;
   bottom: max(12px, var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
@@ -548,6 +548,7 @@
   max-width: 560px;
   margin-inline: auto;
   container-type: inline-size;
+  contain: layout style;
   pointer-events: none;
 }
 .ot-mobile-dock > * { pointer-events: auto; }
@@ -555,6 +556,8 @@
   position: absolute;
   border-radius: 999px;
   height: var(--dock-size);
+  contain: layout style;
+  will-change: width, height, left, bottom;
   transition: width var(--dock-shift), height var(--dock-shift), left var(--dock-shift), bottom var(--dock-shift), color .2s;
 }
 .ot-mobile-dock[data-collapsed='true'] > * { height: var(--compact-size); }

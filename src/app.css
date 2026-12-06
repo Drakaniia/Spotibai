@@ -54,7 +54,6 @@
   --animate-fade-in: fade-in 0.4s ease;
   --animate-enter: enter 0.3s var(--ease-out-panel);
   --animate-spin: spin 1s linear infinite;
-  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
   --animate-matching: matching 1.4s ease-in-out infinite alternate;
 
   @keyframes menu-in {
@@ -217,6 +216,28 @@
   --tw-sort: font-family;
   font: --value(--type-*);
   font: --value([*]) var(--font-family);
+}
+
+/* Clipped gradient-sweep shimmer so skeleton bars stay in place while a sheen sweeps across. */
+@utility animate-shimmer {
+  position: relative;
+  overflow: hidden;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--shimmer-color, var(--skeleton-shimmer)),
+      transparent
+    );
+    transform: translateX(-100%);
+    animation: shimmer 1.6s ease-in-out infinite;
+    animation-delay: var(--shimmer-delay, 0ms);
+    pointer-events: none;
+  }
 }
 
 /* Glass (report §1): the sidebar, the side panel and the phone's top bar. */
