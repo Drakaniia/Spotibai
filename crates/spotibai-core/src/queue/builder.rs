@@ -219,3 +219,25 @@ pub fn extend_station(
     }
     Ok(out)
 }
+
+/// Typed wrapper over `extend_station` for Rust callers (`PlaybackController`).
+pub fn extend_station_tracks(
+    existing: &[crate::catalog::types::Track],
+    candidates: Vec<crate::catalog::types::Track>,
+    limit: usize,
+) -> Vec<crate::catalog::types::Track> {
+    let existing_val: Vec<Value> = existing
+        .iter()
+        .filter_map(|t| serde_json::to_value(t).ok())
+        .collect();
+    let cand_val: Vec<Value> = candidates
+        .into_iter()
+        .filter_map(|t| serde_json::to_value(t).ok())
+        .map(|track| serde_json::json!({ "track": track, "isVideo": false }))
+        .collect();
+    extend_station(existing_val, cand_val, limit as f64)
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|v| serde_json::from_value(v).ok())
+        .collect()
+}

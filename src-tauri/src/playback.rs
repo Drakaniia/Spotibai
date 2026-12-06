@@ -13,6 +13,7 @@ use spotibai_core::radio::{RadioStation, is_radio_id};
 use spotibai_core::together::{LocalPlayerSnapshot, RoomTrack};
 use spotibai_core::queue::state::{QueueSnapshot, QueueState, QueueStep, RepeatMode};
 use tauri::{AppHandle, Emitter};
+use crate::downloads::DownloadManager;
 use tauri_plugin_spotibai_player::{
     LoadAndPlayRequest, NavigationRequest, PlayerEvent, PlayerExt, SeekRequest,
 };
@@ -31,6 +32,7 @@ pub struct PlayerStateSnapshot {
     pub repeat: RepeatMode,
     pub is_podcast: bool,
     pub live: bool,
+    pub autoplay: bool,
     pub error: Option<String>,
 }
 
@@ -41,7 +43,6 @@ pub struct PlayerHydration {
     pub queue: QueueSnapshot,
 }
 
-#[derive(Default)]
 struct PlaybackState {
     queue: QueueState,
     playing: bool,
@@ -50,11 +51,36 @@ struct PlaybackState {
     duration_ms: i64,
     error: Option<String>,
     playback_gen: u64,
+    queue_gen: u64,
     ended_gen: Option<u64>,
     retried_this_track: bool,
+    autoplay: bool,
+    autoplay_fetching: bool,
     po_token: Option<PoTokenPair>,
     active_episode: Option<PodcastEpisode>,
     last_saved_progress_ms: i64,
+}
+
+impl Default for PlaybackState {
+    fn default() -> Self {
+        Self {
+            queue: QueueState::default(),
+            playing: false,
+            buffering: false,
+            position_ms: 0,
+            duration_ms: 0,
+            error: None,
+            playback_gen: 0,
+            queue_gen: 0,
+            ended_gen: None,
+            retried_this_track: false,
+            autoplay: true,
+            autoplay_fetching: false,
+            po_token: None,
+            active_episode: None,
+            last_saved_progress_ms: 0,
+        }
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -95,6 +121,7 @@ impl PlaybackState {
             repeat: self.queue.repeat(),
             is_podcast,
             live,
+            autoplay: self.autoplay,
             error: self.error.clone(),
         }
     }
@@ -172,16 +199,23 @@ struct PlaybackInner {
     app: AppHandle,
     innertube: InnertubeClient,
     library: Arc<LibraryStore>,
+    downloads: DownloadManager,
     state: Mutex<PlaybackState>,
 }
 
 impl PlaybackController {
-    pub fn new(app: AppHandle, innertube: InnertubeClient, library: Arc<LibraryStore>) -> Self {
+    pub fn new(
+        app: AppHandle,
+        innertube: InnertubeClient,
+        library: Arc<LibraryStore>,
+        downloads: DownloadManager,
+    ) -> Self {
         let controller = Self {
             inner: Arc::new(PlaybackInner {
                 app,
                 innertube,
                 library,
+                downloads,
                 state: Mutex::new(PlaybackState::default()),
             }),
         };
@@ -253,6 +287,8 @@ impl PlaybackController {
             let mut st = self.inner.state.lock().unwrap();
             st.active_episode = None;
             st.last_saved_progress_ms = 0;
+            st.queue_gen += 1;
+            st.autoplay_fetching = false;
             match st.queue.play_context(tracks, start_index, source_title) {
                 Some(track) => {
                     st.playback_gen += 1;
@@ -275,6 +311,7 @@ impl PlaybackController {
             if !play {
                 let _ = self.pause().await;
             }
+            self.maybe_fill_autoplay();
         }
         Ok(())
     }
@@ -316,6 +353,8 @@ impl PlaybackController {
             let mut st = self.inner.state.lock().unwrap();
             st.active_episode = None;
             st.last_saved_progress_ms = 0;
+            st.queue_gen += 1;
+            st.autoplay_fetching = false;
             match st.queue.play_context(tracks, start_index, source_title) {
                 Some(track) => {
                     st.playback_gen += 1;
@@ -342,6 +381,7 @@ impl PlaybackController {
         self.emit_both();
         if let Some((track, gen_id)) = next {
             self.spawn_resolve_and_play(gen_id, track, None, false);
+            self.maybe_fill_autoplay();
         } else {
             let _ = self.inner.app.player().stop().await;
         }
@@ -354,6 +394,8 @@ impl PlaybackController {
             let mut st = self.inner.state.lock().unwrap();
             st.active_episode = None;
             st.last_saved_progress_ms = 0;
+            st.queue_gen += 1;
+            st.autoplay_fetching = false;
             let track = st.queue.play_one_off(track, source_title);
             st.playback_gen += 1;
             st.ended_gen = None;
@@ -367,6 +409,7 @@ impl PlaybackController {
         };
         self.emit_both();
         self.spawn_resolve_and_play(gen_id, track, None, false);
+        self.maybe_fill_autoplay();
         Ok(())
     }
 
@@ -392,6 +435,8 @@ impl PlaybackController {
             let track = st.queue.play_one_off(track, source_title);
             st.active_episode = Some(episode);
             st.last_saved_progress_ms = resume_ms.unwrap_or(0);
+            st.queue_gen += 1;
+            st.autoplay_fetching = false;
             st.playback_gen += 1;
             st.ended_gen = None;
             st.retried_this_track = false;
@@ -480,6 +525,7 @@ impl PlaybackController {
         };
         self.emit_both();
         self.spawn_resolve_and_play(next.1, next.0, None, false);
+        self.maybe_fill_autoplay();
         Ok(())
     }
 
@@ -513,11 +559,17 @@ impl PlaybackController {
         };
         self.emit_both();
         match step {
-            Some(Ok((track, gen_id))) => self.spawn_resolve_and_play(gen_id, track, None, false),
+            Some(Ok((track, gen_id))) => {
+                self.spawn_resolve_and_play(gen_id, track, None, false);
+                self.maybe_fill_autoplay();
+            }
             Some(Err(())) => {
                 let _ = self.inner.app.player().stop().await;
             }
-            None => self.sync_navigation().await,
+            None => {
+                self.sync_navigation().await;
+                self.maybe_fill_autoplay();
+            }
         }
         Ok(())
     }
@@ -666,7 +718,84 @@ impl PlaybackController {
         }
         self.emit_both();
         self.sync_navigation().await;
+        self.maybe_fill_autoplay();
         Ok(())
+    }
+
+    pub async fn set_autoplay(&self, enabled: bool) -> Result<(), String> {
+        {
+            let mut st = self.inner.state.lock().unwrap();
+            st.autoplay = enabled;
+            if !enabled {
+                st.queue_gen += 1;
+                st.autoplay_fetching = false;
+                st.queue.clear_autoplay();
+            }
+        }
+        self.emit_both();
+        self.sync_navigation().await;
+        if enabled {
+            self.maybe_fill_autoplay();
+        }
+        Ok(())
+    }
+
+    fn maybe_fill_autoplay(&self) {
+        let params = {
+            let mut st = self.inner.state.lock().unwrap();
+            if !st.autoplay || st.autoplay_fetching || st.queue.repeat() != RepeatMode::Off {
+                return;
+            }
+            if st.active_episode.is_some() {
+                return;
+            }
+            let is_music = st.queue.current_track().is_some_and(|t| {
+                !is_radio_id(&t.video_id)
+                    && !matches!(t.source, Some(TrackSource::Url { live: true, .. }))
+            });
+            if !is_music || st.queue.remaining_after_current() > 2 {
+                return;
+            }
+            let Some((seed_id, existing)) = st.queue.autoplay_seed_and_existing() else {
+                return;
+            };
+            if is_radio_id(&seed_id) {
+                return;
+            }
+            st.autoplay_fetching = true;
+            (st.queue_gen, seed_id, existing)
+        };
+
+        let ctrl = self.clone();
+        let (queue_gen, seed_id, existing) = params;
+        tauri::async_runtime::spawn(async move {
+            let picked = match ctrl.inner.innertube.next(&seed_id).await {
+                Ok(resp) => {
+                    let candidates = spotibai_core::innertube::parser::parse_watch_queue(&resp);
+                    spotibai_core::queue::builder::extend_station_tracks(&existing, candidates, 15)
+                }
+                Err(_) => Vec::new(),
+            };
+            let queue_snap = {
+                let mut st = ctrl.inner.state.lock().unwrap();
+                st.autoplay_fetching = false;
+                if st.queue_gen == queue_gen
+                    && st.autoplay
+                    && st.queue.repeat() == RepeatMode::Off
+                    && st.queue.remaining_after_current() <= 2
+                    && !picked.is_empty()
+                {
+                    st.queue.append_autoplay(picked);
+                    Some(st.queue.snapshot())
+                } else {
+                    None
+                }
+            };
+            if let Some(snap) = queue_snap {
+                ctrl.emit_queue(snap);
+                ctrl.sync_navigation().await;
+            }
+        });
     }
 
     async fn advance_queue(&self, auto_advance: bool) -> Result<(), String> {
@@ -697,6 +826,7 @@ impl PlaybackController {
             Ok(Some((track, gen_id))) => {
                 self.emit_both();
                 self.spawn_resolve_and_play(gen_id, track, None, false);
+                self.maybe_fill_autoplay();
             }
             Ok(None) => {
                 self.seek(0).await?;
@@ -740,6 +870,38 @@ impl PlaybackController {
 
             let resolved = if let Some((url, headers, _live)) = direct_source {
                 Ok((url, headers, true))
+            } else if !is_retry {
+                if let Some(local_url) = ctrl.inner.downloads.resolve_local_audio(&track.video_id) {
+                    Ok((local_url, Default::default(), false))
+                } else {
+                    let po_token = ctrl.inner.state.lock().unwrap().po_token.clone();
+                    match ctrl
+                        .inner
+                        .innertube
+                        .resolve_stream(&track.video_id, po_token.as_ref())
+                        .await
+                    {
+                        Ok(s) => {
+                            ctrl.inner.downloads.cache_stream_background(
+                                track.video_id.clone(),
+                                s.url.clone(),
+                                s.headers.clone(),
+                            );
+                            Ok((s.url, s.headers, false))
+                        }
+                        Err(err) => {
+                            if let Some(fallback) = ctrl
+                                .inner
+                                .downloads
+                                .resolve_local_audio_unchecked(&track.video_id)
+                            {
+                                Ok((fallback, Default::default(), false))
+                            } else {
+                                Err(err)
+                            }
+                        }
+                    }
+                }
             } else {
                 let po_token = ctrl.inner.state.lock().unwrap().po_token.clone();
                 ctrl.inner

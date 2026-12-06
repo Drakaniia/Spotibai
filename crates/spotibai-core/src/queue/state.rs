@@ -130,6 +130,57 @@ impl QueueState {
         self.current_index.is_some()
     }
 
+    pub fn remaining_after_current(&self) -> usize {
+        match self.current_index {
+            Some(i) => self.entries.len().saturating_sub(i + 1),
+            None => 0,
+        }
+    }
+
+    pub fn autoplay_seed_and_existing(&self) -> Option<(String, Vec<Track>)> {
+        let cur = self.current_index?;
+        let seed = self
+            .entries
+            .last()
+            .or_else(|| self.entries.get(cur))?
+            .track
+            .video_id
+            .clone();
+        let existing = self.entries.iter().map(|e| e.track.clone()).collect();
+        Some((seed, existing))
+    }
+
+    pub fn append_autoplay(&mut self, tracks: Vec<Track>) {
+        if self.current_index.is_none() {
+            return;
+        }
+        for track in tracks {
+            let entry_id = self.alloc_id();
+            self.entries.push(QueueEntry {
+                entry_id,
+                track,
+                tier: QueueTier::Autoplay,
+            });
+        }
+    }
+
+    pub fn clear_autoplay(&mut self) {
+        let cur = self.current_index;
+        let mut removed_ids = Vec::new();
+        let mut idx = 0usize;
+        self.entries.retain(|e| {
+            let keep = e.tier != QueueTier::Autoplay || cur.is_some_and(|c| idx <= c);
+            if !keep {
+                removed_ids.push(e.entry_id.clone());
+            }
+            idx += 1;
+            keep
+        });
+        if !removed_ids.is_empty() {
+            self.unshuffled_order.retain(|id| !removed_ids.contains(id));
+        }
+    }
+
     pub fn snapshot(&self) -> QueueSnapshot {
         QueueSnapshot {
             entries: self.entries.clone(),
@@ -634,5 +685,28 @@ mod tests {
         );
         assert_eq!(q.remove(0), Some(QueueStep::Stop));
         assert_eq!(q.current_index(), None);
+    }
+
+    #[test]
+    fn autoplay_append_and_clear_preserves_current_track() {
+        let mut q = QueueState::new();
+        q.play_one_off(track("seed"), "Search".into());
+        assert_eq!(q.remaining_after_current(), 0);
+
+        q.append_autoplay(vec![track("a1"), track("a2")]);
+        assert_eq!(q.remaining_after_current(), 2);
+        assert_eq!(q.snapshot().entries[1].tier, QueueTier::Autoplay);
+
+        // Advance onto a1, then clear autoplay: a1 (current) stays, a2 (upcoming) is removed.
+        assert!(matches!(q.next(true), QueueStep::Play { index: 1, .. }));
+        q.clear_autoplay();
+        let ids: Vec<String> = q
+            .snapshot()
+            .entries
+            .into_iter()
+            .map(|e| e.track.video_id)
+            .collect();
+        assert_eq!(ids, vec!["seed", "a1"]);
+        assert_eq!(q.current_index(), Some(1));
     }
 }
