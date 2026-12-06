@@ -5,7 +5,10 @@ pub mod innertube;
 pub(crate) mod js;
 pub mod library;
 pub mod lyrics;
+pub mod podcasts;
 pub mod queue;
+pub mod radio;
+pub mod together;
 #[allow(dead_code)]
 pub(crate) mod utf16;
 

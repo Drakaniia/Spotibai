@@ -877,6 +877,39 @@ pub fn parse_playlist(id: &str, resp: &Value) -> PlaylistPage {
     }
 }
 
+pub(super) fn parse_editable_playlist_rows(
+    resp: &Value,
+    first: bool,
+) -> Option<(Vec<Track>, Option<String>)> {
+    let mut shelves = Vec::new();
+    if first {
+        collect_renderers(resp, "musicEditablePlaylistDetailHeaderRenderer", &mut shelves);
+        if shelves.is_empty() {
+            return None;
+        }
+        shelves.clear();
+        collect_renderers(resp, "musicPlaylistShelfRenderer", &mut shelves);
+        if shelves.is_empty() {
+            return Some((Vec::new(), None));
+        }
+    } else {
+        collect_renderers(resp, "musicPlaylistShelfContinuation", &mut shelves);
+        if shelves.is_empty() {
+            collect_renderers(resp, "appendContinuationItemsAction", &mut shelves);
+        }
+    }
+    let shelf = *shelves.first()?;
+    let mut rows = Vec::new();
+    collect_renderers(shelf, "musicResponsiveListItemRenderer", &mut rows);
+    let empty = ExtractedCredits::default();
+    let tracks = rows.into_iter().map(|row| {
+        let track = parse_responsive_track(row, &empty, None)?;
+        track.set_video_id.as_ref().filter(|id| !id.is_empty())?;
+        Some(track)
+    }).collect::<Option<Vec<_>>>()?;
+    Some((tracks, continuation_token(shelf)))
+}
+
 pub fn parse_artist(id: &str, resp: &Value) -> ArtistPage {
     let header = resp
         .pointer("/header/musicImmersiveHeaderRenderer")
@@ -1569,6 +1602,37 @@ mod tests {
         });
         assert!(answered_signed_out(&signed_out));
         assert!(!answered_signed_out(&resp));
+    }
+
+    #[test]
+    fn editable_playlist_tracks_preserve_repeated_videos_and_follow_continuations() {
+        let row = |set_id| json!({
+            "musicResponsiveListItemRenderer": {
+                "playlistItemData": { "videoId": "video", "playlistSetVideoId": set_id },
+                "flexColumns": [{"musicResponsiveListItemFlexColumnRenderer": {
+                    "text": { "runs": [{"text": "Song"}] }
+                }}]
+            }
+        });
+        let first = json!({
+            "header": { "musicEditablePlaylistDetailHeaderRenderer": {} },
+            "contents": { "musicPlaylistShelfRenderer": { "contents": [
+                row("first"), row("second"),
+                {"continuationItemRenderer": {"continuationEndpoint": {"continuationCommand": {"token": "next"}}}}
+            ]}}
+        });
+        let (tracks, next) = parse_editable_playlist_rows(&first, true).unwrap();
+        assert_eq!(tracks.len(), 2);
+        assert_eq!(tracks[0].video_id, tracks[1].video_id);
+        assert_eq!(tracks[1].set_video_id.as_deref(), Some("second"));
+        assert_eq!(next.as_deref(), Some("next"));
+        let more = json!({"onResponseReceivedActions": [
+            {"appendContinuationItemsAction": {"continuationItems": [row("third")]}}
+        ]});
+        let (tracks, next) = parse_editable_playlist_rows(&more, false).unwrap();
+        assert_eq!(tracks[0].set_video_id.as_deref(), Some("third"));
+        assert_eq!(next, None);
+        assert!(parse_editable_playlist_rows(&more, true).is_none());
     }
 
     #[test]

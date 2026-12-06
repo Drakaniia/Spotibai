@@ -6,11 +6,15 @@ use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::catalog::types::{AlbumRef, ArtistRef, HeaderInfo, PlaylistPage, Track};
+
+mod spotify_import;
+use crate::podcasts::{EpisodeProgress, MAX_PROGRESS, PodcastEpisode, PodcastShow, is_finished};
+use crate::radio::{MAX_RECENT_STATIONS, RADIO_PREFIX, RadioStation};
 
 #[derive(Debug, Error)]
 pub enum LibraryError {
@@ -61,6 +65,14 @@ pub struct LibrarySnapshot {
     pub local_playlists: Vec<LocalPlaylistSummary>,
 }
 
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Onboarding {
+    pub pending: bool,
+    pub artists: Vec<SavedItem>,
+}
+
+const ONBOARDING_MIGRATION: i64 = 2;
 const MIGRATIONS: &[(i64, &str)] = &[(
     1,
     r#"
@@ -135,6 +147,59 @@ const MIGRATIONS: &[(i64, &str)] = &[(
         updated_at INTEGER NOT NULL
     );
     "#,
+), (
+    ONBOARDING_MIGRATION,
+    "CREATE TABLE onboarding (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        pending INTEGER NOT NULL,
+        artist_ids_json TEXT NOT NULL DEFAULT '[]'
+    );",
+), (
+    3,
+    r#"
+    CREATE TABLE podcast_subscriptions (
+        browse_id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        author TEXT NOT NULL DEFAULT '',
+        thumbnail_url TEXT,
+        description TEXT,
+        subscribed_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE podcast_progress (
+        video_id TEXT PRIMARY KEY,
+        episode_json TEXT NOT NULL,
+        position_ms INTEGER NOT NULL,
+        duration_ms INTEGER NOT NULL,
+        finished INTEGER NOT NULL DEFAULT 0,
+        updated_at INTEGER NOT NULL
+    );
+    CREATE INDEX idx_podcast_progress_updated ON podcast_progress(updated_at DESC);
+    "#,
+), (
+    4,
+    "CREATE TABLE spotify_imports (
+        playlist_id TEXT PRIMARY KEY,
+        source_title TEXT NOT NULL
+    );
+    CREATE TRIGGER delete_local_spotify_import AFTER DELETE ON playlists
+        BEGIN DELETE FROM spotify_imports WHERE playlist_id = OLD.id; END;",
+), (
+    5,
+    r#"
+    CREATE TABLE radio_favorites (
+        uuid TEXT PRIMARY KEY,
+        station_json TEXT NOT NULL,
+        saved_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE radio_recents (
+        uuid TEXT PRIMARY KEY,
+        station_json TEXT NOT NULL,
+        played_at INTEGER NOT NULL
+    );
+    CREATE INDEX idx_radio_recents_played ON radio_recents(played_at DESC);
+    "#,
 )];
 
 fn now_secs() -> i64 {
@@ -199,7 +264,7 @@ impl LibraryStore {
         let saved_albums = query_saved_items(&conn, "album")?;
         let saved_artists = query_saved_items(&conn, "artist")?;
         let saved_playlists = query_saved_items(&conn, "playlist")?;
-        let local_playlists = query_local_playlists(&conn)?;
+        let local_playlists = query_local_playlists(&conn, false)?;
         Ok(LibrarySnapshot {
             is_remote: false,
             liked_songs,
@@ -208,6 +273,60 @@ impl LibraryStore {
             saved_playlists,
             local_playlists,
         })
+    }
+
+    pub fn onboarding(&self) -> Result<Onboarding, LibraryError> {
+        let conn = self.lock()?;
+        let (pending, ids_json): (bool, String) = conn.query_row(
+            "SELECT pending, artist_ids_json FROM onboarding WHERE id = 1",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )?;
+        let ids: Vec<String> = serde_json::from_str(&ids_json)?;
+        let mut artists = Vec::with_capacity(ids.len());
+        if !ids.is_empty() {
+            let mut saved = query_saved_items(&conn, "artist")?;
+            for id in ids {
+                if let Some(index) = saved.iter().position(|artist| artist.id == id) {
+                    artists.push(saved.swap_remove(index));
+                }
+            }
+        }
+        Ok(Onboarding { pending, artists })
+    }
+
+    pub fn finish_onboarding(&self, artists: &[SavedItem]) -> Result<(), LibraryError> {
+        if artists.len() > 6
+            || artists.iter().any(|artist| {
+                artist.kind != "artist"
+                    || artist.id.trim().is_empty()
+                    || artist.title.trim().is_empty()
+            })
+        {
+            return Err(LibraryError::InvalidInput(
+                "choose up to six valid artists".into(),
+            ));
+        }
+
+        let mut conn = self.lock()?;
+        let tx = conn.transaction()?;
+        let mut ids = Vec::with_capacity(artists.len());
+        for artist in artists {
+            if !ids.contains(&artist.id.as_str()) {
+                insert_saved_item(&tx, artist)?;
+                ids.push(artist.id.as_str());
+            }
+        }
+        if ids.is_empty() {
+            tx.execute("UPDATE onboarding SET pending = 0 WHERE id = 1", [])?;
+        } else {
+            tx.execute(
+                "UPDATE onboarding SET pending = 0, artist_ids_json = ?1 WHERE id = 1",
+                [serde_json::to_string(&ids)?],
+            )?;
+        }
+        tx.commit()?;
+        Ok(())
     }
 
     pub fn is_liked(&self, video_id: &str) -> Result<bool, LibraryError> {
@@ -272,18 +391,7 @@ impl LibraryStore {
         if removed > 0 {
             return Ok(false);
         }
-        conn.execute(
-            "INSERT INTO saved_items (kind, id, title, subtitle, thumbnail_url, saved_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-            params![
-                item.kind,
-                item.id,
-                item.title,
-                item.subtitle,
-                item.thumbnail.as_deref(),
-                now_millis(),
-            ],
-        )?;
+        insert_saved_item(&conn, item)?;
         Ok(true)
     }
 
@@ -348,26 +456,8 @@ impl LibraryStore {
             params![playlist_id],
             |row| row.get(0),
         )?;
-        let artists_json = serde_json::to_string(&track.artists)?;
         let now = now_millis();
-        conn.execute(
-            "INSERT OR REPLACE INTO playlist_tracks
-             (playlist_id, video_id, position, title, artists_json, album_id, album_name, duration_sec, explicit, thumbnail_url, added_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
-            params![
-                playlist_id,
-                track.video_id,
-                next_pos,
-                track.title,
-                artists_json,
-                track.album.as_ref().and_then(|a| a.id.as_deref()),
-                track.album.as_ref().map(|a| a.name.as_str()),
-                track.duration_sec.map(i64::from),
-                i64::from(track.explicit),
-                track.thumbnail.as_deref(),
-                now,
-            ],
-        )?;
+        put_playlist_track(&conn, playlist_id, next_pos, track, now)?;
         conn.execute(
             "UPDATE playlists SET updated_at = ?1 WHERE id = ?2",
             params![now, playlist_id],
@@ -555,16 +645,298 @@ impl LibraryStore {
         )?;
         Ok(deleted)
     }
+
+    // --- Podcasts ---
+
+    pub fn list_podcast_shows(&self) -> Result<Vec<PodcastShow>, LibraryError> {
+        let conn = self.lock()?;
+        let mut stmt = conn.prepare(
+            "SELECT browse_id, title, author, thumbnail_url, description
+             FROM podcast_subscriptions
+             ORDER BY subscribed_at DESC",
+        )?;
+        let rows = stmt
+            .query_map([], |r| {
+                Ok(PodcastShow {
+                    browse_id: r.get(0)?,
+                    title: r.get(1)?,
+                    author: r.get(2)?,
+                    thumbnail_url: r.get(3)?,
+                    description: r.get(4)?,
+                })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
+    }
+
+    pub fn is_podcast_subscribed(&self, browse_id: &str) -> Result<bool, LibraryError> {
+        let conn = self.lock()?;
+        let exists: Option<i64> = conn
+            .query_row(
+                "SELECT 1 FROM podcast_subscriptions WHERE browse_id = ?1",
+                params![browse_id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        Ok(exists.is_some())
+    }
+
+    /// Toggles subscription for a podcast show. Returns `true` if now subscribed.
+    pub fn toggle_podcast_show(&self, show: &PodcastShow) -> Result<bool, LibraryError> {
+        if show.browse_id.trim().is_empty() {
+            return Err(LibraryError::InvalidInput("empty podcast browse_id".into()));
+        }
+        let conn = self.lock()?;
+        let deleted = conn.execute(
+            "DELETE FROM podcast_subscriptions WHERE browse_id = ?1",
+            params![show.browse_id],
+        )?;
+        if deleted > 0 {
+            return Ok(false);
+        }
+        conn.execute(
+            "INSERT INTO podcast_subscriptions (browse_id, title, author, thumbnail_url, description, subscribed_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![
+                show.browse_id,
+                show.title,
+                show.author,
+                show.thumbnail_url,
+                show.description,
+                now_millis(),
+            ],
+        )?;
+        Ok(true)
+    }
+
+    pub fn save_episode_progress(
+        &self,
+        episode: &PodcastEpisode,
+        position_ms: i64,
+        duration_ms: i64,
+        finished_override: Option<bool>,
+    ) -> Result<EpisodeProgress, LibraryError> {
+        if episode.video_id.trim().is_empty() {
+            return Err(LibraryError::InvalidInput("empty episode video_id".into()));
+        }
+        let pos = position_ms.max(0);
+        let dur = duration_ms.max(0);
+        let finished = finished_override.unwrap_or_else(|| is_finished(pos, dur));
+        let updated_at = now_millis();
+        let episode_json = serde_json::to_string(episode)?;
+        let conn = self.lock()?;
+        conn.execute(
+            "INSERT INTO podcast_progress (video_id, episode_json, position_ms, duration_ms, finished, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+             ON CONFLICT(video_id) DO UPDATE SET
+               episode_json = excluded.episode_json,
+               position_ms = excluded.position_ms,
+               duration_ms = excluded.duration_ms,
+               finished = excluded.finished,
+               updated_at = excluded.updated_at",
+            params![
+                episode.video_id,
+                episode_json,
+                pos,
+                dur,
+                if finished { 1i64 } else { 0i64 },
+                updated_at,
+            ],
+        )?;
+        conn.execute(
+            "DELETE FROM podcast_progress WHERE video_id NOT IN (
+                SELECT video_id FROM podcast_progress ORDER BY updated_at DESC LIMIT ?1
+             )",
+            params![MAX_PROGRESS as i64],
+        )?;
+        Ok(EpisodeProgress::new(
+            episode.clone(),
+            pos,
+            dur,
+            updated_at,
+            finished,
+        ))
+    }
+
+    pub fn get_episode_progress(&self, video_id: &str) -> Result<Option<EpisodeProgress>, LibraryError> {
+        let conn = self.lock()?;
+        let row: Option<(String, i64, i64, i64, i64)> = conn
+            .query_row(
+                "SELECT episode_json, position_ms, duration_ms, finished, updated_at
+                 FROM podcast_progress
+                 WHERE video_id = ?1",
+                params![video_id],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+            )
+            .optional()?;
+        let Some((episode_json, pos, dur, fin, updated_at)) = row else {
+            return Ok(None);
+        };
+        let episode: PodcastEpisode = serde_json::from_str(&episode_json)?;
+        Ok(Some(EpisodeProgress::new(
+            episode,
+            pos,
+            dur,
+            updated_at,
+            fin != 0,
+        )))
+    }
+
+    pub fn list_episode_progress(&self) -> Result<Vec<EpisodeProgress>, LibraryError> {
+        let conn = self.lock()?;
+        let mut stmt = conn.prepare(
+            "SELECT episode_json, position_ms, duration_ms, finished, updated_at
+             FROM podcast_progress
+             ORDER BY updated_at DESC",
+        )?;
+        let rows = stmt
+            .query_map([], |r| {
+                let episode_json: String = r.get(0)?;
+                let pos: i64 = r.get(1)?;
+                let dur: i64 = r.get(2)?;
+                let fin: i64 = r.get(3)?;
+                let updated_at: i64 = r.get(4)?;
+                Ok((episode_json, pos, dur, fin, updated_at))
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut out = Vec::with_capacity(rows.len());
+        for (episode_json, pos, dur, fin, updated_at) in rows {
+            if let Ok(episode) = serde_json::from_str::<PodcastEpisode>(&episode_json) {
+                out.push(EpisodeProgress::new(episode, pos, dur, updated_at, fin != 0));
+            }
+        }
+        Ok(out)
+    }
+
+    // --- Internet Radio ---
+
+    pub fn list_radio_favorites(&self) -> Result<Vec<RadioStation>, LibraryError> {
+        let conn = self.lock()?;
+        let mut stmt = conn.prepare(
+            "SELECT station_json FROM radio_favorites ORDER BY saved_at DESC",
+        )?;
+        let rows = stmt
+            .query_map([], |r| r.get::<_, String>(0))?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows
+            .into_iter()
+            .filter_map(|raw| serde_json::from_str::<RadioStation>(&raw).ok())
+            .collect())
+    }
+
+    pub fn is_radio_favorite(&self, uuid: &str) -> Result<bool, LibraryError> {
+        let conn = self.lock()?;
+        let exists: Option<i64> = conn
+            .query_row(
+                "SELECT 1 FROM radio_favorites WHERE uuid = ?1",
+                params![uuid],
+                |r| r.get(0),
+            )
+            .optional()?;
+        Ok(exists.is_some())
+    }
+
+    /// Toggles favorite status for a radio station. Returns `true` if now favorited.
+    pub fn toggle_radio_favorite(&self, station: &RadioStation) -> Result<bool, LibraryError> {
+        if station.uuid.trim().is_empty() {
+            return Err(LibraryError::InvalidInput("empty radio station uuid".into()));
+        }
+        let conn = self.lock()?;
+        let deleted = conn.execute(
+            "DELETE FROM radio_favorites WHERE uuid = ?1",
+            params![station.uuid],
+        )?;
+        if deleted > 0 {
+            return Ok(false);
+        }
+        let json = serde_json::to_string(station)?;
+        conn.execute(
+            "INSERT INTO radio_favorites (uuid, station_json, saved_at) VALUES (?1, ?2, ?3)",
+            params![station.uuid, json, now_millis()],
+        )?;
+        Ok(true)
+    }
+
+    pub fn save_radio_favorite(&self, station: &RadioStation) -> Result<(), LibraryError> {
+        let json = serde_json::to_string(station)?;
+        let conn = self.lock()?;
+        conn.execute(
+            "INSERT INTO radio_favorites (uuid, station_json, saved_at)
+             VALUES (?1, ?2, ?3)
+             ON CONFLICT(uuid) DO UPDATE SET station_json = excluded.station_json, saved_at = excluded.saved_at",
+            params![station.uuid, json, now_millis()],
+        )?;
+        Ok(())
+    }
+
+    pub fn remove_radio_favorite(&self, uuid: &str) -> Result<(), LibraryError> {
+        let conn = self.lock()?;
+        conn.execute("DELETE FROM radio_favorites WHERE uuid = ?1", params![uuid])?;
+        Ok(())
+    }
+
+    pub fn record_radio_play(&self, station: &RadioStation) -> Result<(), LibraryError> {
+        if station.uuid.trim().is_empty() {
+            return Ok(());
+        }
+        let json = serde_json::to_string(station)?;
+        let conn = self.lock()?;
+        conn.execute(
+            "INSERT INTO radio_recents (uuid, station_json, played_at)
+             VALUES (?1, ?2, ?3)
+             ON CONFLICT(uuid) DO UPDATE SET station_json = excluded.station_json, played_at = excluded.played_at",
+            params![station.uuid, json, now_millis()],
+        )?;
+        conn.execute(
+            "DELETE FROM radio_recents WHERE uuid NOT IN (
+                SELECT uuid FROM radio_recents ORDER BY played_at DESC LIMIT ?1
+             )",
+            params![MAX_RECENT_STATIONS as i64],
+        )?;
+        Ok(())
+    }
+
+    pub fn list_radio_recents(&self) -> Result<Vec<RadioStation>, LibraryError> {
+        let conn = self.lock()?;
+        let mut stmt = conn.prepare(
+            "SELECT station_json FROM radio_recents ORDER BY played_at DESC",
+        )?;
+        let rows = stmt
+            .query_map([], |r| r.get::<_, String>(0))?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows
+            .into_iter()
+            .filter_map(|raw| serde_json::from_str::<RadioStation>(&raw).ok())
+            .collect())
+    }
+
+    pub fn find_radio_station(&self, id_or_uuid: &str) -> Result<Option<RadioStation>, LibraryError> {
+        let uuid = id_or_uuid.strip_prefix(RADIO_PREFIX).unwrap_or(id_or_uuid);
+        let conn = self.lock()?;
+        for table in ["radio_favorites", "radio_recents"] {
+            let sql = format!("SELECT station_json FROM {table} WHERE uuid = ?1");
+            if let Some(raw) = conn
+                .query_row(&sql, params![uuid], |r| r.get::<_, String>(0))
+                .optional()?
+            {
+                if let Ok(station) = serde_json::from_str::<RadioStation>(&raw) {
+                    return Ok(Some(station));
+                }
+            }
+        }
+        Ok(None)
+    }
 }
 
 fn run_migrations(conn: &mut Connection, migrations: &[(i64, &str)]) -> Result<(), LibraryError> {
-    conn.execute_batch(
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    tx.execute_batch(
         "CREATE TABLE IF NOT EXISTS schema_migrations (
             version INTEGER PRIMARY KEY,
             applied_at INTEGER NOT NULL
         );",
     )?;
-    let current: i64 = conn.query_row(
+    let current: i64 = tx.query_row(
         "SELECT COALESCE(MAX(version), 0) FROM schema_migrations",
         [],
         |r| r.get(0),
@@ -573,14 +945,35 @@ fn run_migrations(conn: &mut Connection, migrations: &[(i64, &str)]) -> Result<(
         if version <= current {
             continue;
         }
-        let tx = conn.transaction()?;
         tx.execute_batch(sql)?;
+        if version == ONBOARDING_MIGRATION {
+            tx.execute(
+                "INSERT INTO onboarding (id, pending) VALUES (1, ?1)",
+                [current == 0],
+            )?;
+        }
         tx.execute(
             "INSERT INTO schema_migrations (version, applied_at) VALUES (?1, ?2)",
             params![version, now_secs()],
         )?;
-        tx.commit()?;
     }
+    tx.commit()?;
+    Ok(())
+}
+
+fn insert_saved_item(conn: &Connection, item: &SavedItem) -> Result<(), LibraryError> {
+    conn.execute(
+        "INSERT INTO saved_items (kind, id, title, subtitle, thumbnail_url, saved_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT (kind, id) DO NOTHING",
+        params![
+            item.kind,
+            item.id,
+            item.title,
+            item.subtitle,
+            item.thumbnail,
+            now_millis(),
+        ],
+    )?;
     Ok(())
 }
 
@@ -641,16 +1034,32 @@ fn query_saved_items(conn: &Connection, kind: &str) -> Result<Vec<SavedItem>, Li
     Ok(rows)
 }
 
-fn query_local_playlists(conn: &Connection) -> Result<Vec<LocalPlaylistSummary>, LibraryError> {
+fn put_playlist_track(conn: &Connection, id: &str, position: i64, track: &Track, added_at: i64) -> Result<(), LibraryError> {
+    conn.execute(
+        "INSERT OR REPLACE INTO playlist_tracks
+         (playlist_id, video_id, position, title, artists_json, album_id, album_name, duration_sec, explicit, thumbnail_url, added_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+        params![
+            id, track.video_id, position, track.title, serde_json::to_string(&track.artists)?,
+            track.album.as_ref().and_then(|album| album.id.as_deref()),
+            track.album.as_ref().map(|album| album.name.as_str()),
+            track.duration_sec.map(i64::from), i64::from(track.explicit), track.thumbnail.as_deref(), added_at,
+        ],
+    )?;
+    Ok(())
+}
+
+fn query_local_playlists(conn: &Connection, imported_only: bool) -> Result<Vec<LocalPlaylistSummary>, LibraryError> {
     let mut stmt = conn.prepare(
         "SELECT p.id, p.title, p.description, p.updated_at,
                 (SELECT COUNT(*) FROM playlist_tracks pt WHERE pt.playlist_id = p.id) AS cnt,
                 (SELECT pt.thumbnail_url FROM playlist_tracks pt WHERE pt.playlist_id = p.id ORDER BY pt.position ASC LIMIT 1) AS thumb
          FROM playlists p
+         WHERE NOT ?1 OR EXISTS (SELECT 1 FROM spotify_imports WHERE playlist_id = p.id)
          ORDER BY p.updated_at DESC",
     )?;
     let rows = stmt
-        .query_map([], |r| {
+        .query_map([imported_only], |r| {
             Ok(LocalPlaylistSummary {
                 id: r.get(0)?,
                 title: r.get(1)?,
@@ -752,18 +1161,64 @@ mod tests {
     }
 
     #[test]
+    fn onboarding_is_pending_for_fresh_libraries_only() {
+        let fresh = LibraryStore::open_in_memory().unwrap();
+        assert!(fresh.onboarding().unwrap().pending);
+
+        let mut conn = Connection::open_in_memory().unwrap();
+        run_migrations(&mut conn, &MIGRATIONS[..1]).unwrap();
+        run_migrations(&mut conn, MIGRATIONS).unwrap();
+        let upgraded = LibraryStore { conn: Mutex::new(conn) };
+        assert!(!upgraded.onboarding().unwrap().pending);
+    }
+
+    #[test]
+    fn onboarding_saves_artists_once_and_keeps_them_when_replay_is_skipped() {
+        let store = LibraryStore::open_in_memory().unwrap();
+        let artist = SavedItem {
+            kind: "artist".into(),
+            id: "UC_dp".into(),
+            title: "Daft Punk".into(),
+            subtitle: "Artist".into(),
+            thumbnail: None,
+            playlist_id: None,
+        };
+
+        let invalid = SavedItem {
+            kind: "album".into(),
+            ..artist.clone()
+        };
+        assert!(store.finish_onboarding(&[artist.clone(), invalid]).is_err());
+        assert!(store.onboarding().unwrap().pending);
+        assert!(store.snapshot().unwrap().saved_artists.is_empty());
+
+        store
+            .finish_onboarding(&[artist.clone(), artist.clone()])
+            .unwrap();
+        store.finish_onboarding(&[]).unwrap();
+        let onboarding = store.onboarding().unwrap();
+        assert!(!onboarding.pending);
+        assert_eq!(onboarding.artists, vec![artist.clone()]);
+        assert_eq!(store.snapshot().unwrap().saved_artists, vec![artist.clone()]);
+
+        assert!(!store.toggle_save_item(&artist).unwrap());
+        assert!(store.onboarding().unwrap().artists.is_empty());
+    }
+
+    #[test]
     fn failed_migration_rolls_back_leaving_db_untouched() {
         let mut conn = Connection::open_in_memory().unwrap();
         run_migrations(&mut conn, MIGRATIONS).unwrap();
+        let newest = MIGRATIONS.last().unwrap().0;
         let bad = &[(
-            2,
+            newest + 1,
             "CREATE TABLE temp_ok (id INT); INVALID SQL SYNTAX HERE;",
         )];
         assert!(run_migrations(&mut conn, bad).is_err());
         let version: i64 = conn
             .query_row("SELECT MAX(version) FROM schema_migrations", [], |r| r.get(0))
             .unwrap();
-        assert_eq!(version, 1);
+        assert_eq!(version, newest);
         let temp_exists: Option<String> = conn
             .query_row(
                 "SELECT name FROM sqlite_master WHERE type='table' AND name='temp_ok'",
@@ -773,5 +1228,81 @@ mod tests {
             .optional()
             .unwrap();
         assert!(temp_exists.is_none());
+    }
+
+    #[test]
+    fn podcast_subscriptions_and_progress_round_trip() {
+        let store = LibraryStore::open_in_memory().unwrap();
+        let show = PodcastShow {
+            browse_id: "MPSP123".into(),
+            title: "Syntax".into(),
+            author: "Wes & Scott".into(),
+            thumbnail_url: Some("https://img/show.jpg".into()),
+            description: Some("Web dev".into()),
+        };
+        assert!(!store.is_podcast_subscribed("MPSP123").unwrap());
+        assert!(store.toggle_podcast_show(&show).unwrap());
+        assert!(store.is_podcast_subscribed("MPSP123").unwrap());
+        assert_eq!(store.list_podcast_shows().unwrap(), vec![show.clone()]);
+        assert!(!store.toggle_podcast_show(&show).unwrap());
+        assert!(store.list_podcast_shows().unwrap().is_empty());
+
+        let ep = PodcastEpisode {
+            video_id: "ep_1".into(),
+            title: "Episode 1".into(),
+            show_title: "Syntax".into(),
+            show_browse_id: Some("MPSP123".into()),
+            thumbnail_url: None,
+            description: None,
+            published: Some("1d ago".into()),
+            duration_text: Some("40 min".into()),
+            played_percent: 0,
+        };
+        let saved = store
+            .save_episode_progress(&ep, 120_000, 2_400_000, None)
+            .unwrap();
+        assert_eq!(saved.resume_at(), Some(120_000));
+        assert!(saved.in_progress());
+        let fetched = store.get_episode_progress("ep_1").unwrap().unwrap();
+        assert_eq!(fetched.position_ms, 120_000);
+        assert_eq!(store.list_episode_progress().unwrap().len(), 1);
+
+        let finished = store
+            .save_episode_progress(&ep, 2_390_000, 2_400_000, None)
+            .unwrap();
+        assert!(finished.finished);
+        assert_eq!(finished.resume_at(), None);
+    }
+
+    #[test]
+    fn radio_favorites_and_recents_round_trip() {
+        let store = LibraryStore::open_in_memory().unwrap();
+        let st = RadioStation {
+            uuid: "st-1".into(),
+            name: "SomaFM Groove Salad".into(),
+            stream_url: "https://ice.somafm.com/groovesalad-128-mp3".into(),
+            favicon: None,
+            homepage: None,
+            tags: vec!["ambient".into(), "chill".into()],
+            country: Some("United States".into()),
+            country_code: Some("US".into()),
+            codec: Some("MP3".into()),
+            bitrate: 128,
+            hls: false,
+        };
+        assert!(!store.is_radio_favorite("st-1").unwrap());
+        assert!(store.toggle_radio_favorite(&st).unwrap());
+        assert!(store.is_radio_favorite("st-1").unwrap());
+        assert_eq!(store.list_radio_favorites().unwrap(), vec![st.clone()]);
+        assert_eq!(
+            store.find_radio_station("radio:st-1").unwrap(),
+            Some(st.clone())
+        );
+
+        store.record_radio_play(&st).unwrap();
+        assert_eq!(store.list_radio_recents().unwrap(), vec![st.clone()]);
+
+        assert!(!store.toggle_radio_favorite(&st).unwrap());
+        assert!(store.list_radio_favorites().unwrap().is_empty());
     }
 }

@@ -3,7 +3,10 @@
 
 pub mod clients;
 pub mod parser;
+mod playlist_import;
+pub use playlist_import::YOUTUBE_PLAYLIST_LIMIT;
 pub mod potoken;
+pub mod walk;
 
 use std::collections::{BTreeMap, HashSet};
 use std::sync::{Arc, LazyLock};
