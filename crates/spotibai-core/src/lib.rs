@@ -1,5 +1,6 @@
 pub mod catalog;
 pub mod credits;
+pub mod downloads;
 pub mod innertube;
 #[allow(dead_code)]
 pub(crate) mod js;

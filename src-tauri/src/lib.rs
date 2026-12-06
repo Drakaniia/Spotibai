@@ -1,4 +1,5 @@
 mod auth;
+mod downloads;
 mod playback;
 mod cast;
 mod together;
@@ -14,7 +15,10 @@ use spotibai_core::catalog::types::{
 };
 use spotibai_core::innertube::InnertubeClient;
 use spotibai_core::innertube::potoken::{self, IntegrityToken, PoTokenPair};
-use spotibai_core::library::{LibrarySnapshot, LibraryStore, LocalPlaylistSummary, Onboarding, SavedItem};
+use spotibai_core::library::{
+    DownloadEntry, DownloadSettings, DownloadedList, LibrarySnapshot, LibraryStore,
+    LocalPlaylistSummary, Onboarding, SavedItem, StorageStats,
+};
 use spotibai_core::lyrics::providers::{
     LyricsQuery, LyricsRepository, LyricsResult, resolve_source_order,
 };
@@ -27,6 +31,7 @@ use spotibai_core::together::RoomView;
 use tauri::{Manager, State};
 
 use auth::{AuthController, AuthState};
+use downloads::{DownloadManager, DownloadsSnapshot};
 use playback::{PlaybackController, PlayerHydration};
 use together::TogetherController;
 
@@ -37,6 +42,7 @@ struct AppState {
     library: Arc<LibraryStore>,
     lyrics: LyricsRepository,
     auth: AuthController,
+    downloads: DownloadManager,
     playback: PlaybackController,
     together: TogetherController,
     playlist_edits: tokio::sync::Mutex<()>,
@@ -769,8 +775,94 @@ async fn player_cycle_repeat(state: State<'_, AppState>) -> Result<(), String> {
 }
 
 #[tauri::command]
+async fn player_set_autoplay(state: State<'_, AppState>, enabled: bool) -> Result<(), String> {
+    state.playback.set_autoplay(enabled).await
+}
+
+#[tauri::command]
 fn player_set_po_token(state: State<'_, AppState>, po_token: Option<PoTokenPair>) {
-    state.playback.set_po_token(po_token);
+    state.playback.set_po_token(po_token.clone());
+    state.downloads.set_po_token(po_token);
+}
+
+#[tauri::command]
+fn desktop_player_event(
+    #[allow(unused_variables)] app: tauri::AppHandle,
+    #[allow(unused_variables)] event: tauri_plugin_spotibai_player::PlayerEvent,
+) {
+    #[cfg(desktop)]
+    {
+        use tauri_plugin_spotibai_player::PlayerExt;
+        app.player().report_event(event);
+    }
+}
+
+#[tauri::command]
+fn downloads_get_snapshot(state: State<'_, AppState>) -> Result<DownloadsSnapshot, String> {
+    state.downloads.snapshot()
+}
+
+#[tauri::command]
+fn downloads_enqueue_track(state: State<'_, AppState>, track: Track) -> Result<DownloadEntry, String> {
+    state.downloads.enqueue_track(track)
+}
+
+#[tauri::command]
+fn downloads_enqueue_list(state: State<'_, AppState>, list: DownloadedList) -> Result<(), String> {
+    state.downloads.enqueue_list(list)
+}
+
+#[tauri::command]
+fn downloads_retry_track(state: State<'_, AppState>, video_id: String) -> Result<(), String> {
+    state.downloads.retry_track(&video_id)
+}
+
+#[tauri::command]
+fn downloads_remove_track(state: State<'_, AppState>, video_id: String) -> Result<(), String> {
+    state.downloads.remove_track(&video_id)
+}
+
+#[tauri::command]
+fn downloads_remove_list(state: State<'_, AppState>, id: String) -> Result<(), String> {
+    state.downloads.remove_list(&id)
+}
+
+#[tauri::command]
+fn downloads_get_list(state: State<'_, AppState>, id: String) -> Result<Option<DownloadedList>, String> {
+    state
+        .library
+        .get_downloaded_list(&id)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn downloads_update_settings(
+    state: State<'_, AppState>,
+    settings: DownloadSettings,
+) -> Result<DownloadSettings, String> {
+    state.downloads.update_settings(settings).await
+}
+
+#[tauri::command]
+async fn downloads_run_smart_now(state: State<'_, AppState>) -> Result<usize, String> {
+    state.downloads.run_smart_downloads().await
+}
+
+#[tauri::command]
+fn downloads_clear_cache(state: State<'_, AppState>) -> Result<StorageStats, String> {
+    state.downloads.clear_audio_cache()
+}
+
+#[tauri::command]
+fn downloads_set_device_conditions(
+    state: State<'_, AppState>,
+    on_wifi: bool,
+    battery_pct: u8,
+    charging: bool,
+) {
+    state
+        .downloads
+        .set_device_conditions(on_wifi, battery_pct, charging);
 }
 
 #[tauri::command]
@@ -820,8 +912,14 @@ pub fn run() {
             let podcasts = PodcastService::new(innertube.clone());
             let auth = AuthController::new(app.handle().clone(), catalog.clone(), Arc::clone(&library));
             auth.restore_on_startup();
-            let playback =
-                PlaybackController::new(app.handle().clone(), innertube, Arc::clone(&library));
+            let downloads =
+                DownloadManager::new(app.handle().clone(), innertube.clone(), Arc::clone(&library));
+            let playback = PlaybackController::new(
+                app.handle().clone(),
+                innertube,
+                Arc::clone(&library),
+                downloads.clone(),
+            );
             let together = TogetherController::new(app.handle().clone(), playback.clone());
             app.manage(AppState {
                 catalog,
@@ -830,6 +928,7 @@ pub fn run() {
                 library,
                 lyrics: LyricsRepository::new(),
                 auth,
+                downloads,
                 playback,
                 together,
                 playlist_edits: tokio::sync::Mutex::new(()),
@@ -897,7 +996,20 @@ pub fn run() {
             player_seek,
             player_toggle_shuffle,
             player_cycle_repeat,
+            player_set_autoplay,
             player_set_po_token,
+            desktop_player_event,
+            downloads_get_snapshot,
+            downloads_enqueue_track,
+            downloads_enqueue_list,
+            downloads_retry_track,
+            downloads_remove_track,
+            downloads_remove_list,
+            downloads_get_list,
+            downloads_update_settings,
+            downloads_run_smart_now,
+            downloads_clear_cache,
+            downloads_set_device_conditions,
             ensure_visitor_data,
             fetch_botguard_challenge,
             generate_integrity_token,

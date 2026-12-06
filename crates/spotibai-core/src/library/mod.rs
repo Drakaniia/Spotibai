@@ -12,7 +12,9 @@ use thiserror::Error;
 
 use crate::catalog::types::{AlbumRef, ArtistRef, HeaderInfo, PlaylistPage, Track};
 
+mod downloads;
 mod spotify_import;
+pub use downloads::*;
 use crate::podcasts::{EpisodeProgress, MAX_PROGRESS, PodcastEpisode, PodcastShow, is_finished};
 use crate::radio::{MAX_RECENT_STATIONS, RADIO_PREFIX, RadioStation};
 
@@ -199,6 +201,52 @@ const MIGRATIONS: &[(i64, &str)] = &[(
         played_at INTEGER NOT NULL
     );
     CREATE INDEX idx_radio_recents_played ON radio_recents(played_at DESC);
+    "#,
+), (
+    6,
+    r#"
+    CREATE TABLE downloads (
+        video_id TEXT PRIMARY KEY,
+        state TEXT NOT NULL,
+        bytes_downloaded INTEGER NOT NULL DEFAULT 0,
+        total_bytes INTEGER,
+        file_path TEXT,
+        exported_path TEXT,
+        mime_type TEXT,
+        error TEXT,
+        smart_download INTEGER NOT NULL DEFAULT 0,
+        added_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        track_json TEXT NOT NULL
+    );
+    CREATE INDEX idx_downloads_state_added ON downloads(state, added_at DESC);
+
+    CREATE TABLE downloaded_lists (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        title TEXT NOT NULL,
+        subtitle TEXT NOT NULL DEFAULT '',
+        thumbnail TEXT,
+        meta TEXT NOT NULL DEFAULT '',
+        tracks_json TEXT NOT NULL,
+        added_at INTEGER NOT NULL
+    );
+    CREATE INDEX idx_downloaded_lists_added ON downloaded_lists(added_at DESC);
+
+    CREATE TABLE audio_cache (
+        video_id TEXT PRIMARY KEY,
+        file_path TEXT NOT NULL,
+        bytes INTEGER NOT NULL DEFAULT 0,
+        mime_type TEXT,
+        last_accessed_at INTEGER NOT NULL,
+        created_at INTEGER NOT NULL
+    );
+    CREATE INDEX idx_audio_cache_lru ON audio_cache(last_accessed_at ASC);
+
+    CREATE TABLE download_settings (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        settings_json TEXT NOT NULL
+    );
     "#,
 )];
 
