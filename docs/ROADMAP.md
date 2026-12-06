@@ -57,5 +57,5 @@ SPEC §10.
 - iOS build and verification (Mac or GitHub Actions macOS runner, Apple Developer account).
 - Offline downloads.
 - Podcasts tab, radio, Listen Together.
-- Spotify playlist import (port `trackMatcher.ts` via rust-anything).
+- Implemented Spotify playlist import and export-based refresh with on-device and YouTube Music destinations.
 - Desktop as a shipped product.

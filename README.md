@@ -44,6 +44,7 @@ Spotibai is a mobile-first YouTube Music player powered by a shared Rust core (`
 - **Native playback & queue** — Rust-managed playback queue driving native audio (`Media3 / ExoPlayer` on Android, `AVPlayer` on iOS) with background playback, lock-screen / media controls, shuffle, repeat, and a 100 MB on-device stream cache.
 - **Synced lyrics** — Line-by-line and word-by-word (`LRC` / `TTML`) synced lyrics with customizable source priority, large-text mode, and local lyrics caching.
 - **Local & remote library** — Browse your on-device SQLite library anonymously (songs, albums, artists, playlists) or sign in via Google WebView to switch to your YouTube Music library.
+- **Spotify playlist import** — Choose the Playlist JSON files from your Spotify account data export in **Library**. Save a matched playlist on this device or in YouTube Music. To update it, open the playlist, choose **Refresh from Spotify export**, and review the changes before applying them.
 - **Appearance & theming** — Pure black OLED mode, dynamic colors extracted from album artwork, custom accent color picker, Light / Dark / Automatic page tones, Liquid Glass dock on supported WebViews, and reduced-motion support.
 - **Private by default** — No telemetry, no ads, and no Spotibai account. Session cookies are stored in OS secure storage (Android Keystore / iOS Keychain) and wiped on sign-out.
 - **Rust core + Svelte 5 UI** — InnerTube client, catalog mappers, queue engine, lyrics parser, and SQLite persistence live in `crates/spotibai-core` for fast, native performance.
@@ -102,7 +103,6 @@ Planned for Phase 2:
 - iOS build verification and packaging
 - Offline downloads
 - Podcasts, radio, and Listen Together
-- Spotify playlist import
 - Full desktop release support
 
 ## FAQ
