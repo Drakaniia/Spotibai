@@ -134,13 +134,14 @@ impl TogetherController {
         *self.cmd_tx.lock().unwrap() = Some(cmd_tx);
 
         let relays: Vec<String> = RELAYS.iter().map(|s| (*s).to_string()).collect();
-        let pool = spawn_relay_pool(relays, filter, ev_tx, conn_tx);
 
         let app = self.app.clone();
         let playback = self.playback.clone();
         let last_view = Arc::clone(&self.last_view);
 
         tauri::async_runtime::spawn(async move {
+            // Spawn relay tasks inside Tauri's Tokio runtime; sync commands run off-runtime.
+            let pool = spawn_relay_pool(relays, filter, ev_tx, conn_tx);
             let mut ticker = tokio::time::interval(Duration::from_millis(400));
             loop {
                 let fx: Option<StepEffects> = tokio::select! {
