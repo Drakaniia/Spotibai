@@ -4,10 +4,13 @@
 use std::sync::{Arc, Mutex};
 
 use serde::Serialize;
-use spotibai_core::catalog::types::Track;
+use spotibai_core::catalog::types::{Track, TrackSource};
 use spotibai_core::innertube::InnertubeClient;
 use spotibai_core::innertube::potoken::PoTokenPair;
 use spotibai_core::library::LibraryStore;
+use spotibai_core::podcasts::PodcastEpisode;
+use spotibai_core::radio::{RadioStation, is_radio_id};
+use spotibai_core::together::{LocalPlayerSnapshot, RoomTrack};
 use spotibai_core::queue::state::{QueueSnapshot, QueueState, QueueStep, RepeatMode};
 use tauri::{AppHandle, Emitter};
 use tauri_plugin_spotibai_player::{
@@ -26,6 +29,8 @@ pub struct PlayerStateSnapshot {
     pub source_title: String,
     pub shuffle: bool,
     pub repeat: RepeatMode,
+    pub is_podcast: bool,
+    pub live: bool,
     pub error: Option<String>,
 }
 
@@ -48,6 +53,8 @@ struct PlaybackState {
     ended_gen: Option<u64>,
     retried_this_track: bool,
     po_token: Option<PoTokenPair>,
+    active_episode: Option<PodcastEpisode>,
+    last_saved_progress_ms: i64,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -67,8 +74,17 @@ enum FailureRecovery {
 
 impl PlaybackState {
     fn snapshot(&self) -> PlayerStateSnapshot {
+        let current_track = self.queue.current_track().cloned();
+        let is_podcast = current_track
+            .as_ref()
+            .zip(self.active_episode.as_ref())
+            .is_some_and(|(t, ep)| t.video_id == ep.video_id);
+        let live = current_track.as_ref().is_some_and(|t| {
+            is_radio_id(&t.video_id)
+                || matches!(t.source, Some(TrackSource::Url { live: true, .. }))
+        });
         PlayerStateSnapshot {
-            current_track: self.queue.current_track().cloned(),
+            current_track,
             current_index: self.queue.current_index(),
             playing: self.playing,
             buffering: self.buffering,
@@ -77,6 +93,8 @@ impl PlaybackState {
             source_title: self.queue.source_title().to_string(),
             shuffle: self.queue.shuffle(),
             repeat: self.queue.repeat(),
+            is_podcast,
+            live,
             error: self.error.clone(),
         }
     }
@@ -198,6 +216,69 @@ impl PlaybackController {
         }
     }
 
+    pub fn local_together_snapshot(&self) -> LocalPlayerSnapshot {
+        let st = self.inner.state.lock().unwrap();
+        let current = st.queue.current_track();
+        let current_id = current.map(|t| t.video_id.clone());
+        let current_track = current.and_then(RoomTrack::from_track);
+        let q = st.queue.snapshot();
+        let start = q.current_index.map(|i| i + 1).unwrap_or(0);
+        let upcoming = q
+            .entries
+            .into_iter()
+            .skip(start)
+            .filter_map(|e| RoomTrack::from_track(&e.track))
+            .take(10)
+            .collect();
+        LocalPlayerSnapshot {
+            current_id,
+            current_track,
+            upcoming,
+            playing: st.playing,
+            buffering: st.buffering,
+            position_ms: st.position_ms,
+        }
+    }
+
+    pub async fn play_context_at(
+        &self,
+        tracks: Vec<Track>,
+        start_index: usize,
+        source_title: String,
+        start_ms: i64,
+        play: bool,
+    ) -> Result<(), String> {
+        self.flush_podcast_progress(false);
+        let next = {
+            let mut st = self.inner.state.lock().unwrap();
+            st.active_episode = None;
+            st.last_saved_progress_ms = 0;
+            match st.queue.play_context(tracks, start_index, source_title) {
+                Some(track) => {
+                    st.playback_gen += 1;
+                    st.ended_gen = None;
+                    st.retried_this_track = false;
+                    st.playing = false;
+                    st.buffering = true;
+                    st.position_ms = start_ms.max(0);
+                    st.duration_ms = track.duration_sec.map(|s| s as i64 * 1000).unwrap_or(0);
+                    st.error = None;
+                    Some((track, st.playback_gen))
+                }
+                None => None,
+            }
+        };
+        self.emit_both();
+        if let Some((track, gen_id)) = next {
+            let resume = (start_ms > 0).then_some(start_ms);
+            self.spawn_resolve_and_play(gen_id, track, resume, false);
+            if !play {
+                let _ = self.pause().await;
+            }
+        }
+        Ok(())
+    }
+
     pub fn set_po_token(&self, token: Option<PoTokenPair>) {
         self.inner.state.lock().unwrap().po_token = token;
     }
@@ -230,8 +311,11 @@ impl PlaybackController {
         start_index: usize,
         source_title: String,
     ) -> Result<(), String> {
+        self.flush_podcast_progress(false);
         let next = {
             let mut st = self.inner.state.lock().unwrap();
+            st.active_episode = None;
+            st.last_saved_progress_ms = 0;
             match st.queue.play_context(tracks, start_index, source_title) {
                 Some(track) => {
                     st.playback_gen += 1;
@@ -265,8 +349,11 @@ impl PlaybackController {
     }
 
     pub async fn play_track(&self, track: Track, source_title: String) -> Result<(), String> {
+        self.flush_podcast_progress(false);
         let (track, gen_id) = {
             let mut st = self.inner.state.lock().unwrap();
+            st.active_episode = None;
+            st.last_saved_progress_ms = 0;
             let track = st.queue.play_one_off(track, source_title);
             st.playback_gen += 1;
             st.ended_gen = None;
@@ -281,6 +368,72 @@ impl PlaybackController {
         self.emit_both();
         self.spawn_resolve_and_play(gen_id, track, None, false);
         Ok(())
+    }
+
+    pub async fn play_radio_station(&self, station: RadioStation) -> Result<(), String> {
+        let _ = self.inner.library.record_radio_play(&station);
+        let track = station.to_track();
+        self.play_track(track, "Live radio".into()).await
+    }
+
+    pub async fn play_podcast_episode(&self, episode: PodcastEpisode) -> Result<(), String> {
+        self.flush_podcast_progress(false);
+        let resume_ms = self
+            .inner
+            .library
+            .get_episode_progress(&episode.video_id)
+            .ok()
+            .flatten()
+            .and_then(|p| p.resume_at());
+        let track = episode.to_track();
+        let source_title = episode.show_title.clone();
+        let (track, gen_id) = {
+            let mut st = self.inner.state.lock().unwrap();
+            let track = st.queue.play_one_off(track, source_title);
+            st.active_episode = Some(episode);
+            st.last_saved_progress_ms = resume_ms.unwrap_or(0);
+            st.playback_gen += 1;
+            st.ended_gen = None;
+            st.retried_this_track = false;
+            st.playing = false;
+            st.buffering = true;
+            st.position_ms = resume_ms.unwrap_or(0);
+            st.duration_ms = track.duration_sec.map(|s| s as i64 * 1000).unwrap_or(0);
+            st.error = None;
+            (track, st.playback_gen)
+        };
+        self.emit_both();
+        self.spawn_resolve_and_play(gen_id, track, resume_ms, false);
+        Ok(())
+    }
+
+    fn flush_podcast_progress(&self, mark_finished: bool) {
+        let to_save = {
+            let mut st = self.inner.state.lock().unwrap();
+            let cur_id = st.queue.current_track().map(|t| t.video_id.as_str());
+            let matches = st
+                .active_episode
+                .as_ref()
+                .zip(cur_id)
+                .is_some_and(|(ep, id)| ep.video_id == id);
+            if !matches {
+                None
+            } else {
+                let ep = st.active_episode.clone().unwrap();
+                let pos = st.position_ms;
+                let dur = st.duration_ms;
+                st.last_saved_progress_ms = pos;
+                Some((ep, pos, dur))
+            }
+        };
+        if let Some((ep, pos, dur)) = to_save {
+            let _ = self.inner.library.save_episode_progress(
+                &ep,
+                pos,
+                dur,
+                mark_finished.then_some(true),
+            );
+        }
     }
 
     pub async fn enqueue(&self, track: Track, play_next: bool) -> Result<(), String> {
@@ -566,16 +719,35 @@ impl PlaybackController {
     ) {
         let ctrl = self.clone();
         tauri::async_runtime::spawn(async move {
-            if !is_retry {
+            if !is_retry && !is_radio_id(&track.video_id) {
                 let _ = ctrl.inner.library.record_play(&track);
             }
 
-            let po_token = ctrl.inner.state.lock().unwrap().po_token.clone();
-            let resolved = ctrl
-                .inner
-                .innertube
-                .resolve_stream(&track.video_id, po_token.as_ref())
-                .await;
+            let direct_source: Option<(String, std::collections::BTreeMap<String, String>, bool)> =
+                match &track.source {
+                    Some(TrackSource::Url { url, headers, live }) => {
+                        Some((url.clone(), headers.clone(), *live))
+                    }
+                    _ if is_radio_id(&track.video_id) => ctrl
+                        .inner
+                        .library
+                        .find_radio_station(&track.video_id)
+                        .ok()
+                        .flatten()
+                        .map(|s| (s.stream_url, Default::default(), true)),
+                    _ => None,
+                };
+
+            let resolved = if let Some((url, headers, _live)) = direct_source {
+                Ok((url, headers, true))
+            } else {
+                let po_token = ctrl.inner.state.lock().unwrap().po_token.clone();
+                ctrl.inner
+                    .innertube
+                    .resolve_stream(&track.video_id, po_token.as_ref())
+                    .await
+                    .map(|s| (s.url, s.headers, false))
+            };
 
             let (nav, still_current) = {
                 let st = ctrl.inner.state.lock().unwrap();
@@ -586,7 +758,7 @@ impl PlaybackController {
             }
 
             match resolved {
-                Ok(stream) => {
+                Ok((url, headers, is_direct)) => {
                     let artist = track
                         .artists
                         .iter()
@@ -595,18 +767,22 @@ impl PlaybackController {
                         .collect::<Vec<_>>()
                         .join(", ");
                     let req = LoadAndPlayRequest {
-                        url: stream.url,
+                        url,
                         video_id: Some(track.video_id.clone()),
                         title: Some(track.title.clone()),
                         artist: (!artist.is_empty()).then_some(artist),
                         album: track.album.as_ref().map(|a| a.name.clone()),
                         artwork_url: track.thumbnail.clone(),
-                        duration_ms: track.duration_sec.map(|s| s as i64 * 1000),
-                        start_position_ms: resume_ms,
-                        headers: stream.headers,
+                        duration_ms: if is_direct {
+                            None
+                        } else {
+                            track.duration_sec.map(|s| s as i64 * 1000)
+                        },
+                        start_position_ms: if is_direct { None } else { resume_ms },
+                        headers,
                         has_next: nav.has_next,
                         has_previous: nav.has_previous,
-                        evict_cache: is_retry,
+                        evict_cache: is_retry || is_direct,
                     };
                     if let Err(err) = ctrl.inner.app.player().load_and_play(req).await {
                         ctrl.handle_track_failure(
@@ -668,7 +844,7 @@ impl PlaybackController {
                 duration_ms,
                 video_id,
             } => {
-                let snap = {
+                let (snap, save_progress) = {
                     let mut st = self.inner.state.lock().unwrap();
                     if let (Some(ev_id), Some(cur)) =
                         (video_id.as_deref(), st.queue.current_track())
@@ -677,6 +853,7 @@ impl PlaybackController {
                             return;
                         }
                     }
+                    let was_playing = st.playing;
                     st.playing = is_playing;
                     st.buffering = playback_state == "BUFFERING";
                     st.position_ms = position_ms.max(0);
@@ -689,8 +866,28 @@ impl PlaybackController {
                             st.retried_this_track = false;
                         }
                     }
-                    st.snapshot()
+                    let save_progress = st
+                        .active_episode
+                        .as_ref()
+                        .zip(st.queue.current_track())
+                        .filter(|(ep, cur)| ep.video_id == cur.video_id)
+                        .and_then(|(ep, _)| {
+                            let delta = (st.position_ms - st.last_saved_progress_ms).abs();
+                            let paused_now = was_playing && !is_playing;
+                            if delta >= 5_000 || paused_now {
+                                Some((ep.clone(), st.position_ms, st.duration_ms))
+                            } else {
+                                None
+                            }
+                        });
+                    if save_progress.is_some() {
+                        st.last_saved_progress_ms = st.position_ms;
+                    }
+                    (st.snapshot(), save_progress)
                 };
+                if let Some((ep, pos, dur)) = save_progress {
+                    let _ = self.inner.library.save_episode_progress(&ep, pos, dur, None);
+                }
                 self.emit_state(snap);
             }
             PlayerEvent::Ended { video_id } => {
@@ -713,6 +910,7 @@ impl PlaybackController {
                     }
                 };
                 if should_advance {
+                    self.flush_podcast_progress(true);
                     let _ = self.advance_queue(true).await;
                 }
             }

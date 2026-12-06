@@ -1,6 +1,8 @@
 mod auth;
 mod playback;
 mod cast;
+mod together;
+mod spotify_import;
 
 use std::sync::Arc;
 
@@ -12,21 +14,32 @@ use spotibai_core::catalog::types::{
 };
 use spotibai_core::innertube::InnertubeClient;
 use spotibai_core::innertube::potoken::{self, IntegrityToken, PoTokenPair};
-use spotibai_core::library::{LibrarySnapshot, LibraryStore, LocalPlaylistSummary, SavedItem};
+use spotibai_core::library::{LibrarySnapshot, LibraryStore, LocalPlaylistSummary, Onboarding, SavedItem};
 use spotibai_core::lyrics::providers::{
     LyricsQuery, LyricsRepository, LyricsResult, resolve_source_order,
 };
+use spotibai_core::podcasts::{
+    EpisodeProgress, MoreEpisodes, PodcastEpisode, PodcastHome, PodcastService, PodcastShow,
+    PodcastShowPage,
+};
+use spotibai_core::radio::{RadioService, RadioStation, make_custom_station};
+use spotibai_core::together::RoomView;
 use tauri::{Manager, State};
 
 use auth::{AuthController, AuthState};
 use playback::{PlaybackController, PlayerHydration};
+use together::TogetherController;
 
 struct AppState {
     catalog: CatalogService,
+    podcasts: PodcastService,
+    radio: RadioService,
     library: Arc<LibraryStore>,
     lyrics: LyricsRepository,
     auth: AuthController,
     playback: PlaybackController,
+    together: TogetherController,
+    playlist_edits: tokio::sync::Mutex<()>,
 }
 
 #[tauri::command]
@@ -112,6 +125,12 @@ async fn get_playlist(state: State<'_, AppState>, id: String) -> Result<Playlist
             .map_err(|e| e.to_string())?
             .ok_or_else(|| format!("playlist not found: {id}"));
     }
+    if state.library.spotify_source(&id).ok().flatten().is_some()
+        && state.auth.is_signed_in().await
+        && let Ok(playlist) = state.catalog.client().editable_playlist(&id).await
+    {
+        return Ok(playlist);
+    }
     state.catalog.playlist(&id).await.map_err(|e| e.to_string())
 }
 
@@ -120,26 +139,318 @@ async fn get_song_radio(state: State<'_, AppState>, video_id: String) -> Result<
     state.catalog.song_radio(&video_id).await.map_err(|e| e.to_string())
 }
 
+// --- Podcasts commands ---
+
+#[tauri::command]
+async fn get_podcast_home(state: State<'_, AppState>) -> Result<PodcastHome, String> {
+    state.podcasts.home().await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn search_podcast_shows(
+    state: State<'_, AppState>,
+    query: String,
+) -> Result<Vec<PodcastShow>, String> {
+    state
+        .podcasts
+        .search_shows(&query)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn search_podcast_episodes(
+    state: State<'_, AppState>,
+    query: String,
+) -> Result<Vec<PodcastEpisode>, String> {
+    state
+        .podcasts
+        .search_episodes(&query)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn get_podcast_show(
+    state: State<'_, AppState>,
+    browse_id: String,
+) -> Result<PodcastShowPage, String> {
+    state
+        .podcasts
+        .show(&browse_id)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn get_podcast_more_episodes(
+    state: State<'_, AppState>,
+    show: PodcastShow,
+    token: String,
+) -> Result<MoreEpisodes, String> {
+    state
+        .podcasts
+        .more_episodes(&show, &token)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn get_podcast_latest_episodes(
+    state: State<'_, AppState>,
+    per_show: Option<usize>,
+) -> Result<Vec<PodcastEpisode>, String> {
+    let shows = state
+        .library
+        .list_podcast_shows()
+        .map_err(|e| e.to_string())?;
+    Ok(state
+        .podcasts
+        .latest_from(&shows, per_show.unwrap_or(3))
+        .await)
+}
+
+#[tauri::command]
+fn list_subscribed_podcasts(state: State<'_, AppState>) -> Result<Vec<PodcastShow>, String> {
+    state.library.list_podcast_shows().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn is_podcast_subscribed(
+    state: State<'_, AppState>,
+    browse_id: String,
+) -> Result<bool, String> {
+    state
+        .library
+        .is_podcast_subscribed(&browse_id)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn toggle_podcast_subscription(
+    state: State<'_, AppState>,
+    show: PodcastShow,
+) -> Result<bool, String> {
+    state
+        .library
+        .toggle_podcast_show(&show)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn list_podcast_progress(state: State<'_, AppState>) -> Result<Vec<EpisodeProgress>, String> {
+    state
+        .library
+        .list_episode_progress()
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn play_podcast_episode(
+    state: State<'_, AppState>,
+    episode: PodcastEpisode,
+) -> Result<(), String> {
+    state.playback.play_podcast_episode(episode).await
+}
+
+// --- Internet Radio commands ---
+
+#[tauri::command]
+async fn radio_popular(
+    state: State<'_, AppState>,
+    limit: Option<usize>,
+) -> Result<Vec<RadioStation>, String> {
+    state
+        .radio
+        .popular(limit.unwrap_or(60))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn radio_search(
+    state: State<'_, AppState>,
+    query: Option<String>,
+    tag: Option<String>,
+    country_code: Option<String>,
+    limit: Option<usize>,
+) -> Result<Vec<RadioStation>, String> {
+    state
+        .radio
+        .search(
+            query.as_deref(),
+            tag.as_deref(),
+            country_code.as_deref(),
+            limit.unwrap_or(60),
+        )
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn radio_favorites(state: State<'_, AppState>) -> Result<Vec<RadioStation>, String> {
+    state
+        .library
+        .list_radio_favorites()
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn radio_toggle_favorite(
+    state: State<'_, AppState>,
+    station: RadioStation,
+) -> Result<bool, String> {
+    state
+        .library
+        .toggle_radio_favorite(&station)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn radio_recents(state: State<'_, AppState>) -> Result<Vec<RadioStation>, String> {
+    state.library.list_radio_recents().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn radio_add_custom(
+    state: State<'_, AppState>,
+    name: String,
+    stream_url: String,
+) -> Result<RadioStation, String> {
+    let station = make_custom_station(&name, &stream_url).map_err(|e| e.to_string())?;
+    state
+        .library
+        .save_radio_favorite(&station)
+        .map_err(|e| e.to_string())?;
+    Ok(station)
+}
+
+#[tauri::command]
+fn radio_remove_favorite(state: State<'_, AppState>, uuid: String) -> Result<(), String> {
+    state
+        .library
+        .remove_radio_favorite(&uuid)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn play_radio_station(
+    state: State<'_, AppState>,
+    station: RadioStation,
+) -> Result<(), String> {
+    let radio = state.radio.clone();
+    let uuid = station.uuid.clone();
+    tauri::async_runtime::spawn(async move {
+        radio.report_click(&uuid).await;
+    });
+    state.playback.play_radio_station(station).await
+}
+
+// --- Listen Together commands ---
+
+#[tauri::command]
+fn together_get_state(state: State<'_, AppState>) -> Option<RoomView> {
+    state.together.current_view()
+}
+
+#[tauri::command]
+fn together_create_room(
+    state: State<'_, AppState>,
+    name: String,
+    ask_to_join: Option<bool>,
+) -> Result<RoomView, String> {
+    state
+        .together
+        .create_room(name, ask_to_join.unwrap_or(true))
+}
+
+#[tauri::command]
+fn together_join_room(
+    state: State<'_, AppState>,
+    code: String,
+    name: String,
+) -> Result<RoomView, String> {
+    state.together.join_room(code, name)
+}
+
+#[tauri::command]
+fn together_leave_room(state: State<'_, AppState>) {
+    state.together.leave_room();
+}
+
+#[tauri::command]
+fn together_approve(state: State<'_, AppState>, id: String) {
+    state.together.approve(id);
+}
+
+#[tauri::command]
+fn together_reject(state: State<'_, AppState>, id: String) {
+    state.together.reject(id);
+}
+
+#[tauri::command]
+fn together_remove_member(state: State<'_, AppState>, id: String) {
+    state.together.remove_member(id);
+}
+
+#[tauri::command]
+fn together_set_ask_to_join(state: State<'_, AppState>, on: bool) {
+    state.together.set_ask_to_join(on);
+}
+
+#[tauri::command]
+fn together_set_open(state: State<'_, AppState>, on: bool) {
+    state.together.set_open(on);
+}
+
+#[tauri::command]
+fn together_send_chat(state: State<'_, AppState>, text: String) {
+    state.together.say(text);
+}
+
 /// Where a song can be added: the account's editable playlists signed in, the local ones signed out.
 #[tauri::command]
 async fn get_playlist_options(
     state: State<'_, AppState>,
     video_id: String,
 ) -> Result<Vec<spotibai_core::catalog::menu::PlaylistOption>, String> {
-    if state.auth.is_signed_in().await {
-        return state.catalog.playlist_options(&video_id).await.map_err(|e| e.to_string());
-    }
-    let snap = state.library.snapshot().map_err(|e| e.to_string())?;
-    Ok(snap
-        .local_playlists
-        .into_iter()
-        .map(|p| spotibai_core::catalog::menu::PlaylistOption { playlist_id: p.id, title: p.title })
-        .collect())
+    use spotibai_core::catalog::menu::PlaylistOption;
+
+    let signed_in = state.auth.is_signed_in().await;
+    let local = if signed_in {
+        state.library.imported_local_playlists()
+    } else {
+        state.library.snapshot().map(|snapshot| snapshot.local_playlists)
+    }.map_err(|err| err.to_string())?;
+    let mut options = if signed_in {
+        match state.catalog.playlist_options(&video_id).await {
+            Ok(options) => options,
+            Err(err) if local.is_empty() => return Err(err.to_string()),
+            Err(_) => Vec::new(),
+        }
+    } else {
+        Vec::new()
+    };
+    options.extend(local.into_iter().map(|playlist| PlaylistOption {
+        playlist_id: playlist.id,
+        title: playlist.title,
+    }));
+    Ok(options)
 }
 
 #[tauri::command]
 async fn get_library(state: State<'_, AppState>) -> Result<LibrarySnapshot, String> {
     state.auth.get_library(false).await
+}
+
+#[tauri::command]
+fn get_onboarding(state: State<'_, AppState>) -> Result<Onboarding, String> {
+    state.library.onboarding().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn finish_onboarding(state: State<'_, AppState>, artists: Vec<SavedItem>) -> Result<(), String> {
+    state.library.finish_onboarding(&artists).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -177,6 +488,7 @@ async fn create_playlist(
     title: String,
     description: Option<String>,
 ) -> Result<LocalPlaylistSummary, String> {
+    let _edit = state.playlist_edits.lock().await;
     state.auth.create_playlist(title, description).await
 }
 
@@ -186,11 +498,13 @@ async fn rename_playlist(
     id: String,
     title: String,
 ) -> Result<(), String> {
+    let _edit = state.playlist_edits.lock().await;
     state.auth.rename_playlist(id, title).await
 }
 
 #[tauri::command]
 async fn delete_playlist(state: State<'_, AppState>, id: String) -> Result<(), String> {
+    let _edit = state.playlist_edits.lock().await;
     state.auth.delete_playlist(id).await
 }
 
@@ -200,6 +514,7 @@ async fn add_to_playlist(
     playlist_id: String,
     track: Track,
 ) -> Result<(), String> {
+    let _edit = state.playlist_edits.lock().await;
     state.auth.add_to_playlist(playlist_id, track).await
 }
 
@@ -210,6 +525,7 @@ async fn remove_from_playlist(
     video_id: String,
     set_video_id: Option<String>,
 ) -> Result<(), String> {
+    let _edit = state.playlist_edits.lock().await;
     state
         .auth
         .remove_from_playlist(playlist_id, video_id, set_video_id)
@@ -240,6 +556,7 @@ async fn auth_cancel_login(state: State<'_, AppState>) -> Result<AuthState, Stri
 
 #[tauri::command]
 async fn auth_sign_out(state: State<'_, AppState>) -> Result<AuthState, String> {
+    let _edit = state.playlist_edits.lock().await;
     state.auth.sign_out().await
 }
 
@@ -359,10 +676,12 @@ async fn player_play_context(
     start_index: usize,
     source_title: String,
 ) -> Result<(), String> {
-    state
+    let res = state
         .playback
         .play_context(tracks, start_index, source_title)
-        .await
+        .await;
+    state.together.notify_player_changed();
+    res
 }
 
 #[tauri::command]
@@ -371,7 +690,9 @@ async fn player_play_track(
     track: Track,
     source_title: String,
 ) -> Result<(), String> {
-    state.playback.play_track(track, source_title).await
+    let res = state.playback.play_track(track, source_title).await;
+    state.together.notify_player_changed();
+    res
 }
 
 #[tauri::command]
@@ -398,17 +719,23 @@ async fn player_remove_queue_item(
 
 #[tauri::command]
 async fn player_toggle_play(state: State<'_, AppState>) -> Result<(), String> {
-    state.playback.toggle_play().await
+    let res = state.playback.toggle_play().await;
+    state.together.notify_player_changed();
+    res
 }
 
 #[tauri::command]
 async fn player_pause(state: State<'_, AppState>) -> Result<(), String> {
-    state.playback.pause().await
+    let res = state.playback.pause().await;
+    state.together.notify_player_changed();
+    res
 }
 
 #[tauri::command]
 async fn player_resume(state: State<'_, AppState>) -> Result<(), String> {
-    state.playback.resume().await
+    let res = state.playback.resume().await;
+    state.together.notify_player_changed();
+    res
 }
 
 #[tauri::command]
@@ -490,16 +817,22 @@ pub fn run() {
             );
             let innertube = InnertubeClient::new();
             let catalog = CatalogService::new(innertube.clone());
+            let podcasts = PodcastService::new(innertube.clone());
             let auth = AuthController::new(app.handle().clone(), catalog.clone(), Arc::clone(&library));
             auth.restore_on_startup();
             let playback =
                 PlaybackController::new(app.handle().clone(), innertube, Arc::clone(&library));
+            let together = TogetherController::new(app.handle().clone(), playback.clone());
             app.manage(AppState {
                 catalog,
+                podcasts,
+                radio: RadioService::new(),
                 library,
                 lyrics: LyricsRepository::new(),
                 auth,
                 playback,
+                together,
+                playlist_edits: tokio::sync::Mutex::new(()),
             });
             #[cfg(desktop)]
             {
@@ -518,7 +851,13 @@ pub fn run() {
             get_album,
             get_artist,
             get_playlist,
+            spotify_import::search_spotify_import_songs,
+            spotify_import::spotify_playlist_source,
+            spotify_import::spotify_refresh_tracks,
+            spotify_import::apply_spotify_import,
             get_library,
+            get_onboarding,
+            finish_onboarding,
             refresh_library,
             toggle_like,
             is_liked,
@@ -564,6 +903,35 @@ pub fn run() {
             generate_integrity_token,
             get_song_radio,
             get_playlist_options,
+            get_podcast_home,
+            search_podcast_shows,
+            search_podcast_episodes,
+            get_podcast_show,
+            get_podcast_more_episodes,
+            get_podcast_latest_episodes,
+            list_subscribed_podcasts,
+            is_podcast_subscribed,
+            toggle_podcast_subscription,
+            list_podcast_progress,
+            play_podcast_episode,
+            radio_popular,
+            radio_search,
+            radio_favorites,
+            radio_toggle_favorite,
+            radio_recents,
+            radio_add_custom,
+            radio_remove_favorite,
+            play_radio_station,
+            together_get_state,
+            together_create_room,
+            together_join_room,
+            together_leave_room,
+            together_approve,
+            together_reject,
+            together_remove_member,
+            together_set_ask_to_join,
+            together_set_open,
+            together_send_chat,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Spotibai");

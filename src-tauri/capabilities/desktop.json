@@ -4,5 +4,13 @@
   "description": "Auto-update (desktop only)",
   "windows": ["main"],
   "platforms": ["windows", "macOS", "linux"],
-  "permissions": ["updater:default", "process:allow-restart"]
+  "permissions": [
+    "updater:default",
+    "process:allow-restart",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-close",
+    "core:window:allow-start-dragging",
+    "core:window:allow-is-maximized"
+  ]
 }

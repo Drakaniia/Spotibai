@@ -65,7 +65,20 @@ impl AuthController {
     }
 
     fn emit_library(&self, snap: &LibrarySnapshot) {
-        let _ = self.app.emit("library://changed", snap);
+        let _ = self.app.emit("library://changed", self.with_imported_playlists(snap.clone()));
+    }
+
+    fn with_imported_playlists(&self, mut snap: LibrarySnapshot) -> LibrarySnapshot {
+        if snap.is_remote {
+            snap.local_playlists = self.local_library.imported_local_playlists().unwrap_or_default();
+        }
+        snap
+    }
+
+    pub(crate) async fn notify_library_changed(&self) {
+        if let Ok(snap) = self.get_library(false).await {
+            self.emit_library(&snap);
+        }
     }
 
     /// Restores a previously stored session cookie from OS secure storage on startup.
@@ -374,7 +387,7 @@ impl AuthController {
         }
         if !force_refresh {
             if let Some(cached) = self.remote_library.read().await.clone() {
-                return Ok(cached);
+                return Ok(self.with_imported_playlists(cached));
             }
         }
         let snap = self
@@ -384,7 +397,7 @@ impl AuthController {
             .map_err(|e| e.to_string())?;
         *self.remote_library.write().await = Some(snap.clone());
         self.emit_library(&snap);
-        Ok(snap)
+        Ok(self.with_imported_playlists(snap))
     }
 
     async fn ensure_remote_cache(&self) -> Result<(), String> {
@@ -553,6 +566,17 @@ impl AuthController {
             }
             return Ok(pl);
         }
+        self.create_youtube_playlist(title, description).await
+    }
+
+    pub(crate) async fn create_youtube_playlist(
+        &self,
+        title: String,
+        description: Option<String>,
+    ) -> Result<LocalPlaylistSummary, String> {
+        if !self.is_signed_in().await {
+            return Err("Sign in to YouTube Music to save this playlist there.".into());
+        }
         let trimmed = title.trim();
         if trimmed.is_empty() {
             return Err("playlist title cannot be empty".into());
@@ -604,9 +628,7 @@ impl AuthController {
             self.local_library
                 .rename_playlist(&id, &title)
                 .map_err(|e| e.to_string())?;
-            if let Ok(snap) = self.local_library.snapshot() {
-                self.emit_library(&snap);
-            }
+            self.notify_library_changed().await;
             return Ok(());
         }
         self.catalog
@@ -629,15 +651,14 @@ impl AuthController {
             self.local_library
                 .delete_playlist(&id)
                 .map_err(|e| e.to_string())?;
-            if let Ok(snap) = self.local_library.snapshot() {
-                self.emit_library(&snap);
-            }
+            self.notify_library_changed().await;
             return Ok(());
         }
         self.catalog
             .delete_remote_playlist(&id)
             .await
             .map_err(|e| e.to_string())?;
+        self.local_library.forget_spotify_source(&id).map_err(|e| e.to_string())?;
         if let Some(ref mut snap) = *self.remote_library.write().await {
             snap.saved_playlists.retain(|pl| !same_item_id(&pl.id, &id));
             self.emit_library(snap);
@@ -650,9 +671,7 @@ impl AuthController {
             self.local_library
                 .add_track_to_playlist(&playlist_id, &track)
                 .map_err(|e| e.to_string())?;
-            if let Ok(snap) = self.local_library.snapshot() {
-                self.emit_library(&snap);
-            }
+            self.notify_library_changed().await;
             return Ok(());
         }
         self.catalog
@@ -672,9 +691,7 @@ impl AuthController {
             self.local_library
                 .remove_track_from_playlist(&playlist_id, &video_id)
                 .map_err(|e| e.to_string())?;
-            if let Ok(snap) = self.local_library.snapshot() {
-                self.emit_library(&snap);
-            }
+            self.notify_library_changed().await;
             return Ok(());
         }
         let svid = match set_video_id {
