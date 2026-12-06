@@ -28,3 +28,23 @@ export function artworkAtPixels(url: string, px: number): string {
   if (!RESIZABLE.test(url)) return url;
   return `${url.replace(/=[^/=]*$/, '')}=w${px}-h${px}-l90-rj`;
 }
+
+const MAX_LOADED_URLS = 500;
+const loadedUrls = new Set<string>();
+
+export function isArtworkLoaded(url: string | null | undefined): boolean {
+  return Boolean(url && loadedUrls.has(url));
+}
+
+export function markArtworkLoaded(url: string | null | undefined): void {
+  if (!url || loadedUrls.has(url)) return;
+  if (loadedUrls.size >= MAX_LOADED_URLS) {
+    const oldest = loadedUrls.values().next().value;
+    if (oldest) loadedUrls.delete(oldest);
+  }
+  loadedUrls.add(url);
+}
+
+export function forgetArtworkLoaded(url: string | null | undefined): void {
+  if (url) loadedUrls.delete(url);
+}

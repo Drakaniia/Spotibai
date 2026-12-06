@@ -1,6 +1,11 @@
 <!-- Ported from OpenTune (GPL-3.0): web/app/src/components/music/Artwork.tsx. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
-	import { sizedArtwork } from '$lib/visual/artwork';
+	import {
+		forgetArtworkLoaded,
+		isArtworkLoaded,
+		markArtworkLoaded,
+		sizedArtwork
+	} from '$lib/visual/artwork';
 
 	let {
 		src,
@@ -21,7 +26,6 @@
 		class?: string;
 	} = $props();
 
-	let loaded = $state(false);
 	// googleusercontent answers bursts with 429 (lib/artwork.ts). A failed load
 	// is retried once after a pause, then falls back to YouTube's own URL.
 	let attempt = $state(0);
@@ -29,17 +33,35 @@
 	let retryTimer: ReturnType<typeof setTimeout> | undefined;
 	const sized = $derived(src ? sizedArtwork(src, width, aspect) : null);
 	const url = $derived(attempt >= 2 || sized === src ? src : sized);
+	let loaded = $state(false);
+	let lastSrc: string | null | undefined;
+	let lastUrl: string | null | undefined;
 
 	$effect.pre(() => {
-		void src;
-		clearTimeout(retryTimer);
-		loaded = false;
-		attempt = 0;
+		const nextSrc = src ?? null;
+		// Snapshots replace queue entry objects every update; keep loaded state when the URL string is unchanged.
+		if (nextSrc !== lastSrc) {
+			lastSrc = nextSrc;
+			clearTimeout(retryTimer);
+			attempt = 0;
+		}
+	});
+
+	$effect.pre(() => {
+		const nextUrl = url ?? null;
+		if (nextUrl !== lastUrl) {
+			lastUrl = nextUrl;
+			loaded = isArtworkLoaded(nextUrl);
+		}
 	});
 
 	$effect(() => {
-		void url;
-		if (imgEl?.complete && imgEl.naturalWidth > 0) loaded = true;
+		const currentUrl = url;
+		void attempt;
+		if (currentUrl && imgEl?.complete && imgEl.naturalWidth > 0) {
+			markArtworkLoaded(currentUrl);
+			loaded = true;
+		}
 		return () => clearTimeout(retryTimer);
 	});
 </script>
@@ -59,11 +81,16 @@
 				src={url}
 				alt=""
 				referrerpolicy="no-referrer"
-				loading={eager ? 'eager' : 'lazy'}
+				loading="eager"
 				decoding="async"
 				draggable="false"
-				onload={() => (loaded = true)}
+				onload={() => {
+					markArtworkLoaded(url);
+					loaded = true;
+				}}
 				onerror={() => {
+					forgetArtworkLoaded(url);
+					loaded = false;
 					if (attempt === 0) {
 						clearTimeout(retryTimer);
 						retryTimer = setTimeout(() => (attempt = 1), 1500);
