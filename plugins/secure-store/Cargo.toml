@@ -11,5 +11,8 @@ serde_json = "1"
 tauri = "2"
 thiserror = "2"
 
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+keyring = { version = "3", features = ["windows-native", "apple-native", "sync-secret-service"] }
+
 [build-dependencies]
 tauri-plugin = { version = "2", features = ["build"] }

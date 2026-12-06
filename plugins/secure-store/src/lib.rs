@@ -21,6 +21,10 @@ pub enum Error {
     #[cfg(mobile)]
     #[error(transparent)]
     PluginInvoke(#[from] tauri::plugin::mobile::PluginInvokeError),
+    #[cfg(desktop)]
+    #[error("keyring: {0}")]
+    Keyring(String),
+    #[cfg(mobile)]
     #[error("secure store lock poisoned")]
     Poisoned,
 }
