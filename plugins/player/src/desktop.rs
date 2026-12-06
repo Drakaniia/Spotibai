@@ -69,6 +69,10 @@ enum DesktopCommand {
         position_ms: i64,
     },
     Stop,
+    SetVolume {
+        volume: f64,
+        muted: bool,
+    },
 }
 
 pub fn init<R: Runtime, C: DeserializeOwned>(
@@ -275,6 +279,11 @@ impl<R: Runtime> Player<R> {
     }
 
     pub async fn set_navigation(&self, _req: NavigationRequest) -> crate::Result<()> {
+        Ok(())
+    }
+
+    pub fn set_volume(&self, volume: f64, muted: bool) -> crate::Result<()> {
+        self.emit_cmd(DesktopCommand::SetVolume { volume, muted });
         Ok(())
     }
 }

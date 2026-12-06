@@ -14,6 +14,7 @@
 	import ShuffleIcon from '../icons/ShuffleIcon.svelte';
 	import UpNextIcon from '../icons/UpNextIcon.svelte';
 	import Scrubber from '../player/Scrubber.svelte';
+	import VolumeControl from '../player/VolumeControl.svelte';
 
 	let {
 		queueOpen,
@@ -128,8 +129,9 @@
 		</div>
 	</div>
 
-	<!-- Right: lyrics, queue, expand -->
+	<!-- Right: volume, lyrics, queue, expand -->
 	<div class="flex items-center justify-end gap-1.5">
+		<VolumeControl />
 		<button
 			class={iconBtn}
 			aria-label="Lyrics"

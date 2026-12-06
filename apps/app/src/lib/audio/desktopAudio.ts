@@ -19,7 +19,8 @@ type DesktopCommand =
 	| { type: 'pause' }
 	| { type: 'resume' }
 	| { type: 'seek'; positionMs: number }
-	| { type: 'stop' };
+	| { type: 'stop' }
+	| { type: 'setVolume'; volume: number; muted: boolean };
 
 let started = false;
 
@@ -165,6 +166,12 @@ export async function startDesktopAudio(): Promise<void> {
 				fallbackDurationMs = 0;
 				pendingSeekMs = null;
 				break;
+			case 'setVolume': {
+				const clamped = Number.isFinite(cmd.volume) ? Math.min(1, Math.max(0, cmd.volume)) : 1;
+				audio.volume = clamped * clamped;
+				audio.muted = Boolean(cmd.muted);
+				break;
+			}
 		}
 	});
 }

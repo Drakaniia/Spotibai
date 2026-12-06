@@ -780,6 +780,23 @@ async fn player_set_autoplay(state: State<'_, AppState>, enabled: bool) -> Resul
 }
 
 #[tauri::command]
+fn player_set_volume(
+    state: State<'_, AppState>,
+    volume: f64,
+    muted: Option<bool>,
+    persist: Option<bool>,
+) -> Result<(), String> {
+    state
+        .playback
+        .set_volume(volume, muted, persist.unwrap_or(true))
+}
+
+#[tauri::command]
+fn player_toggle_mute(state: State<'_, AppState>) -> Result<(), String> {
+    state.playback.toggle_mute()
+}
+
+#[tauri::command]
 fn player_set_po_token(state: State<'_, AppState>, po_token: Option<PoTokenPair>) {
     state.playback.set_po_token(po_token.clone());
     state.downloads.set_po_token(po_token);
@@ -997,6 +1014,8 @@ pub fn run() {
             player_toggle_shuffle,
             player_cycle_repeat,
             player_set_autoplay,
+            player_set_volume,
+            player_toggle_mute,
             player_set_po_token,
             desktop_player_event,
             downloads_get_snapshot,

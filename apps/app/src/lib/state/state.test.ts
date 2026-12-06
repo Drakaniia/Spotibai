@@ -30,6 +30,8 @@ const mocks = vi.hoisted(() => ({
 		playerSeek: vi.fn(),
 		playerToggleShuffle: vi.fn(),
 		playerCycleRepeat: vi.fn(),
+		playerSetVolume: vi.fn().mockResolvedValue(undefined),
+		playerToggleMute: vi.fn().mockResolvedValue(undefined),
 		onPlayerState: vi.fn(),
 		onPlayerQueue: vi.fn()
 	},
@@ -136,6 +138,21 @@ describe('PlayerState', () => {
 
 		expect(formatTime(0)).toBe('0:00');
 		expect(formatTime(125.9)).toBe('2:05');
+
+		p.setVolume(0.4, { muted: false, persist: false });
+		expect(p.volume).toBe(0.4);
+		expect(p.effectiveVolume).toBe(0.4);
+		expect(mocks.api.playerSetVolume).toHaveBeenCalledWith(0.4, false, false);
+
+		p.toggleMute();
+		expect(p.muted).toBe(true);
+		expect(p.effectiveVolume).toBe(0);
+		expect(mocks.api.playerToggleMute).toHaveBeenCalledTimes(1);
+
+		p.setVolume(0, { muted: true, persist: true });
+		p.toggleMute();
+		expect(p.muted).toBe(false);
+		expect(p.volume).toBe(0.5);
 	});
 });
 

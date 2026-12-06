@@ -33,6 +33,8 @@ pub struct PlayerStateSnapshot {
     pub is_podcast: bool,
     pub live: bool,
     pub autoplay: bool,
+    pub volume: f64,
+    pub muted: bool,
     pub error: Option<String>,
 }
 
@@ -56,6 +58,8 @@ struct PlaybackState {
     retried_this_track: bool,
     autoplay: bool,
     autoplay_fetching: bool,
+    volume: f64,
+    muted: bool,
     po_token: Option<PoTokenPair>,
     active_episode: Option<PodcastEpisode>,
     last_saved_progress_ms: i64,
@@ -76,6 +80,8 @@ impl Default for PlaybackState {
             retried_this_track: false,
             autoplay: true,
             autoplay_fetching: false,
+            volume: 1.0,
+            muted: false,
             po_token: None,
             active_episode: None,
             last_saved_progress_ms: 0,
@@ -122,6 +128,8 @@ impl PlaybackState {
             is_podcast,
             live,
             autoplay: self.autoplay,
+            volume: self.volume,
+            muted: self.muted,
             error: self.error.clone(),
         }
     }
@@ -210,13 +218,18 @@ impl PlaybackController {
         library: Arc<LibraryStore>,
         downloads: DownloadManager,
     ) -> Self {
+        let (volume, muted) = library.get_volume().unwrap_or((1.0, false));
         let controller = Self {
             inner: Arc::new(PlaybackInner {
                 app,
                 innertube,
                 library,
                 downloads,
-                state: Mutex::new(PlaybackState::default()),
+                state: Mutex::new(PlaybackState {
+                    volume,
+                    muted,
+                    ..PlaybackState::default()
+                }),
             }),
         };
 
@@ -244,6 +257,8 @@ impl PlaybackController {
 
     pub fn hydration(&self) -> PlayerHydration {
         let st = self.inner.state.lock().unwrap();
+        #[cfg(desktop)]
+        let _ = self.inner.app.player().set_volume(st.volume, st.muted);
         PlayerHydration {
             state: st.snapshot(),
             queue: st.queue.snapshot(),
@@ -737,6 +752,60 @@ impl PlaybackController {
         if enabled {
             self.maybe_fill_autoplay();
         }
+        Ok(())
+    }
+
+    pub fn set_volume(
+        &self,
+        volume: f64,
+        muted: Option<bool>,
+        persist: bool,
+    ) -> Result<(), String> {
+        let clamped = if volume.is_finite() {
+            volume.clamp(0.0, 1.0)
+        } else {
+            1.0
+        };
+        let (snap, vol, is_muted) = {
+            let mut st = self.inner.state.lock().unwrap();
+            st.volume = clamped;
+            if let Some(m) = muted {
+                st.muted = m;
+            }
+            (st.snapshot(), st.volume, st.muted)
+        };
+        #[cfg(desktop)]
+        let _ = self.inner.app.player().set_volume(vol, is_muted);
+        self.emit_state(snap);
+        if persist {
+            self.inner
+                .library
+                .set_volume(vol, is_muted)
+                .map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    }
+
+    pub fn toggle_mute(&self) -> Result<(), String> {
+        let (snap, vol, is_muted) = {
+            let mut st = self.inner.state.lock().unwrap();
+            if st.muted {
+                st.muted = false;
+                if st.volume <= 0.0 {
+                    st.volume = 0.5;
+                }
+            } else {
+                st.muted = true;
+            }
+            (st.snapshot(), st.volume, st.muted)
+        };
+        #[cfg(desktop)]
+        let _ = self.inner.app.player().set_volume(vol, is_muted);
+        self.emit_state(snap);
+        self.inner
+            .library
+            .set_volume(vol, is_muted)
+            .map_err(|e| e.to_string())?;
         Ok(())
     }
 

@@ -177,6 +177,8 @@ let sourceTitle = '';
 let shuffle = false;
 let repeat: RepeatMode = 'off';
 let autoplay = true;
+let volume = 1;
+let muted = false;
 let playing = false;
 let positionMs = 0;
 let entrySeq = 0;
@@ -207,8 +209,8 @@ function stateSnap(): PlayerStateSnapshot {
 		shuffle,
 		repeat,
 		error: null,
-		volume: 1,
-		muted: false,
+		volume,
+		muted,
 		streamInfo: current() ? 'YouTube · Opus 160 kbps · 48.0 kHz' : null,
 		live: false,
 		shuffleMode: shuffle ? 'on' : 'off',
@@ -560,6 +562,26 @@ export const handlers: Record<string, (args: any) => unknown> = {
 			entries = entries.filter((e, i) => e.tier !== 'autoplay' || (currentIndex !== null && i <= currentIndex));
 		}
 		emitBoth();
+	},
+	player_set_volume: ({
+		volume: nextVol,
+		muted: nextMuted
+	}: {
+		volume: number;
+		muted?: boolean;
+	}) => {
+		volume = Number.isFinite(nextVol) ? Math.min(1, Math.max(0, nextVol)) : 1;
+		if (typeof nextMuted === 'boolean') muted = nextMuted;
+		emit('player://state', stateSnap());
+	},
+	player_toggle_mute: () => {
+		if (muted) {
+			muted = false;
+			if (volume <= 0) volume = 0.5;
+		} else {
+			muted = true;
+		}
+		emit('player://state', stateSnap());
 	},
 	player_set_po_token: () => null,
 

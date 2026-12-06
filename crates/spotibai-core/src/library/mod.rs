@@ -248,6 +248,16 @@ const MIGRATIONS: &[(i64, &str)] = &[(
         settings_json TEXT NOT NULL
     );
     "#,
+),
+(
+    7,
+    r#"
+    CREATE TABLE player_settings (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        volume REAL NOT NULL DEFAULT 1.0,
+        muted INTEGER NOT NULL DEFAULT 0
+    );
+    "#,
 )];
 
 fn now_secs() -> i64 {
@@ -974,6 +984,39 @@ impl LibraryStore {
         }
         Ok(None)
     }
+
+    pub fn get_volume(&self) -> Result<(f64, bool), LibraryError> {
+        let conn = self.lock()?;
+        let row: Option<(f64, i64)> = conn
+            .query_row(
+                "SELECT volume, muted FROM player_settings WHERE id = 1",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()?;
+        match row {
+            Some((v, m)) => {
+                let vol = if v.is_finite() { v.clamp(0.0, 1.0) } else { 1.0 };
+                Ok((vol, m != 0))
+            }
+            None => Ok((1.0, false)),
+        }
+    }
+
+    pub fn set_volume(&self, volume: f64, muted: bool) -> Result<(), LibraryError> {
+        let clamped = if volume.is_finite() {
+            volume.clamp(0.0, 1.0)
+        } else {
+            1.0
+        };
+        let conn = self.lock()?;
+        conn.execute(
+            "INSERT INTO player_settings (id, volume, muted) VALUES (1, ?1, ?2)
+             ON CONFLICT(id) DO UPDATE SET volume = excluded.volume, muted = excluded.muted",
+            params![clamped, i64::from(muted)],
+        )?;
+        Ok(())
+    }
 }
 
 fn run_migrations(conn: &mut Connection, migrations: &[(i64, &str)]) -> Result<(), LibraryError> {
@@ -1352,5 +1395,17 @@ mod tests {
 
         assert!(!store.toggle_radio_favorite(&st).unwrap());
         assert!(store.list_radio_favorites().unwrap().is_empty());
+    }
+
+    #[test]
+    fn volume_round_trip_and_clamps() {
+        let store = LibraryStore::open_in_memory().unwrap();
+        assert_eq!(store.get_volume().unwrap(), (1.0, false));
+        store.set_volume(0.35, true).unwrap();
+        assert_eq!(store.get_volume().unwrap(), (0.35, true));
+        store.set_volume(1.8, false).unwrap();
+        assert_eq!(store.get_volume().unwrap(), (1.0, false));
+        store.set_volume(-0.5, false).unwrap();
+        assert_eq!(store.get_volume().unwrap(), (0.0, false));
     }
 }

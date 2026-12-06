@@ -640,6 +640,9 @@ export const api = {
 	playerToggleShuffle: () => invoke<void>('player_toggle_shuffle'),
 	playerCycleRepeat: () => invoke<void>('player_cycle_repeat'),
 	playerSetAutoplay: (enabled: boolean) => invoke<void>('player_set_autoplay', { enabled }),
+	playerSetVolume: (volume: number, muted?: boolean, persist?: boolean) =>
+		invoke<void>('player_set_volume', { volume, muted, persist }),
+	playerToggleMute: () => invoke<void>('player_toggle_mute'),
 	playerSetPoToken: (poToken: PoTokenPair | null) =>
 		invoke<void>('player_set_po_token', { poToken }),
 

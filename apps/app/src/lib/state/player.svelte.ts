@@ -37,6 +37,8 @@ export class PlayerState {
 	shuffle = $state(false);
 	repeat = $state<RepeatMode>('off');
 	autoplay = $state(true);
+	volume = $state(1);
+	muted = $state(false);
 	isPodcast = $state(false);
 	live = $state(false);
 	error = $state<string | null>(null);
@@ -64,6 +66,10 @@ export class PlayerState {
 
 	get artistText(): string {
 		return this.currentTrack ? artistLine(this.currentTrack.artists, 'Unknown artist') : '';
+	}
+
+	get effectiveVolume(): number {
+		return this.muted ? 0 : this.volume;
 	}
 
 	get theme(): ArtworkTheme {
@@ -132,6 +138,12 @@ export class PlayerState {
 		this.repeat = snap.repeat;
 		if (typeof snap.autoplay === 'boolean') {
 			this.autoplay = snap.autoplay;
+		}
+		if (typeof snap.volume === 'number' && Number.isFinite(snap.volume)) {
+			this.volume = Math.min(1, Math.max(0, snap.volume));
+		}
+		if (typeof snap.muted === 'boolean') {
+			this.muted = snap.muted;
 		}
 		this.isPodcast = Boolean(snap.isPodcast);
 		this.live = Boolean(snap.live);
@@ -279,6 +291,27 @@ export class PlayerState {
 
 	toggleAutoplay() {
 		this.setAutoplay(!this.autoplay);
+	}
+
+	setVolume(volume: number, options?: { muted?: boolean; persist?: boolean }) {
+		const clamped = Number.isFinite(volume) ? Math.min(1, Math.max(0, volume)) : 1;
+		this.volume = clamped;
+		if (options?.muted !== undefined) {
+			this.muted = options.muted;
+		}
+		void api
+			.playerSetVolume(clamped, options?.muted, options?.persist)
+			.catch((e) => (this.error = String(e)));
+	}
+
+	toggleMute() {
+		if (this.muted) {
+			this.muted = false;
+			if (this.volume <= 0) this.volume = 0.5;
+		} else {
+			this.muted = true;
+		}
+		void api.playerToggleMute().catch((e) => (this.error = String(e)));
 	}
 }
 
