@@ -11,8 +11,10 @@ import {
 	api,
 	artistLine,
 	type PlayerStateSnapshot,
+	type PodcastEpisode,
 	type QueueEntry,
 	type QueueSnapshot,
+	type RadioStation,
 	type RepeatMode,
 	type Track
 } from '$lib/ipc';
@@ -33,6 +35,8 @@ export class PlayerState {
 	sourceTitle = $state('');
 	shuffle = $state(false);
 	repeat = $state<RepeatMode>('off');
+	isPodcast = $state(false);
+	live = $state(false);
 	error = $state<string | null>(null);
 	#measuredTheme = $state<ArtworkTheme | null>(null);
 	#measuredUrl = '';
@@ -120,6 +124,8 @@ export class PlayerState {
 		this.sourceTitle = snap.sourceTitle;
 		this.shuffle = snap.shuffle;
 		this.repeat = snap.repeat;
+		this.isPodcast = Boolean(snap.isPodcast);
+		this.live = Boolean(snap.live);
 		this.error = snap.error;
 	}
 
@@ -215,6 +221,37 @@ export class PlayerState {
 		this.sampledAtMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
 		this.discontinuity += 1;
 		void api.playerSeek(ms).catch((e) => (this.error = String(e)));
+	}
+
+	seekBy(deltaSec: number) {
+		if (!this.currentTrack || this.live) return;
+		const max = this.durationSec > 0 ? this.durationSec : Number.POSITIVE_INFINITY;
+		this.seek(Math.min(max, Math.max(0, this.positionSec + deltaSec)));
+	}
+
+	playPodcastEpisode(episode: PodcastEpisode) {
+		this.error = null;
+		void api.playPodcastEpisode(episode).catch((e) => {
+			this.error = String(e);
+		});
+	}
+
+	playRadioStation(station: RadioStation) {
+		this.error = null;
+		void api.playRadioStation(station).catch((e) => {
+			this.error = String(e);
+		});
+	}
+
+	async startSongRadio(track: Track) {
+		this.error = null;
+		try {
+			const mix = await api.getSongRadio(track.videoId);
+			const list = mix.length > 0 ? mix : [track];
+			this.play(list[0]!, list, `Radio · ${track.title}`);
+		} catch (e) {
+			this.error = String(e);
+		}
 	}
 
 	toggleShuffle() {

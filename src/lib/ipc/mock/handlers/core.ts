@@ -18,6 +18,7 @@ import type {
 	RepeatMode,
 	SavedItem,
 	SearchResults,
+	SpotifyImportRequest,
 	Suggestions,
 	Track
 } from '$lib/ipc';
@@ -52,6 +53,7 @@ const catalog = {
 
 interface LocalPlaylist extends LocalPlaylistSummary {
 	tracks: Track[];
+	spotifySource?: string;
 }
 
 interface Persisted {
@@ -60,6 +62,7 @@ interface Persisted {
 	playlists: LocalPlaylist[];
 	recentSearches: string[];
 	history: Track[];
+	onboardingArtists?: string[];
 }
 
 const STORE_KEY = 'spotibai:mock-library';
@@ -76,6 +79,8 @@ function load(): Persisted {
 }
 
 const db = load();
+let onboardingPending = localStorage.getItem(STORE_KEY) === null
+	&& localStorage.getItem('spotibai.settings.v1') === null && !isSignedIn();
 
 function persist(): void {
 	localStorage.setItem(STORE_KEY, JSON.stringify(db));
@@ -88,13 +93,19 @@ function summary(p: LocalPlaylist): LocalPlaylistSummary {
 
 function snapshot(): LibrarySnapshot {
 	const byKind = (kind: string) => db.saved.filter((s) => s.kind === kind);
+	const signedIn = isSignedIn();
+	const youtubeImports: SavedItem[] = signedIn
+		? db.playlists.filter((p) => p.id.startsWith('VLmock_')).map((p) => ({
+				kind: 'playlist', id: p.id, title: p.title, subtitle: 'YouTube Music', thumbnail: p.tracks[0]?.thumbnail ?? null
+			}))
+		: [];
 	return {
-		isRemote: isSignedIn(),
+		isRemote: signedIn,
 		likedSongs: clone(db.likedSongs),
 		savedAlbums: byKind('album'),
 		savedArtists: byKind('artist'),
-		savedPlaylists: byKind('playlist'),
-		localPlaylists: db.playlists.map(summary)
+		savedPlaylists: [...youtubeImports, ...byKind('playlist')],
+		localPlaylists: db.playlists.filter((p) => p.id.startsWith('local_')).map(summary)
 	};
 }
 
@@ -122,7 +133,7 @@ function localPlaylistPage(p: LocalPlaylist): PlaylistPage {
 		library: null,
 		tracks: clone(p.tracks),
 		continuation: null,
-		isLocal: true
+		isLocal: p.id.startsWith('local_')
 	};
 }
 
@@ -292,9 +303,49 @@ export const handlers: Record<string, (args: any) => unknown> = {
 	get_album: () => clone<AlbumPage>(album),
 	get_artist: () => clone<ArtistPage>(artist),
 	get_playlist: ({ id }: { id: string }) =>
-		id.startsWith('local_') ? localPlaylistPage(findPlaylist(id)) : clone<PlaylistPage>(playlist),
+		id.startsWith('local_') || id.startsWith('VLmock_') ? localPlaylistPage(findPlaylist(id)) : clone<PlaylistPage>(playlist),
+	search_spotify_import_songs: () => clone<SearchResults>(search).songs,
+	spotify_playlist_source: ({ id }: { id: string }) =>
+		db.playlists.find((p) => p.id === id && (id.startsWith('local_') || isSignedIn()))?.spotifySource ?? null,
+	spotify_refresh_tracks: ({ id }: { id: string }) => clone<Track[]>(findPlaylist(id).tracks),
+	apply_spotify_import: ({ request }: { request: SpotifyImportRequest }) => {
+		const { targetId, sourceTitle, destination, description, tracks, expected } = request;
+		if (destination === 'youtube' && !isSignedIn()) throw new Error('Sign in to YouTube Music first.');
+		const now = Date.now();
+		if (targetId) {
+			const p = findPlaylist(targetId);
+			const current = p.tracks.map((track) => [track.videoId, track.setVideoId ?? null]);
+			if (JSON.stringify(current) !== JSON.stringify(expected)) throw new Error('The playlist changed. Preview the refresh again.');
+			p.tracks = tracks;
+			p.spotifySource = sourceTitle;
+			p.updatedAt = now;
+			libraryChanged();
+			return { id: p.id, warning: null };
+		}
+		const id = `${destination === 'device' ? 'local' : 'VLmock'}_${crypto.randomUUID()}`;
+		db.playlists.unshift({
+			id, title: sourceTitle, description, trackCount: tracks.length, thumbnail: tracks[0]?.thumbnail ?? null,
+			updatedAt: now, tracks, spotifySource: sourceTitle
+		});
+		libraryChanged();
+		return { id, warning: null };
+	},
 
 	get_library: () => snapshot(),
+	get_onboarding: () => ({
+		pending: onboardingPending,
+		artists: (db.onboardingArtists ?? []).flatMap((id) => db.saved.filter((item) => item.kind === 'artist' && item.id === id))
+	}),
+	finish_onboarding: ({ artists }: { artists: SavedItem[] }) => {
+		if (artists.length) {
+			db.onboardingArtists = [...new Set(artists.map(({ id }) => id))];
+			for (const item of artists) {
+				if (!db.saved.some((saved) => saved.kind === 'artist' && saved.id === item.id)) db.saved.unshift(item);
+			}
+		}
+		onboardingPending = false;
+		libraryChanged();
+	},
 	refresh_library: () => snapshot(),
 	toggle_like: ({ track }: { track: Track }) => {
 		const liked = db.likedSongs.some((t) => t.videoId === track.videoId);

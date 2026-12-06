@@ -57,6 +57,8 @@ export const SEED_COLORS: readonly { name: string; hex: string }[] = [
 
 export type PageTone = 'auto' | 'dark' | 'light';
 
+export type OnboardingAppearance = Pick<PersistedSettings, 'pureBlack' | 'liquidGlass' | 'artworkAccent' | 'seedColor'>;
+
 export interface PersistedSettings {
 	pureBlack: boolean;
 	/** Liquid Glass lens on the floating dock and mini player (Chromium only). */
@@ -218,6 +220,14 @@ export class SettingsState {
 
 	setSeedColor(hex: string) {
 		this.seedColor = hex;
+		this.#save();
+	}
+
+	applyOnboardingAppearance({ pureBlack, liquidGlass, artworkAccent, seedColor }: OnboardingAppearance) {
+		this.pureBlack = pureBlack;
+		this.liquidGlass = liquidGlass;
+		this.artworkAccent = artworkAccent;
+		this.seedColor = seedColor;
 		this.#save();
 	}
 

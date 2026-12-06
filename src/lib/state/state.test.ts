@@ -114,7 +114,16 @@ describe('PlayerState', () => {
 			sourceTitle: 'After Hours',
 			shuffle: false,
 			repeat: 'off',
-			error: null
+			error: null,
+			volume: 1,
+			muted: false,
+			streamInfo: null,
+			live: false,
+			shuffleMode: 'off',
+			smartShuffleAvailable: false,
+			autoplay: false,
+			sleepTimer: { mode: 'off', endsAtMs: null, remainingMs: null, windDown: 0 },
+			loudnessGainDb: null
 		});
 		expect(p.track?.videoId).toBe('abc123');
 		expect(p.artistText).toBe('The Weeknd');

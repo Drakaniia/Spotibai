@@ -120,6 +120,22 @@ export interface PlaylistPage extends HeaderInfo {
 	isLocal: boolean;
 }
 
+export type SpotifyImportDestination = 'device' | 'youtube';
+
+export interface SpotifyImportRequest {
+	sourceTitle: string;
+	description: string | null;
+	destination: SpotifyImportDestination;
+	targetId: string | null;
+	expected: [string, string | null][];
+	tracks: Track[];
+}
+
+export interface SpotifyImportResult {
+	id: string;
+	warning: string | null;
+}
+
 export interface SubscriptionInfo {
 	channelId: string;
 	subscribed: boolean;
@@ -171,6 +187,11 @@ export interface SavedItem {
 	subtitle: string;
 	thumbnail: string | null;
 	playlistId?: string | null;
+}
+
+export interface Onboarding {
+	pending: boolean;
+	artists: SavedItem[];
 }
 
 export interface LocalPlaylistSummary {
@@ -239,6 +260,8 @@ export interface PlayerStateSnapshot {
 	streamInfo: string | null;
 	/** Live radio: no duration, no seeking. */
 	live: boolean;
+	/** Podcast episode: shows -15s/+30s skip controls and tracks resume position. */
+	isPodcast?: boolean;
 	shuffleMode: ShuffleMode;
 	smartShuffleAvailable: boolean;
 	autoplay: boolean;
@@ -314,6 +337,153 @@ export interface LyricsResult {
 	synced: boolean;
 }
 
+export interface PodcastShow {
+	browseId: string;
+	title: string;
+	author: string;
+	thumbnailUrl: string | null;
+	description: string | null;
+}
+
+export interface PodcastEpisode {
+	videoId: string;
+	title: string;
+	showTitle: string;
+	showBrowseId: string | null;
+	thumbnailUrl: string | null;
+	description: string | null;
+	published: string | null;
+	durationText: string | null;
+	playedPercent: number;
+}
+
+export interface PodcastShowPage {
+	show: PodcastShow;
+	episodes: PodcastEpisode[];
+	continuation: string | null;
+}
+
+export interface MoreEpisodes {
+	episodes: PodcastEpisode[];
+	continuation: string | null;
+}
+
+export interface TopicShows {
+	topic: string;
+	shows: PodcastShow[];
+}
+
+export interface PodcastHome {
+	popular: PodcastEpisode[];
+	shows: PodcastShow[];
+	more: TopicShows[];
+}
+
+export interface EpisodeProgress {
+	episode: PodcastEpisode;
+	positionMs: number;
+	durationMs: number;
+	updatedAt: number;
+	finished: boolean;
+	fraction: number;
+}
+
+export const PODCAST_TOPICS = [
+	'News',
+	'Comedy',
+	'True crime',
+	'Sports',
+	'Business',
+	'Technology',
+	'Health',
+	'Science',
+	'History',
+	'Society & culture',
+	'Education',
+	'Self-improvement',
+	'Music',
+	'TV & film',
+	'Gaming',
+	'Kids & family'
+] as const;
+
+export interface RadioStation {
+	uuid: string;
+	name: string;
+	streamUrl: string;
+	favicon: string | null;
+	homepage: string | null;
+	tags: string[];
+	country: string | null;
+	countryCode: string | null;
+	codec: string | null;
+	bitrate: number;
+	hls: boolean;
+}
+
+export const RADIO_TAGS = [
+	'pop',
+	'rock',
+	'jazz',
+	'classical',
+	'electronic',
+	'lo-fi',
+	'hip hop',
+	'news',
+	'ambient',
+	'chillout',
+	'indie',
+	'metal',
+	'country',
+	'blues',
+	'r&b',
+	'talk'
+] as const;
+
+export interface RoomTrack {
+	id: string;
+	title: string;
+	artist: string;
+	thumb?: string | null;
+	length?: string | null;
+	album?: string | null;
+}
+
+export interface RoomMember {
+	id: string;
+	name: string;
+	host?: boolean;
+}
+
+export type TogetherPhase = 'connecting' | 'finding' | 'waiting' | 'live' | 'lost' | 'ended';
+
+export interface RoomChatLine {
+	name: string;
+	text: string;
+	mine?: boolean;
+	system?: boolean;
+	at: number;
+}
+
+export interface RoomView {
+	code: string;
+	hosting: boolean;
+	myName: string;
+	myId: string;
+	phase: TogetherPhase;
+	relays: number;
+	members: RoomMember[];
+	hostName: string | null;
+	open: boolean;
+	chat: RoomChatLine[];
+	track: RoomTrack | null;
+	hostPrivate: boolean;
+	holding: boolean;
+	endedReason: string | null;
+	requests: RoomMember[];
+	askToJoin: boolean;
+}
+
 export function trackFromMusicItem(item: MusicItem): Track {
 	return {
 		videoId: item.id,
@@ -340,6 +510,8 @@ export function itemHref(item: Pick<MusicItem, 'kind' | 'id'>): string | null {
 			return `/artist/${encodeURIComponent(item.id)}`;
 		case 'playlist':
 			return `/playlist/${encodeURIComponent(item.id)}`;
+		case 'podcast':
+			return `/podcast/${encodeURIComponent(item.id)}`;
 		default:
 			return null;
 	}
@@ -356,8 +528,54 @@ export const api = {
 	getAlbum: (id: string) => invoke<AlbumPage>('get_album', { id }),
 	getArtist: (id: string) => invoke<ArtistPage>('get_artist', { id }),
 	getPlaylist: (id: string) => invoke<PlaylistPage>('get_playlist', { id }),
+	searchSpotifyImportSongs: (query: string) =>
+		invoke<MusicItem[]>('search_spotify_import_songs', { query }),
+	getSpotifyPlaylistSource: (id: string) =>
+		invoke<string | null>('spotify_playlist_source', { id }),
+	getSpotifyRefreshTracks: (id: string) => invoke<Track[]>('spotify_refresh_tracks', { id }),
+	applySpotifyImport: (request: SpotifyImportRequest) =>
+		invoke<SpotifyImportResult>('apply_spotify_import', { request }),
+	getSongRadio: (videoId: string) => invoke<Track[]>('get_song_radio', { videoId }),
+
+	getPodcastHome: () => invoke<PodcastHome>('get_podcast_home'),
+	searchPodcastShows: (query: string) => invoke<PodcastShow[]>('search_podcast_shows', { query }),
+	searchPodcastEpisodes: (query: string) =>
+		invoke<PodcastEpisode[]>('search_podcast_episodes', { query }),
+	getPodcastShow: (browseId: string) => invoke<PodcastShowPage>('get_podcast_show', { browseId }),
+	getPodcastMoreEpisodes: (show: PodcastShow, token: string) =>
+		invoke<MoreEpisodes>('get_podcast_more_episodes', { show, token }),
+	getPodcastLatestEpisodes: (perShow?: number) =>
+		invoke<PodcastEpisode[]>('get_podcast_latest_episodes', { perShow: perShow ?? null }),
+	listSubscribedPodcasts: () => invoke<PodcastShow[]>('list_subscribed_podcasts'),
+	isPodcastSubscribed: (browseId: string) =>
+		invoke<boolean>('is_podcast_subscribed', { browseId }),
+	togglePodcastSubscription: (show: PodcastShow) =>
+		invoke<boolean>('toggle_podcast_subscription', { show }),
+	listPodcastProgress: () => invoke<EpisodeProgress[]>('list_podcast_progress'),
+	playPodcastEpisode: (episode: PodcastEpisode) =>
+		invoke<void>('play_podcast_episode', { episode }),
+
+	radioPopular: (limit?: number) =>
+		invoke<RadioStation[]>('radio_popular', { limit: limit ?? null }),
+	radioSearch: (opts: { query?: string; tag?: string; countryCode?: string; limit?: number }) =>
+		invoke<RadioStation[]>('radio_search', {
+			query: opts.query ?? null,
+			tag: opts.tag ?? null,
+			countryCode: opts.countryCode ?? null,
+			limit: opts.limit ?? null
+		}),
+	radioFavorites: () => invoke<RadioStation[]>('radio_favorites'),
+	radioToggleFavorite: (station: RadioStation) =>
+		invoke<boolean>('radio_toggle_favorite', { station }),
+	radioRecents: () => invoke<RadioStation[]>('radio_recents'),
+	radioAddCustom: (name: string, streamUrl: string) =>
+		invoke<RadioStation>('radio_add_custom', { name, streamUrl }),
+	radioRemoveFavorite: (uuid: string) => invoke<void>('radio_remove_favorite', { uuid }),
+	playRadioStation: (station: RadioStation) => invoke<void>('play_radio_station', { station }),
 
 	getLibrary: () => invoke<LibrarySnapshot>('get_library'),
+	getOnboarding: () => invoke<Onboarding>('get_onboarding'),
+	finishOnboarding: (artists: SavedItem[]) => invoke<void>('finish_onboarding', { artists }),
 	refreshLibrary: () => invoke<LibrarySnapshot>('refresh_library'),
 	toggleLike: (track: Track) => invoke<boolean>('toggle_like', { track }),
 	isLiked: (videoId: string) => invoke<boolean>('is_liked', { videoId }),
@@ -432,5 +650,22 @@ export const api = {
 	onPlayerState: (cb: (snap: PlayerStateSnapshot) => void): Promise<UnlistenFn> =>
 		listen<PlayerStateSnapshot>('player://state', (e) => cb(e.payload)),
 	onPlayerQueue: (cb: (snap: QueueSnapshot) => void): Promise<UnlistenFn> =>
-		listen<QueueSnapshot>('player://queue', (e) => cb(e.payload))
+		listen<QueueSnapshot>('player://queue', (e) => cb(e.payload)),
+
+	togetherGetState: () => invoke<RoomView | null>('together_get_state'),
+	togetherCreateRoom: (name: string, askToJoin = true) =>
+		invoke<RoomView>('together_create_room', { name, askToJoin }),
+	togetherJoinRoom: (code: string, name: string) =>
+		invoke<RoomView>('together_join_room', { code, name }),
+	togetherLeaveRoom: () => invoke<void>('together_leave_room'),
+	togetherApprove: (id: string) => invoke<void>('together_approve', { id }),
+	togetherReject: (id: string) => invoke<void>('together_reject', { id }),
+	togetherRemoveMember: (id: string) => invoke<void>('together_remove_member', { id }),
+	togetherSetAskToJoin: (on: boolean) => invoke<void>('together_set_ask_to_join', { on }),
+	togetherSetOpen: (on: boolean) => invoke<void>('together_set_open', { on }),
+	togetherSendChat: (text: string) => invoke<void>('together_send_chat', { text }),
+	onTogetherState: (cb: (view: RoomView | null) => void): Promise<UnlistenFn> =>
+		listen<RoomView | null>('together://state', (e) => cb(e.payload)),
+	onTogetherNotice: (cb: (text: string) => void): Promise<UnlistenFn> =>
+		listen<string>('together://notice', (e) => cb(e.payload))
 };

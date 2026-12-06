@@ -145,6 +145,7 @@ export interface LiquidGlassOptions {
   enabled: boolean;
   bezel?: number;
   depth?: number;
+  resizeDelay?: number;
 }
 
 /**
@@ -156,8 +157,10 @@ export interface LiquidGlassOptions {
 export function liquidGlass(node: HTMLElement, options: LiquidGlassOptions) {
   let held: string | null = null;
   let observer: ResizeObserver | null = null;
+  let resizeTimer: ReturnType<typeof setTimeout> | undefined;
 
   const stop = () => {
+    clearTimeout(resizeTimer);
     observer?.disconnect();
     observer = null;
     if (held) release(held);
@@ -166,7 +169,7 @@ export function liquidGlass(node: HTMLElement, options: LiquidGlassOptions) {
     delete node.dataset.liquid;
   };
 
-  const start = ({ enabled, bezel = 22, depth = 22 }: LiquidGlassOptions) => {
+  const start = ({ enabled, bezel = 22, depth = 22, resizeDelay = 0 }: LiquidGlassOptions) => {
     stop();
     if (!enabled || !liquidGlassSupported()) return;
     const apply = () => {
@@ -181,7 +184,16 @@ export function liquidGlass(node: HTMLElement, options: LiquidGlassOptions) {
       node.dataset.liquid = '';
     };
     apply();
-    observer = new ResizeObserver(apply);
+    observer = new ResizeObserver(() => {
+      if (!resizeDelay) {
+        apply();
+        return;
+      }
+      // Animated pills use frosted glass until their displacement map fits again.
+      delete node.dataset.liquid;
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(apply, resizeDelay);
+    });
     observer.observe(node);
   };
 
