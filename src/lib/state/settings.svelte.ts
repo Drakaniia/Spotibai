@@ -72,6 +72,7 @@ export interface PersistedSettings {
 	lyricsDisabled: string[];
 	wordHighlight: boolean;
 	lyricsLargeText: boolean;
+	autoplay: boolean;
 }
 
 const STORAGE_KEY = 'spotibai.settings.v1';
@@ -89,7 +90,8 @@ export function defaultSettings(): PersistedSettings {
 		lyricsOrder: [...DEFAULT_ORDER],
 		lyricsDisabled: [],
 		wordHighlight: true,
-		lyricsLargeText: false
+		lyricsLargeText: false,
+		autoplay: true
 	};
 }
 
@@ -140,7 +142,8 @@ function loadFromStorage(): PersistedSettings {
 			lyricsLargeText:
 				typeof parsed.lyricsLargeText === 'boolean'
 					? parsed.lyricsLargeText
-					: base.lyricsLargeText
+					: base.lyricsLargeText,
+			autoplay: typeof parsed.autoplay === 'boolean' ? parsed.autoplay : base.autoplay
 		};
 	} catch {
 		return base;
@@ -158,6 +161,7 @@ export class SettingsState {
 	lyricsDisabled = $state<string[]>([]);
 	wordHighlight = $state(true);
 	lyricsLargeText = $state(false);
+	autoplay = $state(true);
 
 	constructor() {
 		this.hydrate();
@@ -175,6 +179,7 @@ export class SettingsState {
 		this.lyricsDisabled = s.lyricsDisabled;
 		this.wordHighlight = s.wordHighlight;
 		this.lyricsLargeText = s.lyricsLargeText;
+		this.autoplay = s.autoplay;
 	}
 
 	#save() {
@@ -189,7 +194,8 @@ export class SettingsState {
 			lyricsOrder: [...this.lyricsOrder],
 			lyricsDisabled: [...this.lyricsDisabled],
 			wordHighlight: this.wordHighlight,
-			lyricsLargeText: this.lyricsLargeText
+			lyricsLargeText: this.lyricsLargeText,
+			autoplay: this.autoplay
 		};
 		try {
 			localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
@@ -243,6 +249,11 @@ export class SettingsState {
 
 	setLyricsLargeText(value: boolean) {
 		this.lyricsLargeText = value;
+		this.#save();
+	}
+
+	setAutoplay(value: boolean) {
+		this.autoplay = value;
 		this.#save();
 	}
 

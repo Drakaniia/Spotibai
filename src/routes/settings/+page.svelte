@@ -7,6 +7,7 @@
 	import LinkRow from '$lib/components/settings/LinkRow.svelte';
 	import { settingsUi } from '$lib/components/settings/styles';
 	import { auth } from '$lib/state/auth.svelte';
+	import { downloads, formatBytes } from '$lib/state/downloads.svelte';
 	import { settings } from '$lib/state/settings.svelte';
 	import { formatRoomCode, together } from '$lib/state/together.svelte';
 </script>
@@ -51,6 +52,11 @@
 			detail="{settings.enabledLyricsCount} sources · {settings.wordHighlight ? 'Word by word' : 'Line by line'}"
 		/>
 		<LinkRow href="/settings/playback" label="Playback & Storage" detail="Audio cache, history and lyrics cache" />
+		<LinkRow
+			href="/settings/downloads"
+			label="Downloads & Storage"
+			detail="{downloads.doneEntries.length} offline · {formatBytes(downloads.snapshot.stats.downloadsBytes + downloads.snapshot.stats.cacheBytes)} used"
+		/>
 		<LinkRow
 			href="/together"
 			label="Listen Together"

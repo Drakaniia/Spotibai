@@ -1,8 +1,10 @@
 <script lang="ts">
 	import PageTitle from '$lib/components/PageTitle.svelte';
+	import Toggle from '$lib/components/settings/Toggle.svelte';
 	import { settingsUi } from '$lib/components/settings/styles';
 	import { api } from '$lib/ipc';
 	import { player } from '$lib/state/player.svelte';
+	import { settings } from '$lib/state/settings.svelte';
 
 	let status = $state<string | null>(null);
 	let busy = $state(false);
@@ -30,6 +32,16 @@
 <PageTitle title="Playback & Storage" back={{ href: '/settings', label: 'Settings' }} />
 
 <div class={settingsUi.body}>
+	<section class={settingsUi.group} aria-label="Queue behavior">
+		<Toggle
+			label="Autoplay"
+			detail="Keep playing similar songs when the queue ends."
+			checked={settings.autoplay}
+			onchange={(v) => player.setAutoplay(v)}
+		/>
+	</section>
+
+	<h3 class={settingsUi.sectionHeader}>Audio engine</h3>
 	<section class={settingsUi.group} aria-label="Audio engine">
 		{#each [['Player', 'Media3 / ExoPlayer'], ['Stream cache', '100 MB on device'], ['Expired streams', 'Resolved again once'], ['Queue', `${player.shuffle ? 'Shuffle' : 'In order'} · Repeat ${player.repeat}`]] as [name, value] (name)}
 			<div class={settingsUi.row}>

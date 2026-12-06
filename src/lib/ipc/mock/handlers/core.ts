@@ -176,6 +176,7 @@ let currentIndex: number | null = null;
 let sourceTitle = '';
 let shuffle = false;
 let repeat: RepeatMode = 'off';
+let autoplay = true;
 let playing = false;
 let positionMs = 0;
 let entrySeq = 0;
@@ -212,7 +213,7 @@ function stateSnap(): PlayerStateSnapshot {
 		live: false,
 		shuffleMode: shuffle ? 'on' : 'off',
 		smartShuffleAvailable: false,
-		autoplay: true,
+		autoplay,
 		sleepTimer: { mode: 'off', endsAtMs: null, remainingMs: null, windDown: 0 },
 		loudnessGainDb: null
 	};
@@ -551,6 +552,13 @@ export const handlers: Record<string, (args: any) => unknown> = {
 	},
 	player_cycle_repeat: () => {
 		repeat = repeat === 'off' ? 'all' : repeat === 'all' ? 'one' : 'off';
+		emitBoth();
+	},
+	player_set_autoplay: ({ enabled }: { enabled: boolean }) => {
+		autoplay = enabled;
+		if (!enabled) {
+			entries = entries.filter((e, i) => e.tier !== 'autoplay' || (currentIndex !== null && i <= currentIndex));
+		}
 		emitBoth();
 	},
 	player_set_po_token: () => null,

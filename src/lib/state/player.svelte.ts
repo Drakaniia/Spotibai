@@ -18,6 +18,7 @@ import {
 	type RepeatMode,
 	type Track
 } from '$lib/ipc';
+import { startDesktopAudio } from '$lib/desktopAudio';
 import { warmPoToken } from '$lib/potoken';
 import { settings } from './settings.svelte';
 
@@ -35,6 +36,7 @@ export class PlayerState {
 	sourceTitle = $state('');
 	shuffle = $state(false);
 	repeat = $state<RepeatMode>('off');
+	autoplay = $state(true);
 	isPodcast = $state(false);
 	live = $state(false);
 	error = $state<string | null>(null);
@@ -94,12 +96,16 @@ export class PlayerState {
 		this.#initialized = true;
 		try {
 			await Promise.all([
+				startDesktopAudio(),
 				api.onPlayerState((snap) => this.applyState(snap)),
 				api.onPlayerQueue((snap) => this.applyQueue(snap))
 			]);
 			const hydrated = await api.playerGetState();
 			this.applyQueue(hydrated.queue);
 			this.applyState(hydrated.state);
+			if (hydrated.state.autoplay !== settings.autoplay) {
+				void api.playerSetAutoplay(settings.autoplay).catch(() => {});
+			}
 			void warmPoToken();
 		} catch (e) {
 			this.#initialized = false;
@@ -124,6 +130,9 @@ export class PlayerState {
 		this.sourceTitle = snap.sourceTitle;
 		this.shuffle = snap.shuffle;
 		this.repeat = snap.repeat;
+		if (typeof snap.autoplay === 'boolean') {
+			this.autoplay = snap.autoplay;
+		}
 		this.isPodcast = Boolean(snap.isPodcast);
 		this.live = Boolean(snap.live);
 		this.error = snap.error;
@@ -260,6 +269,16 @@ export class PlayerState {
 
 	cycleRepeat() {
 		void api.playerCycleRepeat().catch((e) => (this.error = String(e)));
+	}
+
+	setAutoplay(enabled: boolean) {
+		this.autoplay = enabled;
+		settings.setAutoplay(enabled);
+		void api.playerSetAutoplay(enabled).catch((e) => (this.error = String(e)));
+	}
+
+	toggleAutoplay() {
+		this.setAutoplay(!this.autoplay);
 	}
 }
 

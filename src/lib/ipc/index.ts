@@ -639,6 +639,7 @@ export const api = {
 	playerSeek: (positionMs: number) => invoke<void>('player_seek', { positionMs }),
 	playerToggleShuffle: () => invoke<void>('player_toggle_shuffle'),
 	playerCycleRepeat: () => invoke<void>('player_cycle_repeat'),
+	playerSetAutoplay: (enabled: boolean) => invoke<void>('player_set_autoplay', { enabled }),
 	playerSetPoToken: (poToken: PoTokenPair | null) =>
 		invoke<void>('player_set_po_token', { poToken }),
 
@@ -667,5 +668,76 @@ export const api = {
 	onTogetherState: (cb: (view: RoomView | null) => void): Promise<UnlistenFn> =>
 		listen<RoomView | null>('together://state', (e) => cb(e.payload)),
 	onTogetherNotice: (cb: (text: string) => void): Promise<UnlistenFn> =>
-		listen<string>('together://notice', (e) => cb(e.payload))
+		listen<string>('together://notice', (e) => cb(e.payload)),
+
+	downloadsGetSnapshot: () => invoke<DownloadsSnapshot>('downloads_get_snapshot'),
+	downloadsEnqueueTrack: (track: Track) => invoke<DownloadEntry>('downloads_enqueue_track', { track }),
+	downloadsEnqueueList: (list: DownloadedList) => invoke<void>('downloads_enqueue_list', { list }),
+	downloadsRetryTrack: (videoId: string) => invoke<void>('downloads_retry_track', { videoId }),
+	downloadsRemoveTrack: (videoId: string) => invoke<void>('downloads_remove_track', { videoId }),
+	downloadsRemoveList: (id: string) => invoke<void>('downloads_remove_list', { id }),
+	downloadsGetList: (id: string) => invoke<DownloadedList | null>('downloads_get_list', { id }),
+	downloadsUpdateSettings: (settings: DownloadSettings) =>
+		invoke<DownloadSettings>('downloads_update_settings', { settings }),
+	downloadsRunSmartNow: () => invoke<number>('downloads_run_smart_now'),
+	downloadsClearCache: () => invoke<StorageStats>('downloads_clear_cache'),
+	downloadsSetDeviceConditions: (onWifi: boolean, batteryPct: number, charging: boolean) =>
+		invoke<void>('downloads_set_device_conditions', { onWifi, batteryPct, charging }),
+	onDownloadsChanged: (cb: (snap: DownloadsSnapshot) => void): Promise<UnlistenFn> =>
+		listen<DownloadsSnapshot>('downloads://changed', (e) => cb(e.payload))
 };
+
+export type DownloadState = 'queued' | 'downloading' | 'done' | 'failed';
+export type DownloadQuality = 'low' | 'medium' | 'high' | 'highest';
+
+export interface DownloadSettings {
+	quality: DownloadQuality;
+	wifiOnly: boolean;
+	smartDownloads: boolean;
+	smartDownloadLimit: number;
+	smartDownloadMinBattery: number;
+	smartDownloadMixes: boolean;
+	streamDownloadsWhenOnline: boolean;
+	exportCompatibleDownloads: boolean;
+	songCacheLimitMb: number;
+}
+
+export interface DownloadEntry {
+	videoId: string;
+	state: DownloadState;
+	bytesDownloaded: number;
+	totalBytes: number | null;
+	filePath: string | null;
+	exportedPath: string | null;
+	mimeType: string | null;
+	error: string | null;
+	smartDownload: boolean;
+	addedAt: number;
+	updatedAt: number;
+	track: Track;
+}
+
+export interface DownloadedList {
+	id: string;
+	kind: 'album' | 'playlist' | string;
+	title: string;
+	subtitle: string;
+	thumbnail: string | null;
+	meta: string;
+	tracks: Track[];
+	addedAt: number;
+}
+
+export interface StorageStats {
+	downloadsBytes: number;
+	downloadsCount: number;
+	cacheBytes: number;
+	cacheCount: number;
+}
+
+export interface DownloadsSnapshot {
+	entries: DownloadEntry[];
+	lists: DownloadedList[];
+	settings: DownloadSettings;
+	stats: StorageStats;
+}
