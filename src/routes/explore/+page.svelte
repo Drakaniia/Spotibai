@@ -1,39 +1,41 @@
 <!-- Layout from OpenTune (GPL-3.0): web/app/src/pages/NewPage.tsx and components/music/CategoryTiles.tsx. Modified for Spotibai, 2026-12-05. -->
-<script lang="ts" module>
-	import type { ExplorePage } from '$lib/ipc';
-	let cachedExplore: ExplorePage | null = null;
-</script>
-
 <script lang="ts">
 	import Podcast from '@lucide/svelte/icons/podcast';
 	import Radio from '@lucide/svelte/icons/radio';
 	import PageState from '$lib/components/music/PageState.svelte';
 	import PageTitle from '$lib/components/PageTitle.svelte';
 	import ShelfRow from '$lib/components/ShelfRow.svelte';
-	import { api, type Category } from '$lib/ipc';
+	import { cacheGet, cacheSet } from '$lib/cache';
+	import { api, type Category, type ExplorePage } from '$lib/ipc';
 
 	const chips = ['New', 'Moods & Genres'] as const;
 	let chip = $state<(typeof chips)[number]>('New');
-	let data = $state<ExplorePage | null>(cachedExplore);
-	let loading = $state(cachedExplore === null);
+	const cached = cacheGet<ExplorePage>('explore', { persist: true });
+	let data = $state<ExplorePage | null>(cached?.data ?? null);
+	let loading = $state(!cached);
 	let error = $state<string | null>(null);
 
-	async function load() {
-		loading = true;
+	async function load(silent = false) {
+		if (!silent) loading = true;
 		error = null;
 		try {
 			const page = await api.getExplore();
 			data = page;
-			cachedExplore = page;
+			cacheSet('explore', page, { persist: true });
 		} catch (e) {
-			error = String(e);
+			if (!data) error = String(e);
 		} finally {
 			loading = false;
 		}
 	}
 
 	$effect(() => {
-		if (!data) void load();
+		const hit = cacheGet<ExplorePage>('explore', { persist: true });
+		if (!hit) {
+			void load(false);
+		} else if (hit.stale) {
+			void load(true);
+		}
 	});
 
 

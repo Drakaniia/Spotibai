@@ -164,7 +164,7 @@
 
 <style>
 	.setup { display: flex; flex: 1; justify-content: center; color: #fff5ef; background: radial-gradient(ellipse at 16% 12%, #321a28 0%, #1a1119 48%, #130f14 88%); }
-	.setup-inner { display: flex; flex-direction: column; width: min(100%, 460px); padding: 10px 18px max(18px, var(--safe-bottom, env(safe-area-inset-bottom, 0px))); }
+	.setup-inner { display: flex; flex-direction: column; width: min(100%, 460px); padding: 10px 18px 0; }
 	.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
 	.brand { display: flex; align-items: center; gap: 9px; font-size: 1.04rem; font-weight: 750; }
 	.stage { display: grid; flex: 1; grid-template-rows: auto 1fr; gap: 17px; }
@@ -178,7 +178,7 @@
 	h1 { font-size: clamp(2.25rem, 7.8vw, 3.7rem); line-height: 1.04; letter-spacing: -.055em; font-weight: 770; text-wrap: balance; }
 	h1:focus { outline: none; }
 	.intro { max-width: 39ch; margin-block: 7px 15px; color: #d2c0c8; line-height: 1.45; font-size: .94rem; }
-	.actions { display: flex; align-items: center; gap: 7px; width: 100%; margin-top: auto; padding-top: 16px; }
+	.actions { position: sticky; bottom: 0; z-index: 10; display: flex; align-items: center; gap: 7px; width: calc(100% + 36px); margin-top: auto; margin-inline: -18px; padding: 18px 18px max(18px, var(--safe-bottom, env(safe-area-inset-bottom, 0px))); background: linear-gradient(to bottom, #130f1400 0%, #130f14e8 28%, #130f14fa 100%); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 	.pick-count { margin-right: auto; color: #d2c0c8; font-size: .72rem; }
 	.text-button { min-height: 42px; padding-inline: 8px; border-radius: 9px; color: #d2c0c8; font-size: .79rem; font-weight: 650; white-space: nowrap; }
 	.text-button:hover { color: #fff5ef; }
@@ -198,18 +198,18 @@
 	.setup :global(button:focus-visible) { outline: 2px solid #f9d4ba; outline-offset: 3px; }
 	@media (max-width: 360px) {
 		.setup-inner { padding-inline: 13px; }
-		.actions { gap: 4px; }
+		.actions { gap: 4px; width: calc(100% + 26px); margin-inline: -13px; padding-inline: 13px; }
 		.primary { padding-inline: 9px; }
 	}
 	@media (min-width: 820px) {
-		.setup-inner { justify-content: center; width: min(100%, 1140px); padding: 26px clamp(30px, 5.2vw, 70px) 38px; }
+		.setup-inner { justify-content: center; width: min(100%, 1140px); padding: 26px clamp(30px, 5.2vw, 70px) 0; }
 		.topbar { margin-bottom: 20px; }
 		.stage { flex: none; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: auto; gap: clamp(24px, 4vw, 59px); }
-		.step-content { padding-block: 12px; }
+		.step-content { padding-block: 12px 0; }
 		.progress { margin-bottom: 18px; gap: 17px; }
 		.progress li { gap: 7px; font-size: .8rem; }
 		.intro { margin-block: 10px 24px; font-size: 1rem; }
-		.actions { padding-top: 24px; }
+		.actions { width: 100%; margin-inline: 0; padding: 20px 0 28px; }
 		.primary, .secondary, .back { min-height: 48px; padding-inline: 15px; }
 		.back { padding: 0; }
 	}

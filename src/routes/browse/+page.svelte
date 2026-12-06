@@ -7,6 +7,7 @@
 	import { seeAllGrid } from '$lib/components/music/shelf';
 	import ShelfRow from '$lib/components/ShelfRow.svelte';
 	import TrackRow from '$lib/components/TrackRow.svelte';
+	import { cacheGet, cacheSet } from '$lib/cache';
 	import { api, trackFromMusicItem, type BrowsePage } from '$lib/ipc';
 	import { player } from '$lib/state/player.svelte';
 
@@ -20,17 +21,26 @@
 
 	$effect(() => {
 		if (!browseId) return;
+		const key = `browse:${browseId}:${params ?? ''}`;
+		const hit = cacheGet<BrowsePage>(key);
 		let cancelled = false;
-		loading = true;
 		error = null;
-		browse = null;
+		if (hit) {
+			browse = hit.data;
+			loading = false;
+			if (!hit.stale) return;
+		} else {
+			loading = true;
+			browse = null;
+		}
 		void api
 			.getBrowse(browseId, params, fallbackTitle)
 			.then((data) => {
+				cacheSet(key, data);
 				if (!cancelled) browse = data;
 			})
 			.catch((e) => {
-				if (!cancelled) error = String(e);
+				if (!cancelled && !hit) error = String(e);
 			})
 			.finally(() => {
 				if (!cancelled) loading = false;

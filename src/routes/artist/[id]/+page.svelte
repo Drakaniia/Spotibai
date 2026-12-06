@@ -13,6 +13,7 @@
 	import { usePageTint } from '$lib/usePageTint.svelte';
 	import ShelfRow from '$lib/components/ShelfRow.svelte';
 	import TrackRow from '$lib/components/TrackRow.svelte';
+	import { cacheGet, cacheSet } from '$lib/cache';
 	import { api, type ArtistPage } from '$lib/ipc';
 	import { library } from '$lib/state/library.svelte';
 	import { player } from '$lib/state/player.svelte';
@@ -28,18 +29,27 @@
 
 	$effect(() => {
 		if (!id) return;
-		void attempt;
+		const force = attempt > 0;
+		const key = `artist:${id}`;
+		const hit = force ? null : cacheGet<ArtistPage>(key);
 		let cancelled = false;
-		loading = true;
 		error = null;
-		artist = null;
+		if (hit) {
+			artist = hit.data;
+			loading = false;
+			if (!hit.stale) return;
+		} else {
+			loading = true;
+			artist = null;
+		}
 		void api
 			.getArtist(id)
 			.then((data) => {
+				cacheSet(key, data);
 				if (!cancelled) artist = data;
 			})
 			.catch((e) => {
-				if (!cancelled) error = String(e);
+				if (!cancelled && !hit) error = String(e);
 			})
 			.finally(() => {
 				if (!cancelled) loading = false;

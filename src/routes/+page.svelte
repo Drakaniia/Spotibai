@@ -1,45 +1,61 @@
-<!-- Layout from OpenTune (GPL-3.0): web/app/src/pages/HomePage.tsx. Modified for Spotibai, 2026-12-05. -->
-<script lang="ts" module>
-	import type { Shelf } from '$lib/ipc';
-	// Cache across tab switches so navigating back to Home is instant; invalidated on auth changes.
-	let cachedShelves: Shelf[] = [];
-	let cachedContinuation: string | null = null;
-	let cachedSignedIn: boolean | null = null;
-</script>
-
+<!-- Layout from OpenTune (GPL-3.0): web/app/src/pages/HomePage.tsx & HomeScreen.kt. Modified for Spotibai, 2026-12-06. -->
 <script lang="ts">
 	import ListMusic from '@lucide/svelte/icons/list-music';
-	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import Search from '@lucide/svelte/icons/search';
+	import MarkRefresh from '$lib/components/MarkRefresh.svelte';
 	import PageState from '$lib/components/music/PageState.svelte';
 	import ShelfRow from '$lib/components/ShelfRow.svelte';
-	import { api } from '$lib/ipc';
+	import ProfileMenu from '$lib/components/shell/ProfileMenu.svelte';
+	import { cacheDelete, cacheGet, cacheSet } from '$lib/cache';
+	import { api, type Shelf } from '$lib/ipc';
 	import { artistShelf } from '$lib/onboarding/artists';
 	import { auth } from '$lib/state/auth.svelte';
 
-	let shelves = $state<Shelf[]>(cachedShelves);
-	let continuation = $state<string | null>(cachedContinuation);
-	let loading = $state(cachedShelves.length === 0);
+	interface HomeCache {
+		shelves: Shelf[];
+		continuation: string | null;
+		signedIn: boolean;
+	}
+
+	const initialFeed = cacheGet<HomeCache>('home:feed', { persist: true });
+	const initialArtists = cacheGet<Shelf | null>('home:artists', { persist: true });
+
+	let shelves = $state<Shelf[]>(initialFeed?.data.shelves ?? []);
+	let continuation = $state<string | null>(initialFeed?.data.continuation ?? null);
+	let loading = $state(!initialFeed);
+	let refreshing = $state(false);
 	let loadingMore = $state(false);
 	let error = $state<string | null>(null);
 	let sentinel: HTMLDivElement | undefined = $state();
-	let fromArtists = $state<Shelf | null>(null);
+	let fromArtists = $state<Shelf | null>(initialArtists?.data ?? null);
 	let refreshCount = $state(0);
 
 	const hour = new Date().getHours();
 	const greeting = hour < 5 ? 'Late night' : hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 
 	$effect(() => {
-		void refreshCount;
+		const force = refreshCount > 0;
+		const hit = force ? null : cacheGet<Shelf | null>('home:artists', { persist: true });
+		if (hit && !hit.stale) {
+			fromArtists = hit.data;
+			return;
+		}
 		let active = true;
 		void api.getOnboarding().then(async ({ artists }) => {
 			if (!active) return;
-			fromArtists = artistShelf(artists, []);
-			if (!artists.length) return;
+			if (!artists.length) {
+				fromArtists = null;
+				cacheSet('home:artists', null, { persist: true });
+				return;
+			}
+			if (!fromArtists) fromArtists = artistShelf(artists, []);
 			const tracks = await Promise.all(artists.map(({ id }) =>
 				api.getArtist(id).then((artist) => artist.topSongs).catch(() => [])
 			));
-			if (active) fromArtists = artistShelf(artists, tracks);
+			if (!active) return;
+			const built = artistShelf(artists, tracks);
+			fromArtists = built;
+			cacheSet('home:artists', built, { persist: true });
 		}).catch(() => {});
 		return () => { active = false; };
 	});
@@ -59,27 +75,31 @@
 	});
 
 	function refresh() {
+		if (refreshing) return;
 		refreshCount++;
-		cachedShelves = [];
-		cachedContinuation = null;
-		continuation = null;
-		void load(auth.signedIn);
+		cacheDelete('home:feed', { persist: true });
+		cacheDelete('home:artists', { persist: true });
+		void load(auth.signedIn, { manual: true });
 	}
 
-	async function load(signedInSnapshot: boolean) {
-		loading = true;
+	async function load(signedInSnapshot: boolean, opts: { silent?: boolean; manual?: boolean } = {}) {
+		if (opts.manual) refreshing = true;
+		else if (!opts.silent) loading = true;
 		error = null;
 		try {
 			const page = await api.getHome();
 			shelves = page.shelves;
 			continuation = page.continuation;
-			cachedShelves = page.shelves;
-			cachedContinuation = page.continuation;
-			cachedSignedIn = signedInSnapshot;
+			cacheSet<HomeCache>(
+				'home:feed',
+				{ shelves: page.shelves, continuation: page.continuation, signedIn: signedInSnapshot },
+				{ persist: true }
+			);
 		} catch (e) {
-			error = String(e);
+			if (shelves.length === 0) error = String(e);
 		} finally {
 			loading = false;
+			refreshing = false;
 		}
 	}
 
@@ -90,11 +110,13 @@
 			const next = await api.getHomeContinuation(continuation);
 			shelves = [...shelves, ...next.shelves];
 			continuation = next.continuation;
-			cachedShelves = shelves;
-			cachedContinuation = continuation;
+			cacheSet<HomeCache>(
+				'home:feed',
+				{ shelves, continuation, signedIn: auth.signedIn },
+				{ persist: true }
+			);
 		} catch {
 			continuation = null;
-			cachedContinuation = null;
 		} finally {
 			loadingMore = false;
 		}
@@ -103,61 +125,65 @@
 	$effect(() => {
 		if (!auth.loaded) return;
 		const signedIn = auth.signedIn;
-		if (cachedSignedIn !== signedIn || shelves.length === 0) {
-			shelves = [];
-			continuation = null;
-			cachedShelves = [];
-			cachedContinuation = null;
+		const hit = cacheGet<HomeCache>('home:feed', { persist: true });
+		if (!hit || hit.data.signedIn !== signedIn) {
+			if (hit && hit.data.signedIn !== signedIn) {
+				shelves = [];
+				continuation = null;
+				cacheDelete('home:feed', { persist: true });
+			}
 			void load(signedIn);
+		} else if (hit.stale) {
+			void load(signedIn, { silent: true });
 		}
 	});
 </script>
 
-<div class="ot-home">
-	<!-- The accent glow behind the top of the page (dark mode). -->
-	<div class="ot-home-glow" aria-hidden="true"><i></i><i></i><i></i></div>
-	<header class="ot-home-heading">
-		<div>
-			<p>{greeting}</p>
-			<h1>What's playing?</h1>
+<MarkRefresh {refreshing} onrefresh={refresh}>
+	<div class="ot-home">
+		<!-- The accent glow behind the top of the page (dark mode). -->
+		<div class="ot-home-glow" aria-hidden="true"><i></i><i></i><i></i></div>
+		<header class="ot-home-heading">
+			<div>
+				<p>{greeting}</p>
+				<h1>What's playing?</h1>
+			</div>
+			<div>
+				<ProfileMenu size={40} />
+			</div>
+		</header>
+		<div class="ot-home-links">
+			<a href="/search"><Search size={18} />Search</a>
+			<a href="/library"><ListMusic size={18} />Your library</a>
 		</div>
-		<div>
-			<button class="ot-circle-button" aria-label="Refresh recommendations" disabled={loading} onclick={refresh}>
-				<RefreshCw size={20} class={loading ? 'animate-spin' : ''} />
-			</button>
-		</div>
-	</header>
-	<div class="ot-home-links">
-		<a href="/search"><Search size={18} />Search</a>
-		<a href="/library"><ListMusic size={18} />Your library</a>
-	</div>
 
-	{#if fromArtists}<ShelfRow shelf={fromArtists} />{/if}
+		{#if fromArtists}<ShelfRow shelf={fromArtists} />{/if}
 
-	{#if loading && shelves.length === 0}
-		<!-- Skeleton shelves while the feed loads. -->
-		{#each [0, 1, 2] as n (n)}
-			<section class="pt-9" aria-hidden="true">
-				<div class="mx-(--body-gutter) mb-3.5 h-[22px] w-40 animate-shimmer rounded-md bg-quinary"></div>
-				<div class="flex gap-2.5 overflow-hidden px-(--body-gutter)">
-					{#each [0, 1, 2, 3] as c (c)}
-						<div class="w-[144px] shrink-0">
-							<div class="aspect-square animate-shimmer rounded-artwork-md bg-quinary"></div>
-							<div class="mt-2 h-3.5 w-24 animate-shimmer rounded-sm bg-quinary"></div>
-						</div>
-					{/each}
-				</div>
-			</section>
-		{/each}
-	{:else if error && shelves.length === 0}
-		<PageState title="Couldn’t load Home" detail={error} onretry={() => void load(auth.signedIn)} />
-	{:else}
-		{#each shelves as shelf, i (`${shelf.title}-${i}`)}
-			<ShelfRow {shelf} />
-		{/each}
-		{#if continuation}
-			<div bind:this={sentinel}></div>
-			{#if loadingMore}<PageState loading />{/if}
+		{#if loading && shelves.length === 0}
+			<!-- Skeleton shelves while the feed loads. -->
+			{#each [0, 1, 2] as n (n)}
+				<section class="pt-9" aria-hidden="true">
+					<div class="mx-(--body-gutter) mb-3.5 h-[22px] w-40 animate-shimmer rounded-md bg-quinary"></div>
+					<div class="flex gap-2.5 overflow-hidden px-(--body-gutter)">
+						{#each [0, 1, 2, 3] as c (c)}
+							<div class="w-[144px] shrink-0">
+								<div class="aspect-square animate-shimmer rounded-artwork-md bg-quinary"></div>
+								<div class="mt-2 h-3.5 w-24 animate-shimmer rounded-sm bg-quinary"></div>
+							</div>
+						{/each}
+					</div>
+				</section>
+			{/each}
+		{:else if error && shelves.length === 0}
+			<PageState title="Couldn’t load Home" detail={error} onretry={() => void load(auth.signedIn)} />
+		{:else}
+			{#each shelves as shelf, i (`${shelf.title}-${i}`)}
+				<ShelfRow {shelf} />
+			{/each}
+			{#if continuation}
+				<div bind:this={sentinel}></div>
+				{#if loadingMore}<PageState loading />{/if}
+			{/if}
 		{/if}
-	{/if}
-</div>
+	</div>
+</MarkRefresh>

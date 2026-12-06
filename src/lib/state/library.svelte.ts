@@ -1,3 +1,4 @@
+import { cacheGet, cacheSet } from '$lib/cache';
 import { api, type LibrarySnapshot, type SavedItem, type Track } from '$lib/ipc';
 
 const EMPTY: LibrarySnapshot = {
@@ -14,18 +15,25 @@ function sameId(a: string, b: string): boolean {
 }
 
 export class LibraryState {
-	snapshot = $state<LibrarySnapshot>(EMPTY);
-	loaded = $state(false);
+	snapshot = $state<LibrarySnapshot>(
+		cacheGet<LibrarySnapshot>('library', { persist: true })?.data ?? EMPTY
+	);
+	loaded = $state(cacheGet<LibrarySnapshot>('library', { persist: true }) !== null);
 	refreshing = $state(false);
 	error = $state<string | null>(null);
 	#listening = false;
+
+	#setSnapshot(snap: LibrarySnapshot) {
+		this.snapshot = snap;
+		cacheSet('library', snap, { persist: true });
+	}
 
 	async init() {
 		if (!this.#listening) {
 			this.#listening = true;
 			try {
 				await api.onLibraryChanged((snap) => {
-					this.snapshot = snap;
+					this.#setSnapshot(snap);
 					this.loaded = true;
 				});
 			} catch {
@@ -37,7 +45,7 @@ export class LibraryState {
 
 	async refresh() {
 		try {
-			this.snapshot = await api.getLibrary();
+			this.#setSnapshot(await api.getLibrary());
 			this.error = null;
 		} catch (e) {
 			this.error = String(e);
@@ -49,7 +57,7 @@ export class LibraryState {
 	async forceRefresh() {
 		this.refreshing = true;
 		try {
-			this.snapshot = await api.refreshLibrary();
+			this.#setSnapshot(await api.refreshLibrary());
 			this.error = null;
 		} catch (e) {
 			this.error = String(e);
