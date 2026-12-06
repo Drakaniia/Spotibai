@@ -149,7 +149,7 @@
 				<h1>What's playing?</h1>
 			</div>
 			<div>
-				<ProfileMenu size={40} />
+				<ProfileMenu size={40} align="right" />
 			</div>
 		</header>
 		<div class="ot-home-links">

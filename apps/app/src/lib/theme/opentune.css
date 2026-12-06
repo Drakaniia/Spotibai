@@ -126,7 +126,8 @@
   }
   body { transition: background-color .35s; }
 }
-.ot-home-heading { margin: 36px var(--body-gutter) 26px; display: flex; align-items: end; justify-content: space-between; gap: 16px; }
+/* z-index keeps the profile popover above animated shelf stacking contexts. */
+.ot-home-heading { position: relative; z-index: 20; margin: 36px var(--body-gutter) 26px; display: flex; align-items: end; justify-content: space-between; gap: 16px; }
 .ot-home-heading p { color: var(--keyColor); font-weight: 650; margin-bottom: 9px; }
 .ot-home-heading h1 { font: var(--header-emphasized); letter-spacing: -.03em; text-wrap: balance; }
 .ot-home-heading > div:last-child { display: flex; gap: 8px; flex-shrink: 0; }

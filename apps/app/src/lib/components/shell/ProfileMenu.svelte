@@ -9,7 +9,7 @@
 	import { page } from '$app/state';
 	import { auth } from '$lib/state/auth.svelte';
 
-	let { size = 32 }: { size?: number } = $props();
+	let { size = 32, align = 'left' }: { size?: number; align?: 'left' | 'right' } = $props();
 
 	let open = $state(false);
 	let rootEl: HTMLDivElement | undefined = $state();
@@ -82,7 +82,9 @@
 		<div
 			role="menu"
 			aria-label="Account and settings"
-			class="profile-popover glass-material absolute top-full left-0 z-[10010] mt-2 w-60 origin-top-left rounded-2xl border border-[var(--labelDivider)] p-1.5 shadow-[0_14px_36px_var(--dialogShadowColor)]"
+			class="profile-popover glass-material absolute top-full z-[10010] mt-2 w-60 rounded-2xl border border-[var(--labelDivider)] p-1.5 shadow-[0_14px_36px_var(--dialogShadowColor)] {align === 'right'
+				? 'right-0 origin-top-right'
+				: 'left-0 origin-top-left'}"
 		>
 			<div class="flex items-center gap-2.5 rounded-xl px-2.5 py-2">
 				<div class="grid size-9 flex-none place-items-center overflow-hidden rounded-full bg-quinary text-primary">
