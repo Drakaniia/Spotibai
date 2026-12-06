@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde_json::{Map, Value, json};
 
-use crate::js;
+use crate::util::js;
 
 pub const BACK_RESTARTS_AFTER_SEC: f64 = 10.0;
 

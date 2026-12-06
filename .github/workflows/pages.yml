@@ -4,7 +4,7 @@ on:
   push:
     branches: ['main']
     paths:
-      - 'website/**'
+      - 'apps/website/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -26,23 +26,24 @@ jobs:
       - uses: actions/configure-pages@v5
         id: pages
 
+      - uses: pnpm/action-setup@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: pnpm
 
       - name: Install dependencies
-        working-directory: website
-        run: npm install --no-audit --no-fund
+        run: pnpm install --frozen-lockfile
 
       - name: Build static site
-        working-directory: website
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
-        run: npm run build
+        run: pnpm website:build
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: website/build
+          path: apps/website/build
 
   deploy:
     environment:

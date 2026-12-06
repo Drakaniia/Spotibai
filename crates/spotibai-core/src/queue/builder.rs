@@ -8,7 +8,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 use serde_json::Value;
 
-use crate::js;
+use crate::util::js;
 
 pub const PER_ARTIST_LIMIT: usize = 2;
 pub const SEED_ARTIST_LIMIT: usize = 4;

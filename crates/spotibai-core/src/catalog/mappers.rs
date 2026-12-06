@@ -7,7 +7,7 @@ use std::collections::HashSet;
 use serde_json::{Map, Value, json};
 use url::Url;
 
-use crate::{js, utf16};
+use crate::util::{js, utf16};
 
 fn is_js_ws(c: char) -> bool {
     matches!(

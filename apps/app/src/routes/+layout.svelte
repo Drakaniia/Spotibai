@@ -1,0 +1,219 @@
+<!-- Shell after OpenTune (GPL-3.0): web/app/src/shell/AppShell.tsx and Appearance.tsx. Modified for Spotibai, 2026-12-05. -->
+<script lang="ts">
+	import '../app.css';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { onMount } from 'svelte';
+	import PlayerSheet from '$lib/components/player/PlayerSheet.svelte';
+	import MobileDock from '$lib/components/shell/MobileDock.svelte';
+	import MobileTopBar from '$lib/components/shell/MobileTopBar.svelte';
+	import PlayerBar from '$lib/components/shell/PlayerBar.svelte';
+	import QueuePanel from '$lib/components/shell/QueuePanel.svelte';
+	import Sidebar from '$lib/components/shell/Sidebar.svelte';
+	import TitleBar from '$lib/components/shell/TitleBar.svelte';
+	import ItemContextMenu from '$lib/components/music/ItemContextMenu.svelte';
+	import { installKeyboardFocus } from '$lib/platform/keyboardFocus';
+	import { api } from '$lib/ipc';
+	import { auth } from '$lib/state/auth.svelte';
+	import { downloads } from '$lib/state/downloads.svelte';
+	import { library } from '$lib/state/library.svelte';
+	import { player } from '$lib/state/player.svelte';
+	import { settings } from '$lib/state/settings.svelte';
+	import { together } from '$lib/state/together.svelte';
+	import { startUpdater } from '$lib/platform/updater';
+
+	let { children } = $props();
+	let scroller: HTMLElement | undefined = $state();
+	let sidebar: Sidebar | undefined = $state();
+	let sidebarCollapsed = $state(false);
+	let sidebarWidth = $state(240);
+	let queueOpen = $state(false);
+	let sheetPanel = $state<'lyrics' | 'queue' | null>(null);
+	let edgeShown = $state(false);
+	let dockCollapsed = $state(false);
+	let checkingOnboarding = $state(true);
+	let lastScrollTop = 0;
+	let scrollRun = 0;
+	const DOCK_SCROLL_THRESHOLD = 48;
+
+	const isLogin = $derived(page.url.pathname === '/login');
+	const isOnboarding = $derived(page.url.pathname === '/onboarding');
+	const showShell = $derived(!isLogin && !isOnboarding && !checkingOnboarding);
+	const showMobileTopBar = $derived(
+		showShell &&
+			(page.url.pathname === '/explore' ||
+				page.url.pathname === '/library' ||
+				page.url.pathname === '/settings' ||
+				page.url.pathname.startsWith('/settings/'))
+	);
+
+	onMount(() => {
+		void api.getOnboarding().then(async ({ pending }) => {
+			if (pending && page.url.pathname !== '/onboarding') {
+				await goto('/onboarding', { replaceState: true });
+			}
+		}).catch(() => {
+			// If storage is unavailable, keep the app usable.
+		}).finally(() => {
+			checkingOnboarding = false;
+		});
+	});
+
+	$effect(() => {
+		void auth.init();
+		void downloads.init();
+		void library.init();
+		void player.init();
+		void together.init();
+	});
+
+	$effect(() => installKeyboardFocus());
+	$effect(() => startUpdater());
+
+	// The Android shell reports the system bars' insets; a browser falls back to env().
+	$effect(() => {
+		const insets = (window as unknown as { SpotibaiInsets?: { top(): number; bottom(): number } }).SpotibaiInsets;
+		if (!insets) return;
+		const root = document.documentElement.style;
+		root.setProperty('--safe-top', `${insets.top()}px`);
+		root.setProperty('--safe-bottom', `${insets.bottom()}px`);
+	});
+
+	// Appearance: always dark (the app's one look), the seed colour from the artwork or the chosen accent.
+	$effect(() => {
+		const root = document.documentElement;
+		root.dataset.appearance = 'dark';
+		root.dataset.black = String(settings.pureBlack);
+		root.dataset.motion = String(!settings.reducedMotion);
+		root.dataset.homeGlow = 'true';
+		root.style.setProperty('--ot-seed', player.accent);
+	});
+
+	// A new page opens at its top.
+	$effect(() => {
+		void page.url.pathname;
+		if (scroller) scroller.scrollTop = 0;
+		edgeShown = false;
+		lastScrollTop = 0;
+		expandDock();
+	});
+
+	function expandDock() {
+		dockCollapsed = false;
+		scrollRun = 0;
+	}
+
+	function onscroll({ currentTarget }: Event & { currentTarget: HTMLElement }) {
+		const bottom = Math.max(0, currentTarget.scrollHeight - currentTarget.clientHeight);
+		const top = Math.min(bottom, Math.max(0, currentTarget.scrollTop));
+		const delta = top - lastScrollTop;
+		lastScrollTop = top;
+		edgeShown = top > 8;
+
+		if (top === 0) expandDock();
+		if (delta === 0 || top === 0) return;
+		if (Math.sign(delta) !== Math.sign(scrollRun)) scrollRun = 0;
+		scrollRun += delta;
+		if (scrollRun >= DOCK_SCROLL_THRESHOLD) dockCollapsed = true;
+		if (scrollRun <= -DOCK_SCROLL_THRESHOLD) expandDock();
+	}
+
+	function openLyrics() {
+		sheetPanel = 'lyrics';
+		player.expanded = true;
+	}
+
+	function onkeydown(e: KeyboardEvent) {
+		if (isOnboarding) return;
+		const target = e.target as HTMLElement | null;
+		const typing =
+			!!target &&
+			(target.tagName === 'INPUT' ||
+				target.tagName === 'TEXTAREA' ||
+				target.tagName === 'SELECT' ||
+				target.isContentEditable);
+
+		if (e.key === 'Escape') {
+			if (player.expanded) player.expanded = false;
+			else if (queueOpen) queueOpen = false;
+			return;
+		}
+		if (typing) return;
+
+		if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+			e.preventDefault();
+			sidebar?.toggleCollapse();
+		} else if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') || e.key === '/') {
+			e.preventDefault();
+			if (page.url.pathname === '/search') {
+				document.getElementById('catalog-search')?.focus();
+			} else {
+				void goto('/search');
+			}
+		} else if (e.altKey && e.key === 'ArrowLeft') {
+			e.preventDefault();
+			history.back();
+		} else if (e.altKey && e.key === 'ArrowRight') {
+			e.preventDefault();
+			history.forward();
+		} else if (e.code === 'Space' && !e.ctrlKey && !e.metaKey && !e.altKey && player.track) {
+			if (target?.closest('button, a, [role="slider"]')) return;
+			e.preventDefault();
+			player.toggle();
+		}
+	}
+</script>
+
+<svelte:window {onkeydown} />
+
+<div class="relative flex h-dvh flex-col overflow-hidden bg-page text-primary">
+	{#if !isLogin}
+		<TitleBar minimal={isOnboarding || checkingOnboarding} />
+	{/if}
+
+	<div class="relative flex min-h-0 flex-1 overflow-hidden">
+		{#if showShell}
+			<Sidebar bind:this={sidebar} bind:collapsed={sidebarCollapsed} bind:width={sidebarWidth} />
+		{/if}
+
+		<!-- The page scrolls under the floating dock on mobile, and inside the desktop shell frame. -->
+		<main
+			id="scrollable-page"
+			bind:this={scroller}
+			class="relative min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain data-tint:bg-(--page-tint) data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in"
+			data-mini={(showShell && player.track) || undefined}
+			{onscroll}
+		>
+			<div class="min-h-full" class:onboarding-body={isOnboarding} aria-busy={checkingOnboarding || undefined}>
+				{#if showMobileTopBar}
+					<MobileTopBar />
+				{/if}
+				<!-- Each page rises in as it arrives. -->
+				{#if !checkingOnboarding || isOnboarding}
+					{#key page.url.pathname}
+						<div class:ot-page={!isOnboarding} class:onboarding-content={isOnboarding}>{@render children()}</div>
+					{/key}
+				{/if}
+			</div>
+		</main>
+		<!-- Frosted glass that gathers along the top edge once the page scrolls under it (mobile). -->
+		{#if !isOnboarding}<div class="ot-scroll-edge md:hidden" data-shown={edgeShown} aria-hidden="true"></div>{/if}
+
+		{#if showShell}
+			<QueuePanel open={queueOpen} onClose={() => (queueOpen = false)} />
+		{/if}
+	</div>
+
+	{#if showShell}
+		<PlayerBar {queueOpen} onToggleQueue={() => (queueOpen = !queueOpen)} onOpenLyrics={openLyrics} />
+		<MobileDock collapsed={dockCollapsed} onExpand={expandDock} />
+	{/if}
+
+	{#if !isOnboarding}<PlayerSheet bind:panel={sheetPanel} />{/if}
+	<ItemContextMenu />
+</div>
+
+<style>
+	#scrollable-page > .onboarding-body { display: flex; flex-direction: column; padding-bottom: 0; }
+	.onboarding-content { display: flex; flex: 1; flex-direction: column; }
+</style>

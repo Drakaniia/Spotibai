@@ -2,7 +2,7 @@
 
 #![forbid(unsafe_code)]
 
-use crate::js;
+use crate::util::js;
 use regex::{Captures, Regex};
 use roxmltree::{Document, Node};
 use serde_json::{Map, Value, json};

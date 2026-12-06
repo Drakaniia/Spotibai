@@ -10,7 +10,7 @@ use regex::Regex;
 use serde_json::{Value, json};
 use unicode_normalization::UnicodeNormalization;
 
-use crate::{js, utf16};
+use crate::util::{js, utf16};
 
 fn is_js_ws(c: char) -> bool {
     matches!(

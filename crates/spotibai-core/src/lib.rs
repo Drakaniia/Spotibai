@@ -2,16 +2,13 @@ pub mod catalog;
 pub mod credits;
 pub mod downloads;
 pub mod innertube;
-#[allow(dead_code)]
-pub(crate) mod js;
 pub mod library;
 pub mod lyrics;
 pub mod podcasts;
 pub mod queue;
 pub mod radio;
 pub mod together;
-#[allow(dead_code)]
-pub(crate) mod utf16;
+pub(crate) mod util;
 
 #[cfg(test)]
 mod ported_integration_tests {

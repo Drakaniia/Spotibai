@@ -2,7 +2,7 @@
 
 #![forbid(unsafe_code)]
 
-use crate::{js, utf16};
+use crate::util::{js, utf16};
 use regex::Regex;
 use serde_json::{Map, Value, json};
 use std::sync::LazyLock;

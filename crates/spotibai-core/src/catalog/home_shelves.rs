@@ -4,7 +4,7 @@
 
 use serde_json::{Map, Value};
 
-use crate::js;
+use crate::util::js;
 
 const KNOWN: [&str; 2] = [
     "musicCarouselShelfRenderer",

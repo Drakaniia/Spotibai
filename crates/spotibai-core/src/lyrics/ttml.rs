@@ -2,7 +2,7 @@
 
 #![forbid(unsafe_code)]
 
-use crate::{js, utf16};
+use crate::util::{js, utf16};
 use serde_json::{Map, Value};
 
 fn escape_xml(s: &str) -> String {

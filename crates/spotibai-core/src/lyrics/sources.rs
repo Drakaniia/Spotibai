@@ -59,7 +59,7 @@ pub fn source_by_id(id: String) -> Result<Value, String> {
         Some((id, label, detail, word_synced)) => {
             json!({ "id": id, "label": label, "detail": detail, "wordSynced": word_synced })
         }
-        None => crate::js::undefined(),
+        None => crate::util::js::undefined(),
     })
 }
 
@@ -129,7 +129,7 @@ mod tests {
         );
         assert_eq!(ordered_sources(vec!["genius".into()]).unwrap().len(), 15);
         assert!(source_by_id("lrclib".into()).unwrap().is_object());
-        assert!(crate::js::is_undefined(
+        assert!(crate::util::js::is_undefined(
             &source_by_id("nope".into()).unwrap()
         ));
     }
