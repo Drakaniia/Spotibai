@@ -1,6 +1,7 @@
 <!-- Ported from OpenTune (GPL-3.0): web/app/src/components/music/TrackList.tsx (Row). Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
 	import Heart from '@lucide/svelte/icons/heart';
+	import Radio from '@lucide/svelte/icons/radio';
 	import X from '@lucide/svelte/icons/x';
 	import type { Track } from '$lib/ipc';
 	import { library } from '$lib/state/library.svelte';
@@ -102,6 +103,14 @@
 				<X size={16} />
 			</button>
 		{:else}
+			<button
+				class="grid size-8 place-items-center rounded-full text-tertiary opacity-0 transition-opacity hover:bg-quinary hover:text-primary group-hover/row:opacity-100 focus-visible:opacity-100"
+				aria-label="Start radio from {track.title}"
+				title="Start radio"
+				onclick={() => void player.startSongRadio(track)}
+			>
+				<Radio size={15} />
+			</button>
 			<button
 				class="ot-fav grid size-8 place-items-center rounded-full hover:bg-quinary {liked ? 'text-key' : 'text-tertiary'}"
 				aria-label={liked ? `Unlike ${track.title}` : `Like ${track.title}`}

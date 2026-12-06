@@ -4,7 +4,7 @@
 	import House from '@lucide/svelte/icons/house';
 	import Library from '@lucide/svelte/icons/library';
 	import Search from '@lucide/svelte/icons/search';
-	import Settings from '@lucide/svelte/icons/settings';
+	import { tick } from 'svelte';
 	import { page } from '$app/state';
 	import { sizedArtwork } from '$lib/artwork';
 	import { liquidGlass } from '$lib/liquidGlass';
@@ -17,27 +17,52 @@
 	const TABS = [
 		[House, '/', 'Home'],
 		[Compass, '/explore', 'Explore'],
-		[Library, '/library', 'Library'],
-		[Search, '/search', 'Search'],
-		[Settings, '/settings', 'Settings']
+		[Library, '/library', 'Library']
 	] as const;
 
+	let { collapsed, onExpand }: { collapsed: boolean; onExpand: () => void } = $props();
+	let tabList: HTMLDivElement;
+	let lastTab = $state(0);
 	const path = $derived(page.url.pathname);
-	const tab = $derived(TABS.findIndex(([, to]) => (to === '/' ? path === '/' : path.startsWith(to))));
+	const tab = $derived(TABS.findIndex(([, to]) => path === to || (to !== '/' && path.startsWith(`${to}/`))));
+	const searchSelected = $derived(path === '/search');
+	const activeTab = $derived(tab < 0 ? lastTab : tab);
 	const track = $derived(player.track);
 	const progress = $derived(track ? Math.min(1, player.positionSec / Math.max(1, player.durationSec)) : 0);
+	const glass = $derived({ enabled: settings.liquidGlass, bezel: 20, depth: 20, resizeDelay: 75 });
 
 	let startY = 0;
+
+	$effect(() => {
+		if (tab >= 0) lastTab = tab;
+	});
+
+	async function expandNavigation(event: MouseEvent) {
+		onExpand();
+		if (event.detail === 0) {
+			await tick();
+			tabList.querySelectorAll('a')[activeTab]?.focus();
+		}
+	}
+
+	function focusSearch(event: MouseEvent) {
+		if (!searchSelected || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+		const input = document.getElementById('catalog-search');
+		if (input) {
+			event.preventDefault();
+			input.focus({ preventScroll: true });
+		}
+	}
 </script>
 
-<div class="ot-mobile-dock">
+<div class="ot-mobile-dock md:hidden" data-collapsed={collapsed} style:--i={activeTab}>
 	{#if track}
 		<!-- The glass mini player: the full player grows out of it (playerMorph.ts). -->
 		<section
-			class="ot-mini glass-pill relative overflow-hidden"
+			class="ot-mini glass-pill overflow-hidden"
 			aria-label="Mini player"
 			data-player-origin
-			use:liquidGlass={{ enabled: settings.liquidGlass, bezel: 20, depth: 20 }}
+			use:liquidGlass={glass}
 			onpointerdown={(e) => (startY = e.clientY)}
 			onpointerup={(e) => startY - e.clientY > 30 && (player.expanded = true)}
 		>
@@ -47,7 +72,7 @@
 					<span class="ot-swap-in"><strong>{track.title}</strong><small class={player.error ? 'text-red' : ''}>{player.error ?? player.artistText}</small></span>
 				{/key}
 			</button>
-			<button class="ot-press" class:opacity-60={player.buffering} aria-label={player.playing ? 'Pause' : 'Play'} onclick={() => player.toggle()}>
+			<button class="ot-press ot-mini-play" class:opacity-60={player.buffering} aria-label={player.playing ? 'Pause' : 'Play'} onclick={() => player.toggle()}>
 				{#if player.playing}<PauseIcon size={26} />{:else}<PlayIcon size={26} />{/if}
 			</button>
 			<button class="ot-press" aria-label="Next" onclick={() => player.skip(1)}><ForwardIcon size={24} /></button>
@@ -57,11 +82,22 @@
 			</span>
 		</section>
 	{/if}
-	<nav class="ot-bottom-nav glass-pill" aria-label="Main navigation" use:liquidGlass={{ enabled: settings.liquidGlass, bezel: 22, depth: 22 }}>
-		<!-- The pill under the open tab slides to each new one. -->
-		<span class="ot-dock-pill" style="--i: {Math.max(0, tab)}" data-none={tab < 0 || undefined} aria-hidden="true"></span>
-		{#each TABS as [Glyph, to, name] (to)}
-			<a href={to} aria-current={TABS[tab]?.[1] === to ? 'page' : undefined}><Glyph size={21} /><span>{name}</span></a>
-		{/each}
+	<nav class="ot-bottom-nav glass-pill" aria-label="Main navigation" use:liquidGlass={glass}>
+		<div class="ot-dock-tabs" id="dock-tabs" bind:this={tabList} inert={collapsed}>
+			<span class="ot-dock-pill" data-none={searchSelected || undefined} aria-hidden="true"></span>
+			{#each TABS as [Glyph, to, name], index (to)}
+				<a
+					href={to}
+					data-active={index === activeTab || undefined}
+					aria-current={!searchSelected && index === activeTab ? (to === path ? 'page' : 'location') : undefined}
+				><Glyph size={22} /><span>{name}</span></a>
+			{/each}
+		</div>
+		{#if collapsed}
+			<button class="ot-dock-expand" aria-label="Show navigation" aria-expanded="false" aria-controls="dock-tabs" onclick={expandNavigation}></button>
+		{/if}
 	</nav>
+	<a class="ot-dock-search glass-pill ot-press" href="/search" aria-label="Search" aria-current={searchSelected ? 'page' : undefined} use:liquidGlass={glass} onclick={focusSearch}>
+		<Search size={25} />
+	</a>
 </div>

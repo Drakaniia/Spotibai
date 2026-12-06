@@ -3,12 +3,17 @@
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import Heart from '@lucide/svelte/icons/heart';
 	import ListPlus from '@lucide/svelte/icons/list-plus';
+	import Radio from '@lucide/svelte/icons/radio';
+	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+	import RotateCw from '@lucide/svelte/icons/rotate-cw';
+	import Users from '@lucide/svelte/icons/users';
 	import { page } from '$app/state';
 	import { sizedArtwork } from '$lib/artwork';
-	import { morphPlayer } from '$lib/playerMorph';
+	import { motionAllowed, morphPlayer } from '$lib/playerMorph';
 	import { library } from '$lib/state/library.svelte';
 	import { player } from '$lib/state/player.svelte';
 	import { settings } from '$lib/state/settings.svelte';
+	import { together } from '$lib/state/together.svelte';
 	import BackwardIcon from '../icons/BackwardIcon.svelte';
 	import ForwardIcon from '../icons/ForwardIcon.svelte';
 	import LyricsActiveIcon from '../icons/LyricsActiveIcon.svelte';
@@ -28,19 +33,27 @@
 	 * seek line and the transport; lyrics or Up Next take the screen in its place. It grows out of
 	 * the mini player and folds back into it (playerMorph.ts); a downward drag pulls it away.
 	 */
+	let { panel = $bindable<'lyrics' | 'queue' | null>(null) }: { panel?: 'lyrics' | 'queue' | null } = $props();
+
 	let root: HTMLDivElement | undefined = $state();
 	let cover: HTMLDivElement | undefined = $state();
+	let playerCol: HTMLElement | undefined = $state();
 	// Up while open, and while folding back after a close.
 	let up = $state(false);
-	let panel = $state<'lyrics' | 'queue' | null>(null);
 	let pickerOpen = $state(false);
+	let shownPanel = $state<'lyrics' | 'queue' | null>(null);
+	let swapped = $state(false);
 	let pulled = 0;
 	let drag: { id: number; y: number; dy: number } | null = null;
+	let prevColumn: boolean | undefined;
+	let pendingFlip: DOMRect | null = null;
+	let colAnim: Animation | undefined;
 
 	const track = $derived(player.track);
 	const liked = $derived(track ? library.isLiked(track.videoId) : false);
 	const playing = $derived(player.playing || player.buffering);
-	const column = $derived(panel !== null);
+	const column = $derived(shownPanel !== null);
+	const leavingPanel = $derived(panel === null && shownPanel !== null);
 
 	const transportButton =
 		'grid place-items-center rounded-full transition-[background-color,scale] duration-100 ease-in enabled:active:bg-quinary enabled:active:scale-90 disabled:opacity-40';
@@ -52,6 +65,47 @@
 
 	$effect(() => {
 		if (player.expanded && track) up = true;
+	});
+
+	$effect(() => {
+		if (panel !== null) {
+			swapped = shownPanel !== null && shownPanel !== panel;
+			shownPanel = panel;
+		} else if (shownPanel !== null && (!player.expanded || !motionAllowed())) {
+			shownPanel = null;
+			swapped = false;
+		}
+	});
+
+	$effect.pre(() => {
+		const nextCol = column;
+		const el = playerCol;
+		if (!el || !up) {
+			prevColumn = undefined;
+			pendingFlip = null;
+			return;
+		}
+		if (prevColumn !== undefined && prevColumn !== nextCol && motionAllowed()) {
+			pendingFlip = el.getBoundingClientRect();
+		}
+		prevColumn = nextCol;
+	});
+
+	$effect(() => {
+		const from = pendingFlip;
+		const el = playerCol;
+		void column;
+		pendingFlip = null;
+		if (!from || !el) return;
+		const to = el.getBoundingClientRect();
+		const dx = from.left - to.left;
+		const dy = from.top - to.top;
+		if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+		colAnim?.cancel();
+		colAnim = el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], {
+			duration: 380,
+			easing: 'cubic-bezier(0.2, 0, 0, 1)'
+		});
 	});
 
 	// Grow out of the mini player on open; fold back into it on close.
@@ -142,23 +196,33 @@
 		<MeshBackdrop artworkUrl={track.thumbnail ?? null} playing={playing && !settings.reducedMotion} />
 
 		<div class="absolute inset-x-0 top-0 pt-[calc(var(--safe-top,env(safe-area-inset-top,0px))+14px)]" data-morph-fade>
-			<button class="{corner} top-[calc(var(--safe-top,env(safe-area-inset-top,0px))+14px)] left-5" aria-label="Close" onclick={() => (player.expanded = false)}>
+			<button class="{corner} top-[calc(var(--safe-top,env(safe-area-inset-top,0px))+14px)] left-5 md:hidden" aria-label="Close" onclick={() => (player.expanded = false)}>
 				<ChevronDown size={24} strokeWidth={2.4} />
 			</button>
 			<div class="ot-playing-from">Playing from<br /><strong class="max-w-[60vw] truncate">{player.sourceTitle || track.album?.name || 'Spotibai'}</strong></div>
+			<a
+				href="/together"
+				class="{corner} top-[calc(var(--safe-top,env(safe-area-inset-top,0px))+14px)] right-5 {together.active ? '!w-auto gap-1.5 px-3 text-key' : ''}"
+				aria-label={together.active ? 'Open Listen Together room' : 'Listen Together'}
+			>
+				<Users size={18} />
+				{#if together.active && together.view}
+					<span class="type-caption-emphasized">{together.view.members.length}</span>
+				{/if}
+			</a>
 		</div>
 
 		<div
 			class="grid h-full items-center justify-center px-6 pt-[calc(var(--safe-top,env(safe-area-inset-top,0px))+72px)] pb-[calc(var(--safe-bottom,env(safe-area-inset-bottom,0px))+72px)] {column
-				? 'grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] items-stretch gap-y-4'
+				? 'grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] items-stretch gap-y-4 md:grid-cols-[minmax(320px,420px)_minmax(320px,520px)] md:grid-rows-[minmax(0,1fr)] md:items-center md:gap-x-12'
 				: 'grid-cols-[var(--art)]'}"
 			data-lyrics={column || undefined}
 		>
-			<section class="flex min-w-0 flex-col {column ? 'order-2 w-full' : 'w-(--art)'}" aria-label="Player">
+			<section bind:this={playerCol} class="flex min-w-0 flex-col {column ? 'order-2 w-full md:order-1 md:w-(--art)' : 'w-(--art)'}" aria-label="Player">
 				<!-- Shrinks a touch while paused, as Apple's does. -->
 				<div
 					bind:this={cover}
-					class="ot-player-cover relative aspect-square w-(--art) rounded-[28px] transition-[scale] duration-450 ease-(--ot-ease-settle) motion-reduce:transition-none {playing ? '' : 'scale-92'} {column ? 'hidden' : ''}"
+					class="ot-player-cover relative aspect-square w-(--art) rounded-[28px] transition-[scale] duration-450 ease-(--ot-ease-settle) motion-reduce:transition-none {playing ? '' : 'scale-92'} {column ? 'hidden md:block' : ''}"
 				>
 					{#if track.thumbnail}
 						{#key track.thumbnail}
@@ -201,6 +265,16 @@
 								{/each}
 							</span>
 						</div>
+						{#if !player.live && !player.isPodcast}
+							<button
+								class="grid size-9 flex-none place-items-center rounded-full bg-quinary text-secondary active:bg-quaternary hover:text-primary"
+								aria-label="Start song radio"
+								title="Start song radio"
+								onclick={() => void player.startSongRadio(track)}
+							>
+								<Radio size={18} />
+							</button>
+						{/if}
 						<button
 							class="grid size-9 flex-none place-items-center rounded-full bg-quinary active:bg-quaternary {pickerOpen ? 'text-primary' : 'text-secondary'}"
 							aria-label="Add to playlist"
@@ -254,18 +328,32 @@
 
 				<Scrubber />
 
-				<!-- Shuffle, previous, play/pause, next, repeat. -->
+				<!-- Shuffle, previous (or -15s for podcasts), play/pause, next (or +30s for podcasts), repeat. -->
 				<div class="mx-auto mt-[clamp(8px,1.6vh,16px)] flex h-17 w-[min(100%,315px)] items-center justify-between" data-morph-fade>
 					<button class={toggle} aria-label="Shuffle" aria-pressed={player.shuffle} onclick={() => player.toggleShuffle()}>
 						<ShuffleIcon size={30} />
 					</button>
-					<button class={skip} aria-label="Previous" onclick={() => player.skip(-1)}>
-						<BackwardIcon size={40} />
-					</button>
+					{#if player.isPodcast}
+						<button class="{skip} flex-col gap-0.5" aria-label="Skip back 15 seconds" onclick={() => player.seekBy(-15)}>
+							<RotateCcw size={26} />
+							<span class="type-[600_10px/10px] text-secondary">15</span>
+						</button>
+					{:else}
+						<button class={skip} aria-label="Previous" onclick={() => player.skip(-1)}>
+							<BackwardIcon size={40} />
+						</button>
+					{/if}
 					<MorphPlayButton playing={player.playing} buffering={player.buffering} disabled={false} onclick={() => player.toggle()} />
-					<button class={skip} aria-label="Next" onclick={() => player.skip(1)}>
-						<ForwardIcon size={40} />
-					</button>
+					{#if player.isPodcast}
+						<button class="{skip} flex-col gap-0.5" aria-label="Skip forward 30 seconds" onclick={() => player.seekBy(30)}>
+							<RotateCw size={26} />
+							<span class="type-[600_10px/10px] text-secondary">30</span>
+						</button>
+					{:else}
+						<button class={skip} aria-label="Next" onclick={() => player.skip(1)}>
+							<ForwardIcon size={40} />
+						</button>
+					{/if}
 					<button
 						class={toggle}
 						aria-label={player.repeat === 'one' ? 'Repeat one' : player.repeat === 'all' ? 'Repeat all' : 'Repeat'}
@@ -277,14 +365,34 @@
 				</div>
 			</section>
 
-			{#if panel === 'lyrics'}
-				<section class="flex min-h-0 animate-fade-in flex-col self-stretch" aria-label="Lyrics" data-morph-fade data-scrollable>
-					<LyricsPane {track} visible={player.expanded} />
-				</section>
-			{:else if panel === 'queue'}
-				<section class="flex min-h-0 animate-fade-in flex-col self-stretch [mask-image:linear-gradient(180deg,#000_calc(100%-60px),transparent)]" aria-label="Up Next" data-morph-fade>
-					<UpNext />
-				</section>
+			{#if shownPanel}
+				{#key shownPanel}
+					<section
+						class="flex min-h-0 flex-col self-stretch md:h-[min(70dvh,560px)] md:self-center {leavingPanel
+							? 'pointer-events-none ot-panel-out'
+							: swapped
+								? 'ot-panel-swap'
+								: 'animate-fade-in'} {shownPanel === 'queue'
+							? '[mask-image:linear-gradient(180deg,#000_calc(100%-60px),transparent)]'
+							: ''}"
+						aria-label={shownPanel === 'lyrics' ? 'Lyrics' : 'Up Next'}
+						aria-hidden={leavingPanel || undefined}
+						data-morph-fade
+						data-scrollable={shownPanel === 'lyrics' || undefined}
+						onanimationend={(e) => {
+							if (leavingPanel && e.target === e.currentTarget) {
+								shownPanel = null;
+								swapped = false;
+							}
+						}}
+					>
+						{#if shownPanel === 'lyrics'}
+							<LyricsPane {track} visible={player.expanded} />
+						{:else}
+							<UpNext />
+						{/if}
+					</section>
+				{/key}
 			{/if}
 		</div>
 

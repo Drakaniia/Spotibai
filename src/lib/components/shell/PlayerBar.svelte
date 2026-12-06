@@ -1,0 +1,161 @@
+<script lang="ts">
+	import Heart from '@lucide/svelte/icons/heart';
+	import Maximize2 from '@lucide/svelte/icons/maximize-2';
+	import { library } from '$lib/state/library.svelte';
+	import { player } from '$lib/state/player.svelte';
+	import Artwork from '../Artwork.svelte';
+	import BackwardIcon from '../icons/BackwardIcon.svelte';
+	import ForwardIcon from '../icons/ForwardIcon.svelte';
+	import LyricsIcon from '../icons/LyricsIcon.svelte';
+	import PauseIcon from '../icons/PauseIcon.svelte';
+	import PlayIcon from '../icons/PlayIcon.svelte';
+	import RepeatIcon from '../icons/RepeatIcon.svelte';
+	import RepeatOneIcon from '../icons/RepeatOneIcon.svelte';
+	import ShuffleIcon from '../icons/ShuffleIcon.svelte';
+	import UpNextIcon from '../icons/UpNextIcon.svelte';
+	import Scrubber from '../player/Scrubber.svelte';
+
+	let {
+		queueOpen,
+		onToggleQueue,
+		onOpenLyrics
+	}: {
+		queueOpen: boolean;
+		onToggleQueue: () => void;
+		onOpenLyrics: () => void;
+	} = $props();
+
+	const track = $derived(player.track);
+	const liked = $derived(track ? library.isLiked(track.videoId) : false);
+	const iconBtn =
+		'grid size-8 place-items-center rounded-full text-secondary transition-colors hover:bg-quinary hover:text-primary active:scale-95 disabled:opacity-40';
+</script>
+
+<footer
+	class="hidden h-[84px] flex-none grid-cols-[minmax(220px,1fr)_minmax(340px,1.5fr)_minmax(200px,1fr)] items-center gap-4 border-t border-[var(--labelDivider)] bg-[var(--pageBG)] px-4 select-none md:grid"
+	aria-label="Player bar"
+>
+	<!-- Left: artwork, title/artist, like -->
+	<div class="flex min-w-0 items-center gap-3">
+		{#if track}
+			<button
+				class="group relative flex-none overflow-hidden rounded-[10px] transition-transform active:scale-95"
+				aria-label="Open Now Playing"
+				onclick={() => (player.expanded = true)}
+			>
+				<Artwork src={track.thumbnail} width={48} radius="10px" />
+			</button>
+			<div class="flex min-w-0 flex-1 flex-col">
+				{#if track.album?.id}
+					<a href="/album/{encodeURIComponent(track.album.id)}" class="ot-link truncate text-[13px] font-semibold text-primary">
+						{track.title}
+					</a>
+				{:else}
+					<button class="truncate text-left text-[13px] font-semibold text-primary hover:underline" onclick={() => (player.expanded = true)}>
+						{track.title}
+					</button>
+				{/if}
+				<span class="truncate text-[12px] {player.error ? 'text-red' : 'text-secondary'}">
+					{#if player.error}
+						{player.error}
+					{:else}
+						{#each track.artists as artist, i (`${artist.id}-${i}`)}
+							{#if i > 0}{', '}{/if}
+							{#if artist.id}<a href="/artist/{encodeURIComponent(artist.id)}" class="ot-link">{artist.name}</a>{:else}{artist.name}{/if}
+						{:else}
+							{player.artistText}
+						{/each}
+					{/if}
+				</span>
+			</div>
+			<button
+				class="grid size-8 flex-none place-items-center rounded-full transition-colors hover:bg-quinary {liked
+					? 'text-key'
+					: 'text-secondary hover:text-primary'}"
+				aria-label={liked ? 'Remove from Liked Songs' : 'Add to Liked Songs'}
+				aria-pressed={liked}
+				onclick={() => void library.toggleLike(track)}
+			>
+				<Heart size={16} fill={liked ? 'currentColor' : 'none'} />
+			</button>
+		{:else}
+			<div class="flex items-center gap-3 text-tertiary">
+				<div class="size-12 rounded-[10px] bg-quinary"></div>
+				<span class="text-[13px]">Nothing playing</span>
+			</div>
+		{/if}
+	</div>
+
+	<!-- Center: transport + scrubber -->
+	<div class="mx-auto flex w-full max-w-[540px] flex-col items-center justify-center gap-1">
+		<div class="flex items-center gap-3">
+			<button
+				class="{iconBtn} aria-pressed:text-key"
+				aria-label="Shuffle"
+				aria-pressed={player.shuffle}
+				disabled={!track}
+				onclick={() => player.toggleShuffle()}
+			>
+				<ShuffleIcon size={18} />
+			</button>
+			<button class={iconBtn} aria-label="Previous" disabled={!track} onclick={() => player.skip(-1)}>
+				<BackwardIcon size={20} />
+			</button>
+			<button
+				class="grid size-9 place-items-center rounded-full bg-primary text-[var(--pageBG)] transition-transform hover:scale-105 active:scale-95 disabled:opacity-40"
+				class:opacity-70={player.buffering}
+				aria-label={player.playing ? 'Pause' : 'Play'}
+				disabled={!track}
+				onclick={() => player.toggle()}
+			>
+				{#if player.playing}<PauseIcon size={20} />{:else}<PlayIcon size={20} />{/if}
+			</button>
+			<button class={iconBtn} aria-label="Next" disabled={!track} onclick={() => player.skip(1)}>
+				<ForwardIcon size={20} />
+			</button>
+			<button
+				class="{iconBtn} aria-pressed:text-key"
+				aria-label="Repeat"
+				aria-pressed={player.repeat !== 'off'}
+				disabled={!track}
+				onclick={() => player.cycleRepeat()}
+			>
+				{#if player.repeat === 'one'}<RepeatOneIcon size={18} />{:else}<RepeatIcon size={18} />{/if}
+			</button>
+		</div>
+		<div class="w-full">
+			<Scrubber compact />
+		</div>
+	</div>
+
+	<!-- Right: lyrics, queue, expand -->
+	<div class="flex items-center justify-end gap-1.5">
+		<button
+			class={iconBtn}
+			aria-label="Lyrics"
+			title="Lyrics"
+			disabled={!track}
+			onclick={onOpenLyrics}
+		>
+			<LyricsIcon size={19} />
+		</button>
+		<button
+			class="{iconBtn} aria-pressed:bg-quinary aria-pressed:text-key"
+			aria-label="Queue"
+			title="Queue"
+			aria-pressed={queueOpen}
+			onclick={onToggleQueue}
+		>
+			<UpNextIcon size={19} />
+		</button>
+		<button
+			class={iconBtn}
+			aria-label="Now Playing"
+			title="Open Now Playing"
+			disabled={!track}
+			onclick={() => (player.expanded = true)}
+		>
+			<Maximize2 size={16} />
+		</button>
+	</div>
+</footer>
