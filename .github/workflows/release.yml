@@ -104,7 +104,7 @@ jobs:
           SPOTIBAI_KEYSTORE_PASSWORD: ${{ secrets.SPOTIBAI_KEYSTORE_PASSWORD }}
           SPOTIBAI_KEY_ALIAS: ${{ secrets.SPOTIBAI_KEY_ALIAS }}
           SPOTIBAI_KEY_PASSWORD: ${{ secrets.SPOTIBAI_KEY_PASSWORD }}
-        run: pnpm tauri android build -- --apk
+        run: pnpm tauri android build --apk
 
       - uses: softprops/action-gh-release@v2
         with:
