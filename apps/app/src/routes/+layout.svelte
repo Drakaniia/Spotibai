@@ -124,7 +124,7 @@
 	}
 
 	function onkeydown(e: KeyboardEvent) {
-		if (isOnboarding) return;
+		if (isOnboarding || e.defaultPrevented) return;
 		const target = e.target as HTMLElement | null;
 		const typing =
 			!!target &&
@@ -209,8 +209,14 @@
 		<MobileDock collapsed={dockCollapsed} onExpand={expandDock} />
 	{/if}
 
-	{#if !isOnboarding}<PlayerSheet bind:panel={sheetPanel} />{/if}
-	<ItemContextMenu />
+	<div
+		role={player.expanded ? 'dialog' : undefined}
+		aria-modal={player.expanded || undefined}
+		aria-label={player.expanded ? 'Now Playing' : undefined}
+	>
+		{#if !isOnboarding}<PlayerSheet bind:panel={sheetPanel} />{/if}
+		<ItemContextMenu />
+	</div>
 </div>
 
 <style>

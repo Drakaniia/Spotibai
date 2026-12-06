@@ -6,6 +6,7 @@ export type ContextMenuTarget =
 			track: Track;
 			removable?: boolean;
 			onremove?: () => void;
+			nowPlaying?: boolean;
 			triggerKey: string;
 	  }
 	| {
@@ -18,25 +19,18 @@ export interface MenuAnchor {
 	x: number;
 	y: number;
 	rect?: { top: number; bottom: number; left: number; right: number };
+	trigger?: HTMLElement;
 }
 
 function anchorFrom(eventOrEl: MouseEvent | HTMLElement): MenuAnchor {
-	if ('getBoundingClientRect' in eventOrEl) {
-		const r = eventOrEl.getBoundingClientRect();
-		return { x: r.right, y: r.bottom, rect: { top: r.top, bottom: r.bottom, left: r.left, right: r.right } };
+	const event = 'getBoundingClientRect' in eventOrEl ? null : eventOrEl;
+	const candidate = event ? event.currentTarget : eventOrEl;
+	if (candidate && 'getBoundingClientRect' in candidate && event?.type !== 'contextmenu') {
+		const trigger = candidate as HTMLElement;
+		const { top, bottom, left, right } = trigger.getBoundingClientRect();
+		return { x: right, y: bottom, rect: { top, bottom, left, right }, trigger };
 	}
-	if (eventOrEl.type === 'contextmenu') {
-		return { x: eventOrEl.clientX, y: eventOrEl.clientY };
-	}
-	const el =
-		eventOrEl.currentTarget && 'getBoundingClientRect' in eventOrEl.currentTarget
-			? (eventOrEl.currentTarget as HTMLElement)
-			: null;
-	if (el) {
-		const r = el.getBoundingClientRect();
-		return { x: r.right, y: r.bottom, rect: { top: r.top, bottom: r.bottom, left: r.left, right: r.right } };
-	}
-	return { x: eventOrEl.clientX, y: eventOrEl.clientY };
+	return { x: event?.clientX ?? 0, y: event?.clientY ?? 0 };
 }
 
 class ContextMenuState {
@@ -46,7 +40,7 @@ class ContextMenuState {
 	openTrack(
 		track: Track,
 		eventOrEl: MouseEvent | HTMLElement,
-		opts?: { removable?: boolean; onremove?: () => void; key?: string }
+		opts?: { removable?: boolean; onremove?: () => void; nowPlaying?: boolean; key?: string }
 	) {
 		const triggerKey = opts?.key ?? `track:${track.setVideoId ?? track.videoId}`;
 		this.target = {
@@ -54,6 +48,7 @@ class ContextMenuState {
 			track,
 			removable: opts?.removable,
 			onremove: opts?.onremove,
+			nowPlaying: opts?.nowPlaying,
 			triggerKey
 		};
 		this.anchor = anchorFrom(eventOrEl);

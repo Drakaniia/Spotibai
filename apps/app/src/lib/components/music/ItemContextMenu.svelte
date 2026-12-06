@@ -18,6 +18,7 @@
 	import Play from '@lucide/svelte/icons/play';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Radio from '@lucide/svelte/icons/radio';
+	import Share2 from '@lucide/svelte/icons/share-2';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import UserRound from '@lucide/svelte/icons/user-round';
 	import X from '@lucide/svelte/icons/x';
@@ -38,12 +39,17 @@
 	let newPlaylistTitle = $state('');
 	let narrowScreen = $state(false);
 	let creditsTrack = $state<Track | null>(null);
+	let shareNotice = $state('');
 
 	let pos = $state({ left: 0, top: 0 });
 	let subPos = $state({ left: 0, top: 0 });
 
 	const target = $derived(contextMenu.target);
 	const anchor = $derived(contextMenu.anchor);
+	const canStartRadio = $derived(
+		target?.kind === 'track' &&
+			(!target.nowPlaying || (!target.track.source && !player.live && !player.isPodcast))
+	);
 
 	const editablePlaylists = $derived(
 		library.snapshot.isRemote
@@ -54,6 +60,13 @@
 	onNavigate(() => {
 		contextMenu.close();
 		creditsTrack = null;
+		shareNotice = '';
+	});
+
+	$effect(() => {
+		if (!shareNotice) return;
+		const timeout = setTimeout(() => (shareNotice = ''), 3000);
+		return () => clearTimeout(timeout);
 	});
 
 	$effect(() => {
@@ -89,13 +102,13 @@
 
 		const onPointerDown = (e: PointerEvent) => {
 			const node = e.target as Node | null;
-			if (menuEl?.contains(node) || submenuEl?.contains(node)) return;
+			if (menuEl?.contains(node) || submenuEl?.contains(node) || anchor.trigger?.contains(node)) return;
 			contextMenu.close();
 		};
 		const onKeyDown = (e: KeyboardEvent) => {
 			if (e.key === 'Escape') {
 				e.preventDefault();
-				contextMenu.close();
+				closeAndRestoreFocus();
 				return;
 			}
 			const eventTarget = e.target as HTMLElement | null;
@@ -105,30 +118,31 @@
 			) {
 				return;
 			}
-			if (target.kind !== 'track') return;
-			const action = resolveTrackShortcut(e, target.track);
+			if (target?.kind !== 'track') return;
+			const track = target.track;
+			const action = resolveTrackShortcut(e, track);
 			if (!action) return;
 			e.preventDefault();
 			e.stopPropagation();
 			if (action === 'playlist') {
-				playlistSubOpen = true;
-				queueMicrotask(() => moveFocus(submenuEl, 'home'));
+				openPlaylistPicker();
 			} else if (action === 'like') {
-				contextMenu.close();
-				void library.toggleLike(target.track);
+				closeAndRestoreFocus();
+				void library.toggleLike(track);
 			} else if (action === 'queue') {
-				contextMenu.close();
-				player.enqueue(target.track, false);
+				closeAndRestoreFocus();
+				player.enqueue(track, false);
 			} else if (action === 'radio') {
+				if (!canStartRadio) return;
 				contextMenu.close();
-				void player.startSongRadio(target.track);
+				void player.startSongRadio(track);
 			} else if (action === 'artist') {
-				const artistId = target.track.artists.find((a) => a.id)?.id;
+				const artistId = track.artists.find((a) => a.id)?.id;
 				if (!artistId) return;
 				contextMenu.close();
 				void goto(`/artist/${encodeURIComponent(artistId)}`);
 			} else if (action === 'album') {
-				const albumId = target.track.album?.id;
+				const albumId = track.album?.id;
 				if (!albumId) return;
 				contextMenu.close();
 				void goto(`/album/${encodeURIComponent(albumId)}`);
@@ -184,6 +198,17 @@
 		items[next]!.focus();
 	}
 
+	function openPlaylistPicker() {
+		playlistSubOpen = true;
+		queueMicrotask(() => moveFocus(narrowScreen ? menuEl : submenuEl, 'home'));
+	}
+
+	function closeAndRestoreFocus() {
+		const trigger = anchor?.trigger;
+		contextMenu.close();
+		trigger?.focus({ preventScroll: true });
+	}
+
 	function onMenuKeydown(e: KeyboardEvent) {
 		if (e.key === 'ArrowDown') {
 			e.preventDefault();
@@ -199,8 +224,7 @@
 			moveFocus(menuEl, 'end');
 		} else if (e.key === 'ArrowRight' && document.activeElement === playlistBtnEl) {
 			e.preventDefault();
-			playlistSubOpen = true;
-			queueMicrotask(() => moveFocus(submenuEl, 'home'));
+			openPlaylistPicker();
 		}
 	}
 
@@ -220,17 +244,40 @@
 	}
 
 	async function addTrackToPlaylist(playlistId: string, track: Track) {
-		contextMenu.close();
+		closeAndRestoreFocus();
 		await library.addToPlaylist(playlistId, track);
+	}
+
+	async function shareTrack(track: Track) {
+		const activeTarget = target;
+		const url = `https://music.youtube.com/watch?v=${encodeURIComponent(track.videoId)}`;
+		shareNotice = '';
+		try {
+			if (navigator.share) {
+				try {
+					await navigator.share({ title: track.title, url });
+					return;
+				} catch (error) {
+					if (error instanceof DOMException && error.name === 'AbortError') return;
+				}
+			}
+			await navigator.clipboard.writeText(url);
+			shareNotice = 'Link copied';
+		} catch {
+			shareNotice = 'Couldn’t copy the link';
+		} finally {
+			if (target === activeTarget) closeAndRestoreFocus();
+		}
 	}
 
 	async function createAndAdd(e: SubmitEvent, track: Track) {
 		e.preventDefault();
 		const title = newPlaylistTitle.trim();
 		if (!title) return;
+		const activeTarget = target;
 		const created = await library.createPlaylist(title);
 		await library.addToPlaylist(created.id, track);
-		contextMenu.close();
+		if (target === activeTarget) closeAndRestoreFocus();
 	}
 
 	async function playCollection(kind: 'album' | 'playlist' | 'artist', id: string) {
@@ -300,6 +347,7 @@
 			onclick={() => {
 				playlistSubOpen = false;
 				creatingPlaylist = false;
+				queueMicrotask(() => playlistBtnEl?.focus());
 			}}
 		>
 			<ChevronLeft size={15} />
@@ -355,7 +403,7 @@
 		role="menu"
 		tabindex="-1"
 		aria-label="Options"
-		class="glass-material fixed z-[10020] w-60 rounded-2xl border border-[var(--labelDivider)] p-1.5 shadow-[0_14px_36px_var(--dialogShadowColor)]"
+		class="glass-material fixed z-[10020] max-h-[calc(100dvh-16px)] w-60 overflow-y-auto overscroll-contain rounded-2xl border border-[var(--labelDivider)] p-1.5 shadow-[0_14px_36px_var(--dialogShadowColor)]"
 		style="left: {pos.left}px; top: {pos.top}px;"
 		onkeydown={onMenuKeydown}
 	>
@@ -378,7 +426,7 @@
 					onmouseenter={() => {
 						if (!narrowScreen) playlistSubOpen = true;
 					}}
-					onclick={() => (playlistSubOpen = !playlistSubOpen)}
+					onclick={openPlaylistPicker}
 				>
 					<span class="flex items-center gap-2.5">
 						<Plus size={15} class="shrink-0 text-secondary" />
@@ -396,8 +444,8 @@
 					role="menuitem"
 					onmouseenter={() => (playlistSubOpen = false)}
 					onclick={() => {
-						contextMenu.close();
 						void library.toggleLike(track);
+						closeAndRestoreFocus();
 					}}
 				>
 					<Heart size={15} class="shrink-0 {liked ? 'text-key' : 'text-secondary'}" fill={liked ? 'currentColor' : 'none'} />
@@ -411,8 +459,8 @@
 					role="menuitem"
 					onmouseenter={() => (playlistSubOpen = false)}
 					onclick={() => {
-						contextMenu.close();
 						player.enqueue(track, true);
+						closeAndRestoreFocus();
 					}}
 				>
 					<ListStart size={15} class="shrink-0 text-secondary" />
@@ -425,8 +473,8 @@
 					role="menuitem"
 					onmouseenter={() => (playlistSubOpen = false)}
 					onclick={() => {
-						contextMenu.close();
 						player.enqueue(track, false);
+						closeAndRestoreFocus();
 					}}
 				>
 					<ListEnd size={15} class="shrink-0 text-secondary" />
@@ -434,14 +482,13 @@
 					{@render shortcut('Q')}
 				</button>
 
-				{#if track.videoId}
+				{#if track.videoId && (!target.nowPlaying || !track.source)}
 					<button
 						type="button"
 						class={rowCls}
 						role="menuitem"
 						onmouseenter={() => (playlistSubOpen = false)}
 						onclick={() => {
-							contextMenu.close();
 							if (dl?.state === 'done' || dl?.state === 'queued' || dl?.state === 'downloading') {
 								void downloads.removeTrack(track.videoId);
 							} else if (dl?.state === 'failed') {
@@ -449,6 +496,7 @@
 							} else {
 								void downloads.enqueueTrack(track);
 							}
+							closeAndRestoreFocus();
 						}}
 					>
 						{#if dl?.state === 'done'}
@@ -467,22 +515,37 @@
 					</button>
 				{/if}
 
+				{#if target.nowPlaying && track.videoId && !track.source}
+					<button
+						type="button"
+						class={rowCls}
+						role="menuitem"
+						onmouseenter={() => (playlistSubOpen = false)}
+						onclick={() => void shareTrack(track)}
+					>
+						<Share2 size={15} class="shrink-0 text-secondary" />
+						<span>Share</span>
+					</button>
+				{/if}
+
 				<div class="my-1 border-t border-[var(--labelDivider)]"></div>
 
-				<button
-					type="button"
-					class={rowCls}
-					role="menuitem"
-					onmouseenter={() => (playlistSubOpen = false)}
-					onclick={() => {
-						contextMenu.close();
-						void player.startSongRadio(track);
-					}}
-				>
-					<Radio size={15} class="shrink-0 text-secondary" />
-					<span>Go to song radio</span>
-					{@render shortcut('R')}
-				</button>
+				{#if canStartRadio}
+					<button
+						type="button"
+						class={rowCls}
+						role="menuitem"
+						onmouseenter={() => (playlistSubOpen = false)}
+						onclick={() => {
+							void player.startSongRadio(track);
+							closeAndRestoreFocus();
+						}}
+					>
+						<Radio size={15} class="shrink-0 text-secondary" />
+						<span>Go to song radio</span>
+						{@render shortcut('R')}
+					</button>
+				{/if}
 
 				{#if primaryArtist?.id}
 					<button
@@ -491,8 +554,9 @@
 						role="menuitem"
 						onmouseenter={() => (playlistSubOpen = false)}
 						onclick={() => {
+							const artistId = primaryArtist.id!;
 							contextMenu.close();
-							void goto(`/artist/${encodeURIComponent(primaryArtist.id!)}`);
+							void goto(`/artist/${encodeURIComponent(artistId)}`);
 						}}
 					>
 						<UserRound size={15} class="shrink-0 text-secondary" />
@@ -508,8 +572,9 @@
 						role="menuitem"
 						onmouseenter={() => (playlistSubOpen = false)}
 						onclick={() => {
+							const albumId = track.album!.id!;
 							contextMenu.close();
-							void goto(`/album/${encodeURIComponent(track.album!.id!)}`);
+							void goto(`/album/${encodeURIComponent(albumId)}`);
 						}}
 					>
 						<Disc3 size={15} class="shrink-0 text-secondary" />
@@ -685,6 +750,15 @@
 		</div>
 	{/if}
 {/if}
+
+<div
+	role="status"
+	class={shareNotice
+		? 'glass-material fixed bottom-[calc(var(--safe-bottom,env(safe-area-inset-bottom,0px))+32px)] left-1/2 z-[10025] -translate-x-1/2 rounded-xl px-4 py-2 type-callout-emphasized text-primary'
+		: 'sr-only'}
+>
+	{shareNotice}
+</div>
 
 {#if creditsTrack}
 	<div
