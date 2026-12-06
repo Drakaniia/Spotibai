@@ -282,28 +282,44 @@
 
 	async function playCollection(kind: 'album' | 'playlist' | 'artist', id: string) {
 		contextMenu.close();
-		if (kind === 'album') {
-			const album = await api.getAlbum(id);
-			if (album.tracks.length) player.play(album.tracks[0]!, album.tracks, album.title);
-		} else if (kind === 'playlist') {
-			const pl = await api.getPlaylist(id);
-			if (pl.tracks.length) player.play(pl.tracks[0]!, pl.tracks, pl.title);
-		} else {
-			const artist = await api.getArtist(id);
-			if (artist.topSongs.length) player.play(artist.topSongs[0]!, artist.topSongs, artist.name);
+		try {
+			if (kind === 'album') {
+				const album = await api.getAlbum(id);
+				if (album.tracks.length) player.play(album.tracks[0]!, album.tracks, album.title);
+			} else if (kind === 'playlist') {
+				const pl = await api.getPlaylist(id);
+				if (pl.tracks.length) player.play(pl.tracks[0]!, pl.tracks, pl.title);
+			} else {
+				const artist = await api.getArtist(id);
+				if (artist.topSongs.length) player.play(artist.topSongs[0]!, artist.topSongs, artist.name);
+			}
+		} catch {
+			shareNotice = 'Couldn’t load tracks';
 		}
 	}
 
 	async function queueCollection(kind: 'album' | 'playlist', id: string) {
 		contextMenu.close();
-		const tracks = kind === 'album' ? (await api.getAlbum(id)).tracks : (await api.getPlaylist(id)).tracks;
-		for (const t of tracks) {
-			player.enqueue(t, false);
+		try {
+			const tracks = kind === 'album' ? (await api.getAlbum(id)).tracks : (await api.getPlaylist(id)).tracks;
+			for (const t of tracks) {
+				player.enqueue(t, false);
+			}
+		} catch {
+			shareNotice = 'Couldn’t load tracks';
 		}
 	}
 
 	async function downloadCollection(kind: 'album' | 'playlist', id: string) {
 		contextMenu.close();
+		try {
+			await enqueueCollectionDownload(kind, id);
+		} catch {
+			shareNotice = 'Couldn’t load tracks';
+		}
+	}
+
+	async function enqueueCollectionDownload(kind: 'album' | 'playlist', id: string) {
 		if (kind === 'album') {
 			const a = await api.getAlbum(id);
 			void downloads.enqueueList({
@@ -515,7 +531,7 @@
 					</button>
 				{/if}
 
-				{#if target.nowPlaying && track.videoId && !track.source}
+				{#if track.videoId && !track.source}
 					<button
 						type="button"
 						class={rowCls}

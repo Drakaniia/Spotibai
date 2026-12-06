@@ -113,6 +113,7 @@
 		class="mark-content"
 		class:settling={!pulling}
 		style:transform={translateY > 0 ? `translateY(${translateY}px)` : undefined}
+		style:will-change={translateY > 0 ? 'transform' : undefined}
 	>
 		{@render children()}
 	</div>
@@ -149,7 +150,8 @@
 		animation: mark-sway 1.1s ease-in-out infinite;
 	}
 	.mark-content {
-		will-change: transform;
+		/* The home glow reaches up past the pulled-down edge so no bare gap shows. */
+		--ot-home-glow-top: 200px;
 	}
 	.mark-content.settling {
 		transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);

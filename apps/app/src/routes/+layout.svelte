@@ -41,9 +41,7 @@
 	const showShell = $derived(!isLogin && !isOnboarding && !checkingOnboarding);
 	const showMobileTopBar = $derived(
 		showShell &&
-			(page.url.pathname === '/explore' ||
-				page.url.pathname === '/library' ||
-				page.url.pathname === '/settings' ||
+			(page.url.pathname === '/settings' ||
 				page.url.pathname.startsWith('/settings/'))
 	);
 
@@ -160,6 +158,9 @@
 			if (target?.closest('button, a, [role="slider"]')) return;
 			e.preventDefault();
 			player.toggle();
+		} else if (e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+			e.preventDefault();
+			player.toggleMute();
 		}
 	}
 </script>
