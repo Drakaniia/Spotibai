@@ -179,7 +179,7 @@
   --radius-nav: var(--radius-nav-item);
   --radius-row: var(--radius-track-row);
   --radius-pill: 1000px;
-  --radius-full: 50%;
+  --radius-full: 9999px;
 
   --ease-panel: var(--ease-out-panel);
 
@@ -387,9 +387,13 @@
     -webkit-touch-callout: none;
   }
 
-  input {
+  input,
+  select,
+  textarea {
     font: inherit;
     color: inherit;
+    border: 0;
+    margin: 0;
   }
 
   img {

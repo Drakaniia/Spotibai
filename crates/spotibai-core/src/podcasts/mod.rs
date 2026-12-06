@@ -261,11 +261,24 @@ impl PodcastService {
     /// answers, and the popular episodes and suggested shows from Explore and
     /// Home otherwise, plus two topics' shows (a different pair each day).
     pub async fn home(&self) -> Result<PodcastHome, InnertubeError> {
+        let day = now_ms() / 86_400_000 + self.home_visits.fetch_add(1, Ordering::Relaxed);
+        let handles: Vec<_> = topic_picks(day)
+            .into_iter()
+            .map(|topic| {
+                let svc = self.clone();
+                tokio::spawn(async move {
+                    let res = svc.search_shows(topic).await;
+                    (topic, res)
+                })
+            })
+            .collect();
+
         let (own, explore, home) = tokio::join!(
             self.client.browse("FEmusic_non_music_audio", None),
             self.client.browse("FEmusic_explore", None),
             self.client.browse("FEmusic_home", None),
         );
+        let browse_ok = own.is_ok() || explore.is_ok() || home.is_ok();
         let own = own.ok();
         let mut popular = own.as_ref().map(|v| parser::episodes_in(v, None)).unwrap_or_default();
         if let Ok(explore) = &explore {
@@ -277,30 +290,34 @@ impl PodcastService {
             shows.extend(parser::shows_in(home));
         }
         let shows = dedup_by(shows, |s| s.browse_id.clone());
-        if popular.is_empty() && shows.is_empty() {
-            return Err(InnertubeError::Api("YouTube Music sent no podcasts".into()));
-        }
-        let day = now_ms() / 86_400_000 + self.home_visits.fetch_add(1, Ordering::Relaxed);
-        let handles: Vec<_> = topic_picks(day)
-            .into_iter()
-            .map(|topic| {
-                let svc = self.clone();
-                tokio::spawn(async move {
-                    let shows = svc.search_shows(topic).await.unwrap_or_default();
-                    TopicShows {
-                        topic: topic.to_string(),
-                        shows,
-                    }
-                })
-            })
-            .collect();
+
         let mut more = Vec::new();
+        let mut topic_ok = false;
+        let mut first_topic_err = None;
         for h in handles {
-            if let Ok(t) = h.await {
-                if !t.shows.is_empty() {
-                    more.push(t);
+            if let Ok((topic, res)) = h.await {
+                match res {
+                    Ok(topic_shows) => {
+                        topic_ok = true;
+                        if !topic_shows.is_empty() {
+                            more.push(TopicShows {
+                                topic: topic.to_string(),
+                                shows: topic_shows,
+                            });
+                        }
+                    }
+                    Err(e) => {
+                        if first_topic_err.is_none() {
+                            first_topic_err = Some(e);
+                        }
+                    }
                 }
             }
+        }
+        if !browse_ok && !topic_ok {
+            return Err(first_topic_err.unwrap_or_else(|| {
+                InnertubeError::Api("YouTube Music sent no podcasts".into())
+            }));
         }
         Ok(PodcastHome { popular, shows, more })
     }

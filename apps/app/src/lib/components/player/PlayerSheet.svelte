@@ -1,15 +1,15 @@
 <!-- Ported from OpenTune (GPL-3.0): web/app/src/shell/FullScreenPlayer.tsx. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import Heart from '@lucide/svelte/icons/heart';
-	import ListPlus from '@lucide/svelte/icons/list-plus';
-	import Radio from '@lucide/svelte/icons/radio';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import RotateCw from '@lucide/svelte/icons/rotate-cw';
 	import Users from '@lucide/svelte/icons/users';
 	import { page } from '$app/state';
 	import { sizedArtwork } from '$lib/visual/artwork';
 	import { motionAllowed, morphPlayer } from '$lib/visual/playerMorph';
+	import { contextMenu } from '$lib/state/contextMenu.svelte';
 	import { library } from '$lib/state/library.svelte';
 	import { player } from '$lib/state/player.svelte';
 	import { settings } from '$lib/state/settings.svelte';
@@ -40,7 +40,6 @@
 	let playerCol: HTMLElement | undefined = $state();
 	// Up while open, and while folding back after a close.
 	let up = $state(false);
-	let pickerOpen = $state(false);
 	let shownPanel = $state<'lyrics' | 'queue' | null>(null);
 	let swapped = $state(false);
 	let pulled = 0;
@@ -50,6 +49,8 @@
 	let colAnim: Animation | undefined;
 
 	const track = $derived(player.track);
+	const menuKey = 'now-playing';
+	const menuOpen = $derived(contextMenu.isOpen(menuKey));
 	const liked = $derived(track ? library.isLiked(track.videoId) : false);
 	const playing = $derived(player.playing || player.buffering);
 	const column = $derived(shownPanel !== null);
@@ -134,6 +135,13 @@
 		if (!track) player.expanded = false;
 	});
 
+	$effect(() => {
+		const target = contextMenu.target;
+		if (target?.kind === 'track' && target.nowPlaying && (!player.expanded || target.track.videoId !== track?.videoId)) {
+			contextMenu.close();
+		}
+	});
+
 	const isControl = (target: EventTarget | null) =>
 		!!(target as HTMLElement | null)?.closest('button, a, input, [data-no-swipe], [data-scrollable]');
 
@@ -168,24 +176,14 @@
 
 	function togglePanel(p: 'lyrics' | 'queue') {
 		panel = panel === p ? null : p;
-		pickerOpen = false;
 	}
-
-	const targetPlaylists = $derived(
-		library.snapshot.isRemote
-			? library.snapshot.savedPlaylists.map((p) => ({ id: p.id, title: p.title, meta: p.subtitle }))
-			: library.snapshot.localPlaylists.map((p) => ({ id: p.id, title: p.title, meta: `${p.trackCount}` }))
-	);
 </script>
 
 {#if up && track}
 	<div
 		bind:this={root}
 		class="fixed inset-0 z-[10000] isolate overflow-hidden text-primary [--art:min(84vw,calc(100dvh-380px),420px)] {player.expanded ? '' : 'pointer-events-none'}"
-		role="dialog"
-		tabindex="-1"
-		aria-modal="true"
-		aria-label="Now Playing"
+		role="presentation"
 		data-full-screen
 		data-paused={!playing || undefined}
 		onpointerdown={dragStart}
@@ -195,14 +193,14 @@
 	>
 		<MeshBackdrop artworkUrl={track.thumbnail ?? null} playing={playing && !settings.reducedMotion} />
 
-		<div class="absolute inset-x-0 top-0 pt-[calc(var(--safe-top,env(safe-area-inset-top,0px))+14px)]" data-morph-fade>
+		<div class="absolute inset-x-0 top-0 pt-[calc(var(--safe-top,env(safe-area-inset-top,0px))+14px)] md:pt-12" data-morph-fade>
 			<button class="{corner} top-[calc(var(--safe-top,env(safe-area-inset-top,0px))+14px)] left-5 md:hidden" aria-label="Close" onclick={() => (player.expanded = false)}>
 				<ChevronDown size={24} strokeWidth={2.4} />
 			</button>
 			<div class="ot-playing-from">Playing from<br /><strong class="max-w-[60vw] truncate">{player.sourceTitle || track.album?.name || 'Spotibai'}</strong></div>
 			<a
 				href="/together"
-				class="{corner} top-[calc(var(--safe-top,env(safe-area-inset-top,0px))+14px)] right-5 {together.active ? '!w-auto gap-1.5 px-3 text-key' : ''}"
+				class="{corner} top-[calc(var(--safe-top,env(safe-area-inset-top,0px))+14px)] right-5 md:top-12 {together.active ? '!w-auto gap-1.5 px-3 text-key' : ''}"
 				aria-label={together.active ? 'Open Listen Together room' : 'Listen Together'}
 			>
 				<Users size={18} />
@@ -265,23 +263,18 @@
 								{/each}
 							</span>
 						</div>
-						{#if !player.live && !player.isPodcast}
-							<button
-								class="grid size-9 flex-none place-items-center rounded-full bg-quinary text-secondary active:bg-quaternary hover:text-primary"
-								aria-label="Start song radio"
-								title="Start song radio"
-								onclick={() => void player.startSongRadio(track)}
-							>
-								<Radio size={18} />
-							</button>
-						{/if}
 						<button
-							class="grid size-9 flex-none place-items-center rounded-full bg-quinary active:bg-quaternary {pickerOpen ? 'text-primary' : 'text-secondary'}"
-							aria-label="Add to playlist"
-							aria-expanded={pickerOpen}
-							onclick={() => (pickerOpen = !pickerOpen)}
+							type="button"
+							class="grid size-9 flex-none place-items-center rounded-full bg-quinary text-secondary hover:text-primary active:bg-quaternary aria-expanded:text-primary"
+							aria-label="More options for current track"
+							aria-haspopup="menu"
+							aria-expanded={menuOpen}
+							onclick={(event) => {
+								if (menuOpen) contextMenu.close();
+								else contextMenu.openTrack(track, event, { key: menuKey, nowPlaying: true });
+							}}
 						>
-							<ListPlus size={18} />
+							<Ellipsis size={18} />
 						</button>
 						<button
 							class="ot-fav grid size-9 flex-none place-items-center rounded-full bg-quinary text-primary active:bg-quaternary"
@@ -294,33 +287,6 @@
 						</button>
 					</div>
 				{/key}
-
-				{#if pickerOpen}
-					<div class="mt-3 animate-fade-in rounded-[18px] bg-quinary p-2 [backdrop-filter:blur(20px)]" data-no-swipe>
-						<div class="flex items-center justify-between px-2 pt-1 pb-1.5 type-callout-emphasized text-secondary">
-							<span>{library.snapshot.isRemote ? 'Add to Playlist' : 'Add to Playlist on This Device'}</span>
-							<button class="type-body-emphasized text-primary" onclick={() => (pickerOpen = false)}>Done</button>
-						</div>
-						{#if targetPlaylists.length === 0}
-							<p class="px-2 pb-2 type-callout text-secondary">Make a playlist in Library first.</p>
-						{:else}
-							<div data-scrollable class="flex max-h-36 flex-col overflow-y-auto overscroll-contain">
-								{#each targetPlaylists as pl (pl.id)}
-									<button
-										class="flex min-h-11 items-center justify-between gap-3 rounded-[10px] px-2.5 text-left type-body active:bg-quaternary"
-										onclick={() => {
-											void library.addToPlaylist(pl.id, track);
-											pickerOpen = false;
-										}}
-									>
-										<span class="truncate">{pl.title}</span>
-										{#if pl.meta}<span class="flex-none type-callout text-tertiary">{pl.meta}</span>{/if}
-									</button>
-								{/each}
-							</div>
-						{/if}
-					</div>
-				{/if}
 
 				{#if player.error}
 					<p role="status" aria-live="polite" class="mt-2 truncate type-callout text-red">{player.error}</p>
