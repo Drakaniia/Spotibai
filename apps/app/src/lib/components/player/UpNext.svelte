@@ -4,7 +4,7 @@
 	import X from '@lucide/svelte/icons/x';
 	import { flip } from 'svelte/animate';
 	import { cubicOut } from 'svelte/easing';
-	import { slide } from 'svelte/transition';
+	import type { TransitionConfig } from 'svelte/transition';
 	import { artistLine } from '$lib/ipc';
 	import { motionAllowed } from '$lib/visual/playerMorph';
 	import { formatTime, player } from '$lib/state/player.svelte';
@@ -14,9 +14,27 @@
 	import ShuffleIcon from '../icons/ShuffleIcon.svelte';
 
 	const square = 'grid size-8 place-items-center rounded-[8px] text-secondary transition-colors duration-150 active:bg-quinary aria-pressed:text-key';
-	const row = 'group/row relative grid h-[58px] grid-cols-[40px_minmax(0,1fr)_36px] items-center gap-x-3 rounded-row ps-1 pe-1 data-current:bg-quinary';
-	const upcoming = $derived(player.queueEntries.map((entry, i) => ({ entry, i })).filter(({ i }) => i >= player.index));
-	const rowMotion = () => ({ duration: motionAllowed() ? 220 : 0, easing: cubicOut });
+	const row = 'group/row relative grid h-[58px] shrink-0 grid-cols-[40px_minmax(0,1fr)_36px] items-center gap-x-3 overflow-hidden rounded-row ps-1 pe-1 transition-[background-color] duration-200 data-current:bg-quinary';
+	const upcoming = $derived(
+		player.index < 0
+			? []
+			: player.queueEntries.map((entry, i) => ({ entry, i })).filter(({ i }) => i >= player.index)
+	);
+	const rowMotion = () => ({ duration: motionAllowed() ? 240 : 0, easing: cubicOut });
+
+	function queueRow(node: Element, { direction }: { direction: 'in' | 'out' }): TransitionConfig {
+		if (!motionAllowed()) return { duration: 0 };
+		const height = Number.parseFloat(getComputedStyle(node).height) || 58;
+		return {
+			duration: direction === 'out' ? 230 : 250,
+			easing: cubicOut,
+			css: (t, u) => {
+				const opacity = direction === 'out' ? Math.max(0, 1 - u * 1.45) : Math.min(1, t * 1.35);
+				const shift = direction === 'out' ? -6 * u : -6 * u;
+				return `height:${t * height}px;opacity:${opacity};transform:translateY(${shift}px);`;
+			}
+		};
+	}
 </script>
 
 <div class="flex items-center gap-1.5 pb-3">
@@ -31,23 +49,36 @@
 		<InfinityIcon size={20} />
 	</button>
 </div>
-<ol data-scrollable class="-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-16 [scrollbar-width:none]">
-	{#each upcoming as { entry, i } (entry.entryId)}
-		<li class={row} data-current={i === player.index || undefined} transition:slide={rowMotion()} animate:flip={rowMotion()}>
-			<button class="contents" onclick={() => player.jump(i)} aria-label="Play {entry.track.title}">
-				<Artwork src={entry.track.thumbnail} width={40} radius="var(--radius-artwork-small)" eager={i - player.index < 15} />
-				<span class="flex min-w-0 flex-col text-start">
-					<span class="truncate type-body {i === player.index ? 'text-key' : 'text-primary'}">{entry.track.title}</span>
-					<span class="truncate type-callout text-secondary">{artistLine(entry.track.artists, 'Unknown artist')}</span>
-				</span>
-			</button>
-			{#if i === player.index}
-				<span class="justify-self-end type-callout tabular-nums text-secondary">{entry.track.durationSec ? formatTime(entry.track.durationSec) : ''}</span>
-			{:else}
-				<button class="grid size-9 place-items-center justify-self-end rounded-full text-tertiary active:bg-quaternary" aria-label="Remove {entry.track.title} from Up Next" onclick={() => player.removeFromQueue(i)}>
-					<X size={17} />
+{#if upcoming.length === 0}
+	<div class="flex min-h-0 flex-1 flex-col items-center justify-center gap-1 pb-12 text-center type-callout text-secondary">
+		<p class="type-callout-emphasized text-primary">Nothing in Up Next</p>
+		<p>Songs you play next appear here.</p>
+	</div>
+{:else}
+	<ol data-scrollable class="-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-16 [scrollbar-width:none]">
+		{#each upcoming as { entry, i } (entry.entryId)}
+			<li
+				class={row}
+				data-current={i === player.index || undefined}
+				in:queueRow={{ direction: 'in' }}
+				out:queueRow={{ direction: 'out' }}
+				animate:flip={rowMotion()}
+			>
+				<button class="contents" onclick={() => player.jump(i)} aria-label="Play {entry.track.title}">
+					<Artwork src={entry.track.thumbnail} width={40} radius="var(--radius-artwork-small)" eager={i - player.index < 15} />
+					<span class="flex min-w-0 flex-col text-start">
+						<span class="truncate type-body transition-colors duration-200 {i === player.index ? 'text-key' : 'text-primary'}">{entry.track.title}</span>
+						<span class="truncate type-callout text-secondary">{artistLine(entry.track.artists, 'Unknown artist')}</span>
+					</span>
 				</button>
-			{/if}
-		</li>
-	{/each}
-</ol>
+				{#if i === player.index}
+					<span class="justify-self-end type-callout tabular-nums text-secondary">{entry.track.durationSec ? formatTime(entry.track.durationSec) : ''}</span>
+				{:else}
+					<button class="grid size-9 place-items-center justify-self-end rounded-full text-tertiary active:bg-quaternary" aria-label="Remove {entry.track.title} from Up Next" onclick={() => player.removeFromQueue(i)}>
+						<X size={17} />
+					</button>
+				{/if}
+			</li>
+		{/each}
+	</ol>
+{/if}
