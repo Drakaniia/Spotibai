@@ -383,9 +383,9 @@ mod tests {
         let mut sig = Signature::new();
         sig.add(&vec![0; 16000 * 3]);
         assert_eq!(sig.peak_count(), 0);
-        // An empty signature is still a well-formed 48-byte header with its checksum.
+        // An empty signature is still a well-formed 48-byte header + 8-byte container prefix with checksum.
         let bytes = sig.encode();
-        assert_eq!(bytes.len(), 48);
+        assert_eq!(bytes.len(), 56);
         assert_eq!(i32_at(&bytes, 8), 8);
         assert_eq!(i32_at(&bytes, 4), crc32fast::hash(&bytes[8..]));
     }
