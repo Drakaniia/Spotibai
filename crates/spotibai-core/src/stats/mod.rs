@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::catalog::types::{Track, TrackSource};
 
-pub use recorder::{ListenRecorder, counts_after_ms, is_live_radio};
+pub use recorder::{ListenRecorder, RecordedListen, counts_after_ms, is_live_radio};
 pub use replay::{ReplayRange, ReplaySummary, member_since, replay};
 pub use streaks::{Badge, badges, day_streak};
 pub use wrapped::{Clock, MonthMinutes, WrappedPeriod, WrappedSummary, wrapped, wrapped_window};
@@ -112,7 +112,7 @@ fn album_name(track: &Track) -> Option<&str> {
 /// Groups records by `key` (blank keys dropped), keeping first-seen order for ties.
 fn group_by<'a>(
     records: &[&'a PlayRecord],
-    key: impl Fn(&PlayRecord) -> Option<String>,
+    mut key: impl FnMut(&PlayRecord) -> Option<String>,
 ) -> Vec<(String, Vec<&'a PlayRecord>)> {
     let mut index: HashMap<String, usize> = HashMap::new();
     let mut groups: Vec<(String, Vec<&'a PlayRecord>)> = Vec::new();
