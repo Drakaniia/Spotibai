@@ -12,6 +12,8 @@ use std::sync::{Arc, LazyLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use regex::Regex;
+pub use reqwest::Client as HttpClient;
+
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};

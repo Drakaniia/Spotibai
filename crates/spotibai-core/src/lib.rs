@@ -1,3 +1,4 @@
+pub mod cast;
 pub mod catalog;
 pub mod credits;
 pub mod downloads;
@@ -7,6 +8,8 @@ pub mod lyrics;
 pub mod podcasts;
 pub mod queue;
 pub mod radio;
+pub mod recognize;
+pub mod stats;
 pub mod together;
 pub(crate) mod util;
 

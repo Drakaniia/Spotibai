@@ -1,6 +1,8 @@
 <script lang="ts">
+	import Cast from '@lucide/svelte/icons/cast';
 	import Heart from '@lucide/svelte/icons/heart';
 	import Maximize2 from '@lucide/svelte/icons/maximize-2';
+	import { cast } from '$lib/state/cast.svelte';
 	import { library } from '$lib/state/library.svelte';
 	import { player } from '$lib/state/player.svelte';
 	import Artwork from '../Artwork.svelte';
@@ -132,6 +134,15 @@
 	<!-- Right: volume, lyrics, queue, expand -->
 	<div class="flex items-center justify-end gap-1.5">
 		<VolumeControl />
+		<button
+			class="{iconBtn} aria-pressed:bg-quinary aria-pressed:text-key"
+			aria-label={cast.active ? `Casting to ${cast.active.name}` : 'Cast to device'}
+			title={cast.active ? `Casting to ${cast.active.name}` : 'Cast to device'}
+			aria-pressed={cast.connected}
+			onclick={() => cast.openSheet()}
+		>
+			<Cast size={17} />
+		</button>
 		<button
 			class={iconBtn}
 			aria-label="Lyrics"

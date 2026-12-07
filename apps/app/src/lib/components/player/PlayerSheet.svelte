@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Cast from '@lucide/svelte/icons/cast';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import Heart from '@lucide/svelte/icons/heart';
@@ -19,6 +20,7 @@
 		PANEL_MORPH_EASE,
 		PANEL_MORPH_MS
 	} from '$lib/visual/playerMorph';
+	import { cast } from '$lib/state/cast.svelte';
 	import { contextMenu } from '$lib/state/contextMenu.svelte';
 	import { library } from '$lib/state/library.svelte';
 	import { player } from '$lib/state/player.svelte';
@@ -558,6 +560,15 @@
 			onclick={() => togglePanel('lyrics')}
 		>
 			{#if panel === 'lyrics'}<LyricsActiveIcon size={20} />{:else}<LyricsIcon size={20} />{/if}
+		</button>
+		<button
+			data-morph-fade
+			class="{corner} ot-toggle bottom-[calc(var(--safe-bottom,env(safe-area-inset-bottom,0px))+20px)] left-1/2 -translate-x-1/2 aria-pressed:text-key"
+			aria-label={cast.active ? `Casting to ${cast.active.name}` : 'Cast to device'}
+			aria-pressed={cast.connected}
+			onclick={() => cast.openSheet()}
+		>
+			<Cast size={19} />
 		</button>
 		<button
 			data-morph-fade

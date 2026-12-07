@@ -17,6 +17,8 @@ mod spotify_import;
 pub use downloads::*;
 use crate::podcasts::{EpisodeProgress, MAX_PROGRESS, PodcastEpisode, PodcastShow, is_finished};
 use crate::radio::{MAX_RECENT_STATIONS, RADIO_PREFIX, RadioStation};
+use crate::recognize::RecognizedTrack;
+use crate::stats::{PlayRecord, RecordedListen};
 
 #[derive(Debug, Error)]
 pub enum LibraryError {
@@ -257,6 +259,26 @@ const MIGRATIONS: &[(i64, &str)] = &[(
         volume REAL NOT NULL DEFAULT 1.0,
         muted INTEGER NOT NULL DEFAULT 0
     );
+    "#,
+),
+(
+    8,
+    r#"
+    ALTER TABLE play_history ADD COLUMN listened_ms INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE play_history ADD COLUMN completed INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE play_history ADD COLUMN context TEXT;
+
+    CREATE TABLE recognized_tracks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        artist TEXT NOT NULL,
+        album TEXT,
+        cover_url TEXT,
+        shazam_url TEXT,
+        video_id TEXT,
+        found_at INTEGER NOT NULL
+    );
+    CREATE INDEX idx_recognized_tracks_found ON recognized_tracks(found_at DESC);
     "#,
 )];
 
@@ -668,6 +690,141 @@ impl LibraryStore {
     pub fn clear_play_history(&self) -> Result<(), LibraryError> {
         let conn = self.lock()?;
         conn.execute("DELETE FROM play_history", [])?;
+        Ok(())
+    }
+
+    /// Inserts or updates a measured listen from `ListenRecorder` and returns its row id.
+    pub fn record_listen(&self, listen: &RecordedListen) -> Result<i64, LibraryError> {
+        let conn = self.lock()?;
+        if let Some(id) = listen.record_id {
+            conn.execute(
+                "UPDATE play_history
+                 SET listened_ms = MAX(listened_ms, ?1), completed = MAX(completed, ?2)
+                 WHERE id = ?3",
+                params![listen.listened_ms, i64::from(listen.completed), id],
+            )?;
+            return Ok(id);
+        }
+        let artists_json = serde_json::to_string(&listen.track.artists)?;
+        conn.execute(
+            "INSERT INTO play_history
+             (video_id, title, artists_json, album_id, album_name, duration_sec, explicit, thumbnail_url, played_at, listened_ms, completed, context)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+            params![
+                listen.track.video_id,
+                listen.track.title,
+                artists_json,
+                listen.track.album.as_ref().and_then(|a| a.id.as_deref()),
+                listen.track.album.as_ref().map(|a| a.name.as_str()),
+                listen.track.duration_sec.map(i64::from),
+                i64::from(listen.track.explicit),
+                listen.track.thumbnail.as_deref(),
+                listen.played_at,
+                listen.listened_ms,
+                i64::from(listen.completed),
+                listen.context.as_deref(),
+            ],
+        )?;
+        Ok(conn.last_insert_rowid())
+    }
+
+    pub fn list_play_records(&self) -> Result<Vec<PlayRecord>, LibraryError> {
+        let conn = self.lock()?;
+        let mut stmt = conn.prepare(
+            "SELECT id, video_id, title, artists_json, album_id, album_name, duration_sec, explicit, thumbnail_url, played_at, listened_ms, completed, context
+             FROM play_history
+             ORDER BY played_at ASC",
+        )?;
+        let rows = stmt
+            .query_map([], |row| {
+                let id: i64 = row.get(0)?;
+                let video_id: String = row.get(1)?;
+                let title: String = row.get(2)?;
+                let artists_json: String = row.get(3)?;
+                let album_id: Option<String> = row.get(4)?;
+                let album_name: Option<String> = row.get(5)?;
+                let duration_sec: Option<i64> = row.get(6)?;
+                let explicit: i64 = row.get(7)?;
+                let thumbnail_url: Option<String> = row.get(8)?;
+                let played_at: i64 = row.get(9)?;
+                let listened_ms: i64 = row.get(10)?;
+                let completed: i64 = row.get(11)?;
+                let context: Option<String> = row.get(12)?;
+                let artists: Vec<ArtistRef> =
+                    serde_json::from_str(&artists_json).unwrap_or_default();
+                let album = album_name.map(|name| AlbumRef { name, id: album_id });
+                Ok(PlayRecord {
+                    id,
+                    track: Track {
+                        video_id,
+                        title,
+                        artists,
+                        album,
+                        duration_sec: duration_sec.and_then(|d| u32::try_from(d).ok()),
+                        explicit: explicit != 0,
+                        thumbnail: thumbnail_url,
+                        index: None,
+                        plays: None,
+                        set_video_id: None,
+                        source: None,
+                    },
+                    played_at,
+                    listened_ms,
+                    completed: completed != 0,
+                    context,
+                })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
+    }
+
+    pub fn save_recognized(&self, item: &RecognizedTrack) -> Result<i64, LibraryError> {
+        let conn = self.lock()?;
+        conn.execute(
+            "INSERT INTO recognized_tracks
+             (title, artist, album, cover_url, shazam_url, video_id, found_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            params![
+                item.title,
+                item.artist,
+                item.album.as_deref(),
+                item.cover_url.as_deref(),
+                item.shazam_url.as_deref(),
+                item.video_id.as_deref(),
+                item.found_at,
+            ],
+        )?;
+        Ok(conn.last_insert_rowid())
+    }
+
+    pub fn list_recognized(&self, limit: usize) -> Result<Vec<RecognizedTrack>, LibraryError> {
+        let conn = self.lock()?;
+        let mut stmt = conn.prepare(
+            "SELECT id, title, artist, album, cover_url, shazam_url, video_id, found_at
+             FROM recognized_tracks
+             ORDER BY found_at DESC
+             LIMIT ?1",
+        )?;
+        let rows = stmt
+            .query_map(params![limit as i64], |row| {
+                Ok(RecognizedTrack {
+                    id: Some(row.get(0)?),
+                    title: row.get(1)?,
+                    artist: row.get(2)?,
+                    album: row.get(3)?,
+                    cover_url: row.get(4)?,
+                    shazam_url: row.get(5)?,
+                    video_id: row.get(6)?,
+                    found_at: row.get(7)?,
+                })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
+    }
+
+    pub fn clear_recognized(&self) -> Result<(), LibraryError> {
+        let conn = self.lock()?;
+        conn.execute("DELETE FROM recognized_tracks", [])?;
         Ok(())
     }
 

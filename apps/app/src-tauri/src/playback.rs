@@ -1,7 +1,9 @@
 // Rust-owned playback controller driving `plugins/player` (SPEC §5.1, §7).
 // Owns queue state, stream resolution, single-retry expiry recovery, and lock-screen commands.
 
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
 use spotibai_core::catalog::types::{Track, TrackSource};
@@ -9,10 +11,12 @@ use spotibai_core::innertube::InnertubeClient;
 use spotibai_core::innertube::potoken::PoTokenPair;
 use spotibai_core::library::LibraryStore;
 use spotibai_core::podcasts::PodcastEpisode;
-use spotibai_core::radio::{RadioStation, is_radio_id};
-use spotibai_core::together::{LocalPlayerSnapshot, RoomTrack};
 use spotibai_core::queue::state::{QueueSnapshot, QueueState, QueueStep, RepeatMode};
+use spotibai_core::radio::{RadioStation, is_radio_id};
+use spotibai_core::stats::{ListenRecorder, RecordedListen};
+use spotibai_core::together::{LocalPlayerSnapshot, RoomTrack};
 use tauri::{AppHandle, Emitter};
+use crate::cast::{OutputRoute, ResolvedCastAudio};
 use crate::downloads::DownloadManager;
 use tauri_plugin_spotibai_player::{
     LoadAndPlayRequest, NavigationRequest, PlayerEvent, PlayerExt, SeekRequest,
@@ -63,6 +67,7 @@ struct PlaybackState {
     po_token: Option<PoTokenPair>,
     active_episode: Option<PodcastEpisode>,
     last_saved_progress_ms: i64,
+    recorder: ListenRecorder,
 }
 
 impl Default for PlaybackState {
@@ -85,6 +90,7 @@ impl Default for PlaybackState {
             po_token: None,
             active_episode: None,
             last_saved_progress_ms: 0,
+            recorder: ListenRecorder::new(),
         }
     }
 }
@@ -209,6 +215,7 @@ struct PlaybackInner {
     library: Arc<LibraryStore>,
     downloads: DownloadManager,
     state: Mutex<PlaybackState>,
+    output_route: Mutex<Option<Arc<dyn OutputRoute>>>,
 }
 
 impl PlaybackController {
@@ -230,6 +237,7 @@ impl PlaybackController {
                     muted,
                     ..PlaybackState::default()
                 }),
+                output_route: Mutex::new(None),
             }),
         };
 
@@ -333,6 +341,113 @@ impl PlaybackController {
 
     pub fn set_po_token(&self, token: Option<PoTokenPair>) {
         self.inner.state.lock().unwrap().po_token = token;
+    }
+
+    pub fn http_client(&self) -> &spotibai_core::innertube::HttpClient {
+        self.inner.innertube.http()
+    }
+
+    pub fn set_output_route(&self, route: Option<Arc<dyn OutputRoute>>) {
+        let active = route.is_some();
+        *self.inner.output_route.lock().unwrap() = route;
+        #[cfg(desktop)]
+        {
+            let (vol, muted) = {
+                let st = self.inner.state.lock().unwrap();
+                (st.volume, st.muted)
+            };
+            // Mute local audio while casting so sound comes only from the receiver.
+            let _ = self.inner.app.player().set_volume(vol, muted || active);
+        }
+    }
+
+    pub fn current_track_for_cast(&self) -> Option<(Track, i64, bool)> {
+        let st = self.inner.state.lock().unwrap();
+        let track = st.queue.current_track()?.clone();
+        Some((track, st.position_ms, st.playing))
+    }
+
+    pub async fn resolve_cast_source(&self, track: &Track) -> Result<ResolvedCastAudio, String> {
+        match &track.source {
+            Some(TrackSource::Url { url, headers, live }) => {
+                return Ok(ResolvedCastAudio::Web {
+                    url: url.clone(),
+                    headers: headers.clone(),
+                    content_type: guess_mime_from_url(url),
+                    live: *live,
+                });
+            }
+            Some(TrackSource::File { path }) => {
+                let pb = PathBuf::from(path);
+                let ct = guess_mime_from_path(&pb);
+                return Ok(ResolvedCastAudio::File {
+                    path: pb,
+                    content_type: ct,
+                });
+            }
+            None if is_radio_id(&track.video_id) => {
+                let station = self
+                    .inner
+                    .library
+                    .find_radio_station(&track.video_id)
+                    .map_err(|e| e.to_string())?
+                    .ok_or_else(|| "radio station not found".to_string())?;
+                return Ok(ResolvedCastAudio::Web {
+                    content_type: guess_mime_from_url(&station.stream_url),
+                    url: station.stream_url,
+                    headers: Default::default(),
+                    live: true,
+                });
+            }
+            None => {}
+        }
+
+        if let Some(local_url) = self.inner.downloads.resolve_local_audio(&track.video_id) {
+            if let Ok(parsed) = url::Url::parse(&local_url) {
+                if let Ok(pb) = parsed.to_file_path() {
+                    return Ok(ResolvedCastAudio::File {
+                        content_type: guess_mime_from_path(&pb),
+                        path: pb,
+                    });
+                }
+            }
+        }
+
+        let po_token = self.inner.state.lock().unwrap().po_token.clone();
+        let stream = self
+            .inner
+            .innertube
+            .resolve_stream(&track.video_id, po_token.as_ref())
+            .await
+            .map_err(|e| e.to_string())?;
+        let ct = stream
+            .mime_type
+            .split(';')
+            .next()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or("audio/mp4")
+            .to_string();
+        Ok(ResolvedCastAudio::Web {
+            url: stream.url,
+            headers: stream.headers,
+            content_type: ct,
+            live: false,
+        })
+    }
+
+    fn current_route(&self) -> Option<Arc<dyn OutputRoute>> {
+        self.inner.output_route.lock().unwrap().clone()
+    }
+
+    fn persist_listen(&self, listen: Option<RecordedListen>) {
+        let Some(listen) = listen else { return };
+        if let Ok(row_id) = self.inner.library.record_listen(&listen) {
+            if listen.record_id.is_none() {
+                let mut st = self.inner.state.lock().unwrap();
+                st.recorder.set_record_id(&listen.track.video_id, row_id);
+            }
+        }
     }
 
     fn emit_state(&self, snap: PlayerStateSnapshot) {
@@ -618,6 +733,9 @@ impl PlaybackController {
             st.buffering = status.playback_state == "BUFFERING";
             st.snapshot()
         };
+        if let Some(route) = self.current_route() {
+            route.on_play_when_ready(false);
+        }
         self.emit_state(snap);
         Ok(())
     }
@@ -636,20 +754,28 @@ impl PlaybackController {
             st.buffering = status.playback_state == "BUFFERING";
             st.snapshot()
         };
+        if let Some(route) = self.current_route() {
+            route.on_play_when_ready(true);
+        }
         self.emit_state(snap);
         Ok(())
     }
 
     pub async fn stop(&self) -> Result<(), String> {
         let _ = self.inner.app.player().stop().await;
-        let snap = {
+        let (snap, flushed) = {
             let mut st = self.inner.state.lock().unwrap();
             st.playback_gen += 1;
             st.playing = false;
             st.buffering = false;
             st.position_ms = 0;
-            st.snapshot()
+            let flushed = st.recorder.flush(now_millis());
+            (st.snapshot(), flushed)
         };
+        self.persist_listen(flushed);
+        if let Some(route) = self.current_route() {
+            route.on_stop();
+        }
         self.emit_state(snap);
         Ok(())
     }
@@ -665,15 +791,18 @@ impl PlaybackController {
             })
             .await
             .map_err(|e| e.to_string())?;
-        let snap = {
+        let (snap, pos) = {
             let mut st = self.inner.state.lock().unwrap();
             st.position_ms = if status.position_ms > 0 {
                 status.position_ms
             } else {
                 clamped
             };
-            st.snapshot()
+            (st.snapshot(), st.position_ms)
         };
+        if let Some(route) = self.current_route() {
+            route.on_seek(pos);
+        }
         self.emit_state(snap);
         Ok(())
     }
@@ -918,8 +1047,17 @@ impl PlaybackController {
     ) {
         let ctrl = self.clone();
         tauri::async_runtime::spawn(async move {
-            if !is_retry && !is_radio_id(&track.video_id) {
-                let _ = ctrl.inner.library.record_play(&track);
+            if !is_retry {
+                let flushed = {
+                    let mut st = ctrl.inner.state.lock().unwrap();
+                    let ctx = Some(st.queue.source_title().to_string());
+                    st.recorder
+                        .on_track_change(Some(track.clone()), ctx, false, now_millis())
+                };
+                ctrl.persist_listen(flushed);
+                if let Some(route) = ctrl.current_route() {
+                    route.on_track(&track, resume_ms.unwrap_or(0), true);
+                }
             }
 
             let direct_source: Option<(String, std::collections::BTreeMap<String, String>, bool)> =
@@ -1075,7 +1213,7 @@ impl PlaybackController {
                 duration_ms,
                 video_id,
             } => {
-                let (snap, save_progress) = {
+                let (snap, save_progress, listen_hit) = {
                     let mut st = self.inner.state.lock().unwrap();
                     if let (Some(ev_id), Some(cur)) =
                         (video_id.as_deref(), st.queue.current_track())
@@ -1114,17 +1252,19 @@ impl PlaybackController {
                     if save_progress.is_some() {
                         st.last_saved_progress_ms = st.position_ms;
                     }
-                    (st.snapshot(), save_progress)
+                    let listen_hit = st.recorder.on_play_state(is_playing, now_millis());
+                    (st.snapshot(), save_progress, listen_hit)
                 };
+                self.persist_listen(listen_hit);
                 if let Some((ep, pos, dur)) = save_progress {
                     let _ = self.inner.library.save_episode_progress(&ep, pos, dur, None);
                 }
                 self.emit_state(snap);
             }
             PlayerEvent::Ended { video_id } => {
-                let should_advance = {
+                let (should_advance, ended_listen) = {
                     let mut st = self.inner.state.lock().unwrap();
-                    if st.ended_gen == Some(st.playback_gen) {
+                    let advance = if st.ended_gen == Some(st.playback_gen) {
                         false
                     } else if let (Some(ev_id), Some(cur)) =
                         (video_id.as_deref(), st.queue.current_track())
@@ -1138,8 +1278,11 @@ impl PlaybackController {
                     } else {
                         st.ended_gen = Some(st.playback_gen);
                         true
-                    }
+                    };
+                    let flushed = advance.then(|| st.recorder.on_ended(now_millis())).flatten();
+                    (advance, flushed)
                 };
+                self.persist_listen(ended_listen);
                 if should_advance {
                     self.flush_podcast_progress(true);
                     let _ = self.advance_queue(true).await;
@@ -1191,6 +1334,41 @@ impl PlaybackController {
                 _ => {}
             },
         }
+    }
+}
+
+fn now_millis() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis() as i64
+}
+
+fn guess_mime_from_path(path: &std::path::Path) -> String {
+    match path.extension().and_then(|e| e.to_str()).map(|s| s.to_ascii_lowercase()).as_deref() {
+        Some("m4a" | "mp4") => "audio/mp4".into(),
+        Some("webm") => "audio/webm".into(),
+        Some("mp3") => "audio/mpeg".into(),
+        Some("flac") => "audio/flac".into(),
+        Some("ogg" | "opus") => "audio/ogg".into(),
+        _ => "audio/mp4".into(),
+    }
+}
+
+fn guess_mime_from_url(url: &str) -> String {
+    let lower = url.to_ascii_lowercase();
+    if lower.contains(".mp3") {
+        "audio/mpeg".into()
+    } else if lower.contains(".ogg") || lower.contains(".opus") {
+        "audio/ogg".into()
+    } else if lower.contains(".flac") {
+        "audio/flac".into()
+    } else if lower.contains(".webm") {
+        "audio/webm".into()
+    } else if lower.contains(".m4a") || lower.contains(".aac") {
+        "audio/mp4".into()
+    } else {
+        "audio/mpeg".into()
     }
 }
 

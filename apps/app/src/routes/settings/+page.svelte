@@ -63,6 +63,8 @@
 				? `In room ${formatRoomCode(together.view.code)} · ${together.view.members.length} listening`
 				: 'Play in sync with friends over encrypted rooms'}
 		/>
+		<LinkRow href="/stats" label="Listening Stats" detail="Replay, streaks, and on-device Wrapped" />
+		<LinkRow href="/recognize" label="Recognize Song" detail="Identify music playing nearby via fingerprint" />
 		<LinkRow href="/onboarding" label="Run setup again" detail="Pick artists and preview a new look" />
 		<LinkRow href="/settings/about" label="About" detail="Spotibai v{__APP_VERSION__} · GPL-3.0-or-later" />
 	</nav>

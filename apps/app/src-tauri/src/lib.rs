@@ -26,11 +26,17 @@ use spotibai_core::podcasts::{
     EpisodeProgress, MoreEpisodes, PodcastEpisode, PodcastHome, PodcastService, PodcastShow,
     PodcastShowPage,
 };
+use spotibai_core::cast::CastTarget;
 use spotibai_core::radio::{RadioService, RadioStation, make_custom_station};
+use spotibai_core::recognize::{self, RecognizedTrack};
+use spotibai_core::stats::{
+    self, Badge, ReplayRange, ReplaySummary, WrappedPeriod, WrappedSummary,
+};
 use spotibai_core::together::RoomView;
 use tauri::{Manager, State};
 
 use auth::{AuthController, AuthState};
+use cast::{CastController, CastSnapshot};
 use downloads::{DownloadManager, DownloadsSnapshot};
 use playback::{PlaybackController, PlayerHydration};
 use together::TogetherController;
@@ -44,6 +50,7 @@ struct AppState {
     auth: AuthController,
     downloads: DownloadManager,
     playback: PlaybackController,
+    cast: CastController,
     together: TogetherController,
     playlist_edits: tokio::sync::Mutex<()>,
 }
@@ -412,6 +419,127 @@ fn together_set_open(state: State<'_, AppState>, on: bool) {
 #[tauri::command]
 fn together_send_chat(state: State<'_, AppState>, text: String) {
     state.together.say(text);
+}
+
+// --- Stats (Replay, Wrapped, Streaks) commands ---
+
+fn now_millis_sys() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis() as i64
+}
+
+#[tauri::command]
+fn stats_get_replay(
+    state: State<'_, AppState>,
+    range: ReplayRange,
+) -> Result<ReplaySummary, String> {
+    let records = state.library.list_play_records().map_err(|e| e.to_string())?;
+    Ok(stats::replay(
+        &records,
+        range,
+        now_millis_sys(),
+        &chrono::Local,
+        &|_| None,
+    ))
+}
+
+#[tauri::command]
+fn stats_get_wrapped(
+    state: State<'_, AppState>,
+    period: WrappedPeriod,
+) -> Result<WrappedSummary, String> {
+    let records = state.library.list_play_records().map_err(|e| e.to_string())?;
+    Ok(stats::wrapped(
+        &records,
+        period,
+        now_millis_sys(),
+        &chrono::Local,
+    ))
+}
+
+#[tauri::command]
+fn stats_get_badges(state: State<'_, AppState>) -> Result<Vec<Badge>, String> {
+    let records = state.library.list_play_records().map_err(|e| e.to_string())?;
+    Ok(stats::badges(&records, now_millis_sys(), &chrono::Local))
+}
+
+// --- Cast (Chromecast + DLNA) commands ---
+
+#[tauri::command]
+fn cast_get_state(state: State<'_, AppState>) -> CastSnapshot {
+    state.cast.snapshot()
+}
+
+#[tauri::command]
+async fn cast_scan(state: State<'_, AppState>) -> Result<Vec<CastTarget>, String> {
+    state.cast.scan().await
+}
+
+#[tauri::command]
+async fn cast_connect(
+    state: State<'_, AppState>,
+    target: CastTarget,
+) -> Result<CastSnapshot, String> {
+    state.cast.connect(target).await
+}
+
+#[tauri::command]
+async fn cast_disconnect(state: State<'_, AppState>) -> Result<CastSnapshot, String> {
+    state.cast.disconnect().await;
+    Ok(state.cast.snapshot())
+}
+
+#[tauri::command]
+async fn cast_set_volume(state: State<'_, AppState>, level: f32) -> Result<(), String> {
+    state.cast.set_volume(level).await
+}
+
+// --- Song Recognition (Shazam) commands ---
+
+#[tauri::command]
+async fn recognize_audio(
+    state: State<'_, AppState>,
+    samples: Vec<i16>,
+    sample_rate: u32,
+) -> Result<Option<RecognizedTrack>, String> {
+    let fp = recognize::fingerprint_pcm(&samples, sample_rate).map_err(|e| e.to_string())?;
+    let http = state.catalog.client().http();
+    let Some(mut found) = recognize::lookup_shazam(http, &fp.bytes, fp.duration_ms)
+        .await
+        .map_err(|e| e.to_string())?
+    else {
+        return Ok(None);
+    };
+
+    // Best-effort catalog match so the UI can play the track immediately.
+    let q = if found.artist.is_empty() {
+        found.title.clone()
+    } else {
+        format!("{} {}", found.title, found.artist)
+    };
+    if let Ok(res) = state.catalog.search(&q).await {
+        found.video_id = res
+            .songs
+            .first()
+            .or_else(|| res.videos.first())
+            .map(|item| item.id.clone());
+    }
+    if let Ok(id) = state.library.save_recognized(&found) {
+        found.id = Some(id);
+    }
+    Ok(Some(found))
+}
+
+#[tauri::command]
+fn recognize_history(state: State<'_, AppState>) -> Result<Vec<RecognizedTrack>, String> {
+    state.library.list_recognized(30).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn recognize_clear_history(state: State<'_, AppState>) -> Result<(), String> {
+    state.library.clear_recognized().map_err(|e| e.to_string())
 }
 
 /// Where a song can be added: the account's editable playlists signed in, the local ones signed out.
@@ -937,6 +1065,7 @@ pub fn run() {
                 Arc::clone(&library),
                 downloads.clone(),
             );
+            let cast = CastController::new(app.handle().clone(), playback.clone());
             let together = TogetherController::new(app.handle().clone(), playback.clone());
             app.manage(AppState {
                 catalog,
@@ -947,6 +1076,7 @@ pub fn run() {
                 auth,
                 downloads,
                 playback,
+                cast,
                 together,
                 playlist_edits: tokio::sync::Mutex::new(()),
             });
@@ -1063,6 +1193,17 @@ pub fn run() {
             together_set_ask_to_join,
             together_set_open,
             together_send_chat,
+            stats_get_replay,
+            stats_get_wrapped,
+            stats_get_badges,
+            cast_get_state,
+            cast_scan,
+            cast_connect,
+            cast_disconnect,
+            cast_set_volume,
+            recognize_audio,
+            recognize_history,
+            recognize_clear_history,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Spotibai");

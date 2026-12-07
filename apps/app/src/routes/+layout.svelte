@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
+	import CastSheet from '$lib/components/player/CastSheet.svelte';
 	import PlayerSheet from '$lib/components/player/PlayerSheet.svelte';
 	import MobileDock from '$lib/components/shell/MobileDock.svelte';
 	import MobileTopBar from '$lib/components/shell/MobileTopBar.svelte';
@@ -14,6 +15,7 @@
 	import { installKeyboardFocus } from '$lib/platform/keyboardFocus';
 	import { api } from '$lib/ipc';
 	import { auth } from '$lib/state/auth.svelte';
+	import { cast } from '$lib/state/cast.svelte';
 	import { downloads } from '$lib/state/downloads.svelte';
 	import { library } from '$lib/state/library.svelte';
 	import { player } from '$lib/state/player.svelte';
@@ -58,6 +60,7 @@
 
 	$effect(() => {
 		void auth.init();
+		void cast.init();
 		void downloads.init();
 		void library.init();
 		void player.init();
@@ -215,6 +218,7 @@
 		aria-label={player.expanded ? 'Now Playing' : undefined}
 	>
 		{#if !isOnboarding}<PlayerSheet bind:panel={sheetPanel} />{/if}
+		<CastSheet />
 		<ItemContextMenu />
 	</div>
 </div>

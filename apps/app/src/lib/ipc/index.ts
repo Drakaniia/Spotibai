@@ -687,7 +687,24 @@ export const api = {
 	downloadsSetDeviceConditions: (onWifi: boolean, batteryPct: number, charging: boolean) =>
 		invoke<void>('downloads_set_device_conditions', { onWifi, batteryPct, charging }),
 	onDownloadsChanged: (cb: (snap: DownloadsSnapshot) => void): Promise<UnlistenFn> =>
-		listen<DownloadsSnapshot>('downloads://changed', (e) => cb(e.payload))
+		listen<DownloadsSnapshot>('downloads://changed', (e) => cb(e.payload)),
+
+	statsGetReplay: (range: ReplayRange) => invoke<ReplaySummary>('stats_get_replay', { range }),
+	statsGetWrapped: (period: WrappedPeriod) => invoke<WrappedSummary>('stats_get_wrapped', { period }),
+	statsGetBadges: () => invoke<StatsBadge[]>('stats_get_badges'),
+
+	castGetState: () => invoke<CastSnapshot>('cast_get_state'),
+	castScan: () => invoke<CastTarget[]>('cast_scan'),
+	castConnect: (target: CastTarget) => invoke<CastSnapshot>('cast_connect', { target }),
+	castDisconnect: () => invoke<CastSnapshot>('cast_disconnect'),
+	castSetVolume: (level: number) => invoke<void>('cast_set_volume', { level }),
+	onCastState: (cb: (snap: CastSnapshot) => void): Promise<UnlistenFn> =>
+		listen<CastSnapshot>('cast://state', (e) => cb(e.payload)),
+
+	recognizeAudio: (samples: number[], sampleRate: number) =>
+		invoke<RecognizedTrack | null>('recognize_audio', { samples, sampleRate }),
+	recognizeHistory: () => invoke<RecognizedTrack[]>('recognize_history'),
+	recognizeClearHistory: () => invoke<void>('recognize_clear_history')
 };
 
 export type DownloadState = 'queued' | 'downloading' | 'done' | 'failed';
@@ -743,4 +760,125 @@ export interface DownloadsSnapshot {
 	lists: DownloadedList[];
 	settings: DownloadSettings;
 	stats: StorageStats;
+}
+
+export type ReplayRange = 'week' | 'month' | 'year' | 'all';
+
+export interface TopEntry {
+	key: string;
+	title: string;
+	subtitle: string;
+	thumbnail: string | null;
+	plays: number;
+	listenedMs: number;
+	minutes: number;
+	track: Track | null;
+	browseId: string | null;
+}
+
+export interface ReplaySummary {
+	range: ReplayRange;
+	heading: string;
+	sinceMs: number;
+	minutes: number;
+	plays: number;
+	songs: number;
+	artists: number;
+	topSongs: TopEntry[];
+	topArtists: TopEntry[];
+	topAlbums: TopEntry[];
+	topGenres: TopEntry[];
+	hours: number[];
+	weekdays: number[];
+	memberSinceMs: number | null;
+}
+
+export type WrappedPeriod =
+	| { kind: 'year'; year: number }
+	| { kind: 'rolling12Months' }
+	| { kind: 'allTime' };
+
+export interface MonthMinutes {
+	month: string;
+	year: number;
+	minutes: number;
+}
+
+export interface WrappedSummary {
+	period: WrappedPeriod;
+	sinceMs: number;
+	untilMs: number;
+	minutes: number;
+	plays: number;
+	songs: number;
+	artists: number;
+	topSongs: TopEntry[];
+	topArtists: TopEntry[];
+	topAlbum: TopEntry | null;
+	hours: number[];
+	peakHour: number;
+	clock: 'night' | 'morning' | 'day' | 'evening';
+	clockTitle: string;
+	clockLine: string;
+	months: MonthMinutes[];
+	busiestDayMs: number | null;
+	busiestDayMinutes: number;
+	streakDays: number;
+	onRepeat: TopEntry | null;
+	first: TopEntry | null;
+}
+
+export type StatsBadge =
+	| { kind: 'dayStreak'; days: number }
+	| { kind: 'newArtists'; count: number }
+	| { kind: 'artistHours'; artist: string; hours: number };
+
+export type CastKind = 'chromecast' | 'dlna';
+
+export interface CastTarget {
+	id: string;
+	name: string;
+	kind: CastKind;
+	host: string;
+	port: number;
+	model?: string | null;
+	transportUrl?: string | null;
+	renderingUrl?: string | null;
+}
+
+export type RemoteState =
+	| 'idle'
+	| 'loading'
+	| 'buffering'
+	| 'playing'
+	| 'paused'
+	| 'finished'
+	| 'error'
+	| 'gone';
+
+export interface RemoteStatus {
+	state: RemoteState;
+	positionMs: number;
+	volume: number;
+	mediaId: string | null;
+}
+
+export interface CastSnapshot {
+	scanning: boolean;
+	connecting: boolean;
+	devices: CastTarget[];
+	active: CastTarget | null;
+	status: RemoteStatus;
+	error: string | null;
+}
+
+export interface RecognizedTrack {
+	id?: number | null;
+	title: string;
+	artist: string;
+	album: string | null;
+	coverUrl: string | null;
+	shazamUrl: string | null;
+	videoId?: string | null;
+	foundAt: number;
 }

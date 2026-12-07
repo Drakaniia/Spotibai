@@ -1,4 +1,6 @@
 <script lang="ts">
+	import AudioWaveform from '@lucide/svelte/icons/audio-waveform';
+	import BarChart3 from '@lucide/svelte/icons/bar-chart-3';
 	import Compass from '@lucide/svelte/icons/compass';
 	import Heart from '@lucide/svelte/icons/heart';
 	import House from '@lucide/svelte/icons/house';
@@ -21,7 +23,9 @@
 		{ icon: Library, to: '/library', label: 'Library' },
 		{ icon: Podcast, to: '/podcasts', label: 'Podcasts' },
 		{ icon: Radio, to: '/radio', label: 'Radio' },
-		{ icon: Users, to: '/together', label: 'Listen Together' }
+		{ icon: Users, to: '/together', label: 'Listen Together' },
+		{ icon: BarChart3, to: '/stats', label: 'Stats' },
+		{ icon: AudioWaveform, to: '/recognize', label: 'Recognize' }
 	] as const;
 
 	const DEFAULT_W = 240;
