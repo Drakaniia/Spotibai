@@ -1,4 +1,3 @@
-<!-- Ported from OpenTune (GPL-3.0): web/app/src/shell/UpNext.tsx. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
 	import InfinityIcon from '@lucide/svelte/icons/infinity';
 	import X from '@lucide/svelte/icons/x';
@@ -14,7 +13,7 @@
 	import ShuffleIcon from '../icons/ShuffleIcon.svelte';
 
 	const square = 'grid size-8 place-items-center rounded-[8px] text-secondary transition-colors duration-150 active:bg-quinary aria-pressed:text-key';
-	const row = 'group/row relative grid h-[58px] shrink-0 grid-cols-[40px_minmax(0,1fr)_36px] items-center gap-x-3 overflow-hidden rounded-row ps-1 pe-1 transition-[background-color] duration-200 data-current:bg-quinary';
+	const row = 'group/row relative z-1 grid h-[58px] shrink-0 grid-cols-[40px_minmax(0,1fr)_36px] items-center gap-x-3 overflow-hidden rounded-row ps-1 pe-1 transition-[background-color] duration-200 data-current:bg-quinary';
 	const upcoming = $derived(
 		player.index < 0
 			? []
@@ -23,15 +22,33 @@
 	const rowMotion = () => ({ duration: motionAllowed() ? 240 : 0, easing: cubicOut });
 
 	function queueRow(node: Element, { direction }: { direction: 'in' | 'out' }): TransitionConfig {
+		if (node instanceof HTMLElement) {
+			if (direction === 'out') {
+				// Take exiting rows out of flow immediately so animate:flip measures the real target positions of remaining rows.
+				const top = node.offsetTop - (node.parentElement?.scrollTop ?? 0);
+				node.style.position = 'absolute';
+				node.style.top = `${top}px`;
+				node.style.left = '0';
+				node.style.right = '0';
+				node.style.pointerEvents = 'none';
+				node.style.zIndex = '0';
+			} else {
+				node.style.position = '';
+				node.style.top = '';
+				node.style.left = '';
+				node.style.right = '';
+				node.style.pointerEvents = '';
+				node.style.zIndex = '';
+			}
+		}
 		if (!motionAllowed()) return { duration: 0 };
-		const height = Number.parseFloat(getComputedStyle(node).height) || 58;
 		return {
 			duration: direction === 'out' ? 230 : 250,
 			easing: cubicOut,
 			css: (t, u) => {
 				const opacity = direction === 'out' ? Math.max(0, 1 - u * 1.45) : Math.min(1, t * 1.35);
-				const shift = direction === 'out' ? -6 * u : -6 * u;
-				return `height:${t * height}px;opacity:${opacity};transform:translateY(${shift}px);`;
+				const shift = direction === 'out' ? -6 * u : 6 * u;
+				return `opacity:${opacity};transform:translateY(${shift}px);`;
 			}
 		};
 	}
@@ -49,13 +66,14 @@
 		<InfinityIcon size={20} />
 	</button>
 </div>
-{#if upcoming.length === 0}
-	<div class="flex min-h-0 flex-1 flex-col items-center justify-center gap-1 pb-12 text-center type-callout text-secondary">
-		<p class="type-callout-emphasized text-primary">Nothing in Up Next</p>
-		<p>Songs you play next appear here.</p>
-	</div>
-{:else}
-	<ol data-scrollable class="-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-16 [scrollbar-width:none]">
+<div class="relative flex min-h-0 flex-1 flex-col">
+	{#if upcoming.length === 0}
+		<div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 pb-12 text-center type-callout text-secondary">
+			<p class="type-callout-emphasized text-primary">Nothing in Up Next</p>
+			<p>Songs you play next appear here.</p>
+		</div>
+	{/if}
+	<ol data-scrollable class="relative -mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-16 [scrollbar-width:none]">
 		{#each upcoming as { entry, i } (entry.entryId)}
 			<li
 				class={row}
@@ -81,4 +99,4 @@
 			</li>
 		{/each}
 	</ol>
-{/if}
+</div>
