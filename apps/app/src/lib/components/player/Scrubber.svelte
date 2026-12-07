@@ -1,4 +1,3 @@
-<!-- Ported from OpenTune (GPL-3.0): web/app/src/shell/FullScreenPlayer.tsx (Scrubber) and useScrubber.ts. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
 	import { MediaQuery } from 'svelte/reactivity';
 	import { formatTime, player } from '$lib/state/player.svelte';

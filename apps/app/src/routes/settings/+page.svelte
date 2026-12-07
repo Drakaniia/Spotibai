@@ -1,4 +1,3 @@
-<!-- Layout from OpenTune (GPL-3.0): web/app/src/pages/SettingsPage.tsx. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Artwork from '$lib/components/Artwork.svelte';
@@ -65,6 +64,6 @@
 				: 'Play in sync with friends over encrypted rooms'}
 		/>
 		<LinkRow href="/onboarding" label="Run setup again" detail="Pick artists and preview a new look" />
-		<LinkRow href="/settings/about" label="About" detail="Spotibai v0.1.0 · GPL-3.0-or-later" />
+		<LinkRow href="/settings/about" label="About" detail="Spotibai v{__APP_VERSION__} · GPL-3.0-or-later" />
 	</nav>
 </div>

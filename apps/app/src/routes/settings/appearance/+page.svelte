@@ -1,4 +1,3 @@
-<!-- Ported from OpenTune (GPL-3.0): web/app/src/pages/AppearanceSettings.tsx. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
 	import Check from '@lucide/svelte/icons/check';
 	import PageTitle from '$lib/components/PageTitle.svelte';

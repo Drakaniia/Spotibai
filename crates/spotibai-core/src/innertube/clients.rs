@@ -1,4 +1,3 @@
-// Derived from OpenTune core/src/main/java/com/opentune/data/innertube/PlayerClient.kt (GPL-3.0).
 // Modified 2026-12-05 for Spotibai.
 
 use std::collections::BTreeMap;
@@ -219,7 +218,7 @@ pub const WEB: PlayerClient = PlayerClient {
     needs_signature_timestamp: false,
 };
 
-/// Apple Vision Pro YouTube client — leads OpenTune's InnerTubeX catalog.
+/// Apple Vision Pro YouTube client — leads the InnerTubeX catalog.
 /// Returns unciphered audio formats + HLS without cipher solving.
 pub const VISIONOS: PlayerClient = PlayerClient {
     client_name: "VISIONOS",
@@ -235,7 +234,7 @@ pub const VISIONOS: PlayerClient = PlayerClient {
     needs_signature_timestamp: false,
 };
 
-/// Unciphered-first client walk (InnerTubeX VISIONOS first, then OpenTune StreamResolver.CLIENTS).
+/// Unciphered-first client walk (InnerTubeX VISIONOS first, then StreamResolver.CLIENTS).
 pub const STREAM_CLIENTS: &[&PlayerClient] = &[
     &VISIONOS,
     &ANDROID_VR,

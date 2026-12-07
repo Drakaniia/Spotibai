@@ -1,4 +1,3 @@
-// Ported from OpenTune (GPL-3.0): web/app/src/lib/keyboardFocus.ts. Modified for Spotibai, 2026-12-05.
 /**
  * Marks the page while someone moves through it with the keyboard, so the focus ring can show
  * for them and stay away from mouse and touch, where it was asked to go (global.css). Tab and

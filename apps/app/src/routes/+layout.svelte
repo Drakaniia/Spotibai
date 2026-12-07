@@ -1,4 +1,3 @@
-<!-- Shell after OpenTune (GPL-3.0): web/app/src/shell/AppShell.tsx and Appearance.tsx. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
 	import '../app.css';
 	import { goto } from '$app/navigation';

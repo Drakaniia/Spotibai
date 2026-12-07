@@ -1,5 +1,3 @@
-// Ported from OpenTune (GPL-3.0): core/src/main/java/com/opentune/cast/Chromecast.kt (CastFrames). Modified for Spotibai, 2026-12-05.
-
 //! The Cast protocol's message, by hand: a protobuf with the protocol version,
 //! who it's from and to, the namespace, and a UTF-8 payload. Only the string
 //! payload is used, so that's all this reads and writes. On the wire each

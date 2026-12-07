@@ -1,4 +1,3 @@
-// Ported from OpenTune (GPL-3.0): web/app/src/shell/MeshBackdrop.tsx (the renderers). Modified for Spotibai, 2026-12-05.
 import { GRID, type Rgb } from './meshPalette';
 
 export const FRAME_MS = 1000 / 30;

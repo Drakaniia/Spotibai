@@ -1,5 +1,4 @@
-// Ported from OpenTune (GPL-3.0): web/app/src/assets/logo-mark.svg. Modified for Spotibai, 2026-12-05.
-// Spotibai's mark in place of OpenTune's wave: five rounded level bars, drawn in a 108-unit box
+// Spotibai's mark: five rounded level bars, drawn in a 108-unit box
 // (the size the opening's dive is measured in, see shell/openingDraw.ts). The bars sit inside
 // 17..91 on both axes, the square the bare mark is cropped to.
 

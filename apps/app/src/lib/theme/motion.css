@@ -1,7 +1,3 @@
-/*
- * Ported from OpenTune web (GPL-3.0): web/app/src/styles/motion.css.
- * Modified for Spotibai, 2026-12-05.
- */
 /* The Android app's motion, in CSS: the same curves and timings (PlayerSheet.kt, CoverSwap.kt,
    PlayerButtons.kt). Settings › Motion off (data-motion=false) and reduced motion stop all of it. */
 :root {

@@ -1,4 +1,3 @@
-// Ported from OpenTune (GPL-3.0): web/app/src/components/shelf.ts. Modified for Spotibai, 2026-12-05.
 /*
  * Horizontal shelves. Each kind sets its column count per breakpoint, and the list lays out as
  *   grid-auto-columns: calc((100% - (n - 1) * gap) / n)

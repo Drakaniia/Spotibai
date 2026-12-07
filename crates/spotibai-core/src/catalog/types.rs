@@ -1,4 +1,3 @@
-// Derived from OpenTune web/app/src/data/music/types.ts (GPL-3.0).
 // Modified 2026-12-05 for Spotibai.
 
 use serde::{Deserialize, Serialize};

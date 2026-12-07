@@ -1,4 +1,3 @@
-<!-- Ported from OpenTune (GPL-3.0): web/app/src/shell/MeshBackdrop.tsx. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
 	import { meshPalette } from '$lib/visual/meshPalette';
 	import { FADE_MS, FALLBACK, FRAME_MS, canvasRenderer, mix, webglRenderer } from '$lib/visual/meshRenderer';

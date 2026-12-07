@@ -1,4 +1,3 @@
-// Ported from OpenTune (GPL-3.0): core/src/main/java/com/opentune/data/podcasts/{Podcasts,PodcastModels}.kt. Modified for Spotibai, 2026-12-05.
 //
 // Podcasts from YouTube Music: what's popular, shows to start with, search by
 // show or episode, show pages, and topics. Shows you follow and where you

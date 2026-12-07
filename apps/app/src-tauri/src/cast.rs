@@ -1,5 +1,3 @@
-// Ported from OpenTune (GPL-3.0): core/src/main/java/com/opentune/cast/Cast.kt, core/src/main/java/com/opentune/playback/CastMirror.kt. Modified for Spotibai, 2026-12-05.
-
 use spotibai_core::catalog::types::Track;
 
 /// Where the player's transport intents go while a cast session mirrors the queue.

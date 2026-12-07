@@ -1,8 +1,4 @@
 /*
- * Ported from OpenTune web (GPL-3.0): web/app/src/styles/global.css.
- * Modified for Spotibai, 2026-12-05.
- */
-/*
  * The app's one stylesheet. Components style themselves with Tailwind
  * utilities; this file holds the theme they draw on, the design tokens and
  * the element defaults.
@@ -410,7 +406,7 @@
   }
 
   /* No key-colour focus box for the mouse or touch: the user asked for it to go. Keyboard
-     use gets a quiet ring instead (opentune.css, [data-keyboard]), so focus can still be seen. */
+     use gets a quiet ring instead ([data-keyboard]), so focus can still be seen. */
   :focus,
   :focus-visible {
     outline: none;

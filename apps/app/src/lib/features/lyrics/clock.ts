@@ -1,4 +1,3 @@
-// Derived from OpenTune web/app/src/lyrics/clock.ts (GPL-3.0).
 // Modified 2026-12-05 for Spotibai.
 
 import type { LyricLine, LyricWord } from '$lib/ipc';

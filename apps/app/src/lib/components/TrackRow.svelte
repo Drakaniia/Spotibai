@@ -1,4 +1,3 @@
-<!-- Ported from OpenTune (GPL-3.0): web/app/src/components/music/TrackList.tsx (Row). Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
 	import AlertCircle from '@lucide/svelte/icons/alert-circle';
 	import CheckCircle2 from '@lucide/svelte/icons/check-circle-2';

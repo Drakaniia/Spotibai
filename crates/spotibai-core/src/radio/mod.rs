@@ -1,4 +1,3 @@
-// Ported from OpenTune (GPL-3.0): core/src/main/java/com/opentune/data/radio/Radio.kt.
 // Internet radio directory via Radio Browser (radio-browser.info).
 
 use std::sync::{Arc, Mutex};

@@ -128,7 +128,7 @@
 	const lines = $derived<LyricLine[]>(result?.lines ?? []);
 	const activeIdx = $derived(result?.synced ? activeLineIndex(lines, displayMs) : -1);
 
-	// Auto-scroll active line into the upper-middle sweet spot (matching OpenTune screenshot 2).
+	// Auto-scroll active line into the upper-middle sweet spot.
 	$effect(() => {
 		if (!visible || !result?.synced || activeIdx < 0 || userScrolled) return;
 		if (activeIdx === lastScrolledIdx) return;

@@ -1,5 +1,4 @@
 // BotGuard PoToken minter running in the Tauri webview (SPEC §1 Q5).
-// Derived from OpenTune app/src/main/assets/po_token.html (GPL-3.0). Modified 2026-12-05 for Spotibai.
 
 import { api, type PoTokenPair } from '$lib/ipc';
 

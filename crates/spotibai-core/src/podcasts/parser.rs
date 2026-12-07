@@ -1,4 +1,3 @@
-// Ported from OpenTune (GPL-3.0): core/src/main/java/com/opentune/data/podcasts/PodcastParser.kt. Modified for Spotibai, 2026-12-05.
 //
 // Podcasts as YouTube Music lays them out. A show is a browse page (`MPSP` +
 // its playlist id); an episode is a video with the

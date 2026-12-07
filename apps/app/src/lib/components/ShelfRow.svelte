@@ -1,4 +1,3 @@
-<!-- Ported from OpenTune (GPL-3.0): web/app/src/components/music/ShelfView.tsx. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { trackFromMusicItem, type MusicItem, type Shelf } from '$lib/ipc';

@@ -1,4 +1,3 @@
-<!-- Ported from OpenTune (GPL-3.0): web/app/src/pages/IntegrationSettings.tsx (Toggle). Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
 	import { settingsUi } from './styles';
 

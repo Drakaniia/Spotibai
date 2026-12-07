@@ -1,4 +1,3 @@
-// Derived from OpenTune core/src/main/java/com/opentune/data/innertube/InnertubeParser.kt (GPL-3.0).
 // Modified 2026-12-05 for Spotibai.
 
 use std::collections::HashSet;

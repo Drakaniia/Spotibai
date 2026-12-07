@@ -1,4 +1,3 @@
-// Ported from OpenTune (GPL-3.0): web/app/src/shell/playerMorph.ts. Modified for Spotibai, 2026-12-05.
 /**
  * The full player opening out of the mini player and folding back into it, as
  * the app's PlayerSheet does: the card's edges run between the mini player's

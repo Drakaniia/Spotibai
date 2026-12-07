@@ -1,4 +1,3 @@
-// Ported from OpenTune (GPL-3.0): web/app/src/lib/liquidGlass.test.ts. Modified for Spotibai, 2026-12-05.
 import { afterEach, expect, it, vi } from 'vitest';
 import { displacementPixels, liquidGlass } from './liquidGlass';
 

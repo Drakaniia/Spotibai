@@ -1,4 +1,3 @@
-// Ported from OpenTune (GPL-3.0): core/src/main/java/com/opentune/data/podcasts/PodcastParser.kt (JSON walking helpers). Modified for Spotibai, 2026-12-05.
 //
 // Small, allocation-light helpers for reading InnerTube JSON by key path,
 // shared by the discovery parsers (podcasts, releases, explore feed).

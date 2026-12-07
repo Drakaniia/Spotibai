@@ -1,4 +1,3 @@
-<!-- Ported from OpenTune (GPL-3.0): web/app/src/shell/MorphPlayButton.tsx. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts" module>
 	/** How deep the waves are, as a part of the radius, and how many. */
 	const DEPTH = 0.075;

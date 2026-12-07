@@ -1,4 +1,3 @@
-<!-- Ported from OpenTune (GPL-3.0): web/app/src/components/icons/NavIcons.tsx. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
 	import type { SVGAttributes } from 'svelte/elements';
 

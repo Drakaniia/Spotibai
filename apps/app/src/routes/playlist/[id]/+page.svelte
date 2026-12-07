@@ -1,4 +1,3 @@
-<!-- Layout from OpenTune (GPL-3.0): web/app/src/pages/PlaylistPage.tsx. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';

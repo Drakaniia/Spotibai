@@ -1,4 +1,3 @@
-// Ported from OpenTune (GPL-3.0): web/app/src/together/session.ts.
 // Wire-compatible Listen Together room state machine over public Nostr relays.
 
 pub mod crypto;

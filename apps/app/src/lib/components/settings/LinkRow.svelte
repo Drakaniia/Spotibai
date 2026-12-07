@@ -5,7 +5,7 @@
 	let { href, label, detail = '' }: { href: string; label: string; detail?: string } = $props();
 </script>
 
-<!-- A settings row that opens a page of its own (OpenTune's linkRow). -->
+<!-- A settings row that opens a page of its own. -->
 <a {href} class={settingsUi.linkRow}>
 	<span class={settingsUi.rowText}>
 		<span>{label}</span>

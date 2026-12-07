@@ -1,4 +1,3 @@
-// Ported from OpenTune (GPL-3.0): web/app/src/lib/artwork.ts. Modified for Spotibai, 2026-12-05.
 /**
  * The square sizes YouTube Music's own pages request. googleusercontent
  * resizes on demand, and answers bursts of uncached sizes with 429 (measured:

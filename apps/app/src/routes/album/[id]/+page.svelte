@@ -1,4 +1,3 @@
-<!-- Layout from OpenTune (GPL-3.0): web/app/src/pages/AlbumPage.tsx. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
 	import { page } from '$app/state';
 	import ShelfRow from '$lib/components/ShelfRow.svelte';

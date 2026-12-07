@@ -1,4 +1,3 @@
-<!-- Ported from OpenTune (GPL-3.0): web/app/src/shell/MobileDock.tsx. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
 	import Compass from '@lucide/svelte/icons/compass';
 	import House from '@lucide/svelte/icons/house';

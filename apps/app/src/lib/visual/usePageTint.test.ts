@@ -1,4 +1,3 @@
-// Ported from OpenTune (GPL-3.0): web/app/src/lib/usePageTint.test.ts. Modified for Spotibai, 2026-12-05.
 import { expect, it } from 'vitest';
 import { toned } from './usePageTint.svelte';
 

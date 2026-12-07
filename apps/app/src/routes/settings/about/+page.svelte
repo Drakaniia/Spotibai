@@ -50,7 +50,7 @@
 	<section class="ot-set-hero" aria-label="Spotibai">
 		<LogoMark size={26} class="ot-set-mark" />
 		<div class="ot-set-hero-text">
-			<p class="type-title-3-emphasized">Spotibai 0.1.0</p>
+			<p class="type-title-3-emphasized">Spotibai {__APP_VERSION__}</p>
 			<p class="type-body-tall text-secondary">
 				Free software under the GNU GPL v3.0 or later. The source, the licence (LICENSE) and third-party notices
 				(THIRD_PARTY_NOTICES.md) come with every release.

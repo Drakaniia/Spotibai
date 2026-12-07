@@ -1,4 +1,3 @@
-<!-- Layout from OpenTune (GPL-3.0): web/app/src/pages/HomePage.tsx & HomeScreen.kt. Modified for Spotibai, 2026-12-06. -->
 <script lang="ts">
 	import ListMusic from '@lucide/svelte/icons/list-music';
 	import Search from '@lucide/svelte/icons/search';

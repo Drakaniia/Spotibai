@@ -1,4 +1,3 @@
-<!-- Ported from OpenTune (GPL-3.0): web/app/src/components/music/Lockups.tsx. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
 	import { itemHref, type MusicItem, type ShelfLayout } from '$lib/ipc';
 	import { contextMenu } from '$lib/state/contextMenu.svelte';

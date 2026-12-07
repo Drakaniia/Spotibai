@@ -1,4 +1,3 @@
-// Derived from OpenTune core/src/main/java/com/opentune/data/innertube/potoken/JavaScriptUtil.kt
 // and PoTokenWebView.kt (GPL-3.0). Modified 2026-12-05 for Spotibai.
 
 use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64_STD};

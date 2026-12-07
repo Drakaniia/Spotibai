@@ -1,4 +1,3 @@
-<!-- Ported from OpenTune (GPL-3.0): app/src/main/java/com/opentune/ui/components/MarkRefresh.kt. -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import LogoMark from '$lib/components/icons/LogoMark.svelte';

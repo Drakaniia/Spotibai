@@ -1,4 +1,3 @@
-// Ported from OpenTune (GPL-3.0): web/app/src/together/crypto.ts (byte-for-byte wire-compatible).
 // 12-char room code -> PBKDF2 lobby key & relay tag, AES-256-GCM with tag AAD,
 // secp256k1 BIP-340 Schnorr signing & ECDH room-key wrapping.
 
@@ -212,7 +211,7 @@ fn admit_key(shared: &[u8; 32]) -> [u8; 32] {
 }
 
 /// ECDH x-coordinate on secp256k1 using compressed even-y point `02 || their_public_hex`,
-/// matching OpenTune's `Schnorr.sharedSecret`.
+/// matching `Schnorr.sharedSecret`.
 pub fn shared_secret(private_key: &[u8; 32], public_key_hex: &str) -> Option<[u8; 32]> {
     if public_key_hex.len() != 64 {
         return None;

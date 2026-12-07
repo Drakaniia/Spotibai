@@ -1,4 +1,3 @@
-// Derived from OpenTune web/app/src/lyrics/{providers,repository}.ts (GPL-3.0).
 // Modified 2026-12-05 for Spotibai.
 
 use std::sync::LazyLock;
@@ -231,7 +230,7 @@ impl LyricsRepository {
         from_lines(parse::parse_lrc(lrc).ok()?)
     }
 
-    /// Queries enabled sources in OpenTune's default priority order.
+    /// Queries enabled sources in default priority order.
     pub async fn lookup(&self, raw: &LyricsQuery) -> Option<LyricsResult> {
         self.lookup_with_preferences(raw, &[], &[]).await
     }

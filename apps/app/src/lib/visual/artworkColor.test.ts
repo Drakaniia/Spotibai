@@ -1,4 +1,3 @@
-// Ported from OpenTune (GPL-3.0): web/app/src/lib/artworkColor.test.ts. Modified for Spotibai, 2026-12-05.
 import { describe, expect, it } from 'vitest';
 import { likeAccent, vibrantGlow } from './artworkColor';
 

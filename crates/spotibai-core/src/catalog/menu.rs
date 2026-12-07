@@ -1,4 +1,3 @@
-// Ported from OpenTune (GPL-3.0): web/app/src/data/music/api.ts (fetchPlaylistOptions) and
 // web/app/src/components/music/TrackMenu.tsx (Start Radio). Modified for Spotibai, 2026-12-05.
 
 use serde::{Deserialize, Serialize};

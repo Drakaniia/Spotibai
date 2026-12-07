@@ -1,4 +1,3 @@
-<!-- Layout from OpenTune (GPL-3.0): web/app/src/pages/SearchPage.tsx and components/music/SearchField.tsx. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts" module>
 	import type { SearchResults } from '$lib/ipc';
 	let cachedQuery = '';

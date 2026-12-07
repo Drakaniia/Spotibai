@@ -1,5 +1,3 @@
-// Ported from OpenTune (GPL-3.0): web/app/src/lib/liquidGlass.ts. Modified for Spotibai, 2026-12-05.
-
 /**
  * Liquid Glass for the web: what's behind a floating pill is bent at its rim
  * as a thick lens would, with the colours split a little where it bends most.
@@ -158,7 +156,7 @@ export interface LiquidGlassOptions {
 }
 
 /**
- * Svelte action form of OpenTune's useLiquidGlass: while [enabled] and the browser can draw it,
+ * Svelte action: while [enabled] and the browser can draw it,
  * the element gets `data-liquid` and `--liquid-filter` naming its lens, which the glass CSS puts
  * in its backdrop-filter. [bezel] is how far in from the edge the glass bends; [depth] the
  * furthest it moves anything, in pixels.

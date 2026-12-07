@@ -1,4 +1,3 @@
-<!-- Layout from OpenTune (GPL-3.0): web/app/src/pages/LibraryPage.tsx. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import Download from '@lucide/svelte/icons/download';
@@ -102,7 +101,7 @@
 			}
 		}
 
-		// Pinned items first in pin order, matching OpenTune's LibraryPins.
+		// Pinned items first in pin order.
 		return list.sort((a, b) => {
 			if (a.pinRank >= 0 && b.pinRank >= 0) return a.pinRank - b.pinRank;
 			if (a.pinRank >= 0) return -1;

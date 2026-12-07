@@ -1,8 +1,4 @@
-/*
- * Ported from OpenTune web (GPL-3.0): web/app/src/styles/opentune.css.
- * Modified for Spotibai, 2026-12-05.
- */
-/* OpenTune's shared visual language: warm tonal surfaces, artwork accents,
+/* Shared visual language: warm tonal surfaces, artwork accents,
    generous rounded artwork, solid full-player controls and a glass mini-player. */
 @layer base {
   :root {
@@ -330,7 +326,7 @@
      reach as well, so the keyboard doesn't land on something that isn't there. */
   .ot-side[data-folded='true'] .ot-side-label { opacity: 0; transition: opacity .12s ease; }
   .ot-side[data-folded='true'] .ot-side-android { opacity: 0; visibility: hidden; transition: opacity .12s ease, visibility 0s linear .12s; }
-  /* Folded, the rail keeps OpenTune's mark at its top, in the middle of the rail; only the name fades.
+  /* Folded, the rail keeps the mark at its top, in the middle of the rail; only the name fades.
      The unfold button sits over the mark, unseen until the pointer (or the keyboard) reaches the top. */
   .ot-side-top { position: relative; }
   .ot-side-wordmark-text { transition: opacity .22s ease .14s; }

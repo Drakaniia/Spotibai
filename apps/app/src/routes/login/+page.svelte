@@ -1,4 +1,3 @@
-<!-- Styled after OpenTune (GPL-3.0): web/app/src/shell/AllowGate.tsx. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';

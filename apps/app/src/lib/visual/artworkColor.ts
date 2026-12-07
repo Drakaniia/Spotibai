@@ -1,4 +1,3 @@
-// Derived from OpenTune web/app/src/lib/artworkColor.ts and meshPalette.ts (GPL-3.0).
 // Modified 2026-12-05 for Spotibai.
 
 import { artworkAtPixels } from './artwork';
@@ -178,7 +177,7 @@ export async function measureArtworkTheme(
 	return theme;
 }
 
-// --- Ported from OpenTune (GPL-3.0): web/app/src/lib/artworkColor.ts (page colour, like accent, glow). ---
+// --- Page colour, like accent and glow. ---
 
 export interface ArtworkColor {
   /** The background colour behind the page ("joe colour", report §3). */

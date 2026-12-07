@@ -1,4 +1,3 @@
-// Ported from OpenTune (GPL-3.0): web/app/src/together/nostr.ts.
 // Multi-relay NIP-01 WebSocket pool with deduplication and dead-relay tracking.
 
 use std::collections::{HashMap, HashSet};

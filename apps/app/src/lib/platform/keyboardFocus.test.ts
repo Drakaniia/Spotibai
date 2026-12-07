@@ -1,4 +1,3 @@
-// Ported from OpenTune (GPL-3.0): web/app/src/lib/keyboardFocus.test.ts. Modified for Spotibai, 2026-12-05.
 // No DOM environment here: the root is a stand-in with its own window to listen on.
 import { afterEach, expect, it } from 'vitest';
 import { installKeyboardFocus } from './keyboardFocus';

@@ -1,4 +1,3 @@
-<!-- Layout from OpenTune (GPL-3.0): web/app/src/pages/NewPage.tsx and components/music/CategoryTiles.tsx. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
 	import Podcast from '@lucide/svelte/icons/podcast';
 	import Radio from '@lucide/svelte/icons/radio';

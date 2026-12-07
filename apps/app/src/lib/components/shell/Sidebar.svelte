@@ -193,9 +193,7 @@
 						: 'text-secondary hover:bg-quinary/60 hover:text-primary'}"
 				>
 					{#if 'thumbnail' in pl && pl.thumbnail}
-						<span class="size-7 flex-none">
-							<Artwork src={pl.thumbnail} width={28} radius="6px" />
-						</span>
+						<Artwork src={pl.thumbnail} width={28} radius="6px" class="!size-7 flex-none" />
 					{:else}
 						<span class="grid size-7 flex-none place-items-center rounded-md bg-quinary text-tertiary">
 							<ListMusic size={14} />

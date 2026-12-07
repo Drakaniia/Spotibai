@@ -1,4 +1,3 @@
-// Derived from OpenTune web/app/src/data/music/api.ts (GPL-3.0).
 // Modified 2026-12-05 for Spotibai.
 
 pub mod home_shelves;

@@ -1,4 +1,3 @@
-// Ported from OpenTune (GPL-3.0): web/app/src/lib/meshPalette.ts. Modified for Spotibai, 2026-12-05.
 import { artworkAtPixels } from './artwork';
 
 export type Rgb = [number, number, number];

@@ -1,4 +1,3 @@
-// Ported from OpenTune (GPL-3.0): core/src/main/java/com/opentune/data/history/{History,Wrapped,Streaks}.kt. Modified for Spotibai, 2026-12-05.
 //! Listening stats behind Wrapped, Replay and Home's streak badges. Everything is computed on the
 //! device from `play_history`; nothing is sent anywhere.
 

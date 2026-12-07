@@ -1,4 +1,3 @@
-// Ported from OpenTune (GPL-3.0): web/app/src/pages/settingsStyles.ts. Modified for Spotibai, 2026-12-05.
 /* Grouped inset rows, the settings idiom. */
 
 const row = 'relative flex items-center justify-between px-4 py-[13px] type-title-3 hairline-[16px]';

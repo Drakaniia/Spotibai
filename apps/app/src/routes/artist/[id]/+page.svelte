@@ -1,4 +1,3 @@
-<!-- Layout from OpenTune (GPL-3.0): web/app/src/pages/ArtistPage.tsx. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
 	import { page } from '$app/state';
 	import Check from '@lucide/svelte/icons/check';
@@ -111,7 +110,7 @@
 	<!-- The hero: full-bleed, the name and actions centred near the bottom. -->
 	<header class="relative max-h-[70vh] overflow-hidden">
 		<div class="ot-parallax relative w-full">
-			<!-- Square on phones (Apple Music on iOS); OpenTune web's wide 1165:604 from tablet width up. -->
+			<!-- Square on phones (Apple Music on iOS); wide 1165:604 from tablet width up. -->
 			<Artwork src={a.heroImage} width={1200} aspect={wide ? 1165 / 604 : 1} eager radius="0" />
 		</div>
 		<!-- The image melts into the page at the bottom. -->

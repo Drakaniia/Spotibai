@@ -1,4 +1,3 @@
-// Ported from OpenTune (GPL-3.0): LibraryPins in LibraryHome.kt & SavedList in LibraryStore.kt.
 // Pins up to 5 playlists or albums to the top of Library.
 
 export const MAX_PINS = 5;

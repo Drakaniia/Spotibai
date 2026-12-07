@@ -1,4 +1,3 @@
-// Ported from OpenTune (GPL-3.0): core/src/main/java/com/opentune/data/recognize/Signature.kt. Modified for Spotibai, 2026-12-05.
 //
 // An audio fingerprint in the form Shazam's lookup reads: the strongest peaks of a short
 // recording's spectrum, in four frequency bands, packed into its binary signature format.

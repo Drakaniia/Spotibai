@@ -1,4 +1,3 @@
-<!-- Ported from OpenTune (GPL-3.0): web/app/src/components/music/ExplicitBadge.tsx. Modified for Spotibai, 2026-12-05. -->
 <script lang="ts">
 	let { size = 12 }: { size?: number } = $props();
 </script>

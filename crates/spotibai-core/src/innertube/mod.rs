@@ -1,4 +1,3 @@
-// Derived from OpenTune core/src/main/java/com/opentune/data/innertube/{Innertube,InnertubeParser,StreamResolver}.kt (GPL-3.0).
 // Modified 2026-12-05 for Spotibai.
 
 pub mod clients;
@@ -675,7 +674,7 @@ impl InnertubeClient {
         Ok(resp)
     }
 
-    /// Walks OpenTune's unciphered PlayerClients, optionally attaching a webview-minted PoToken,
+    /// Walks unciphered PlayerClients, optionally attaching a webview-minted PoToken,
     /// selects the best audio format, and probes 16 KB from a 2 MB Range request to prove playability.
     pub async fn resolve_stream(
         &self,

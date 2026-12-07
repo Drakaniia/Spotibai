@@ -1,4 +1,3 @@
-// Ported from OpenTune (GPL-3.0): web/app/src/lib/usePageTint.ts. Modified for Spotibai, 2026-12-05.
 import type { ArtworkColor } from './artworkColor';
 import { artworkColor } from './artworkColor';
 import { settings, type PageTone } from '$lib/state/settings.svelte';
@@ -66,7 +65,7 @@ export function usePageTint(artwork: () => string | null | undefined) {
     const tint = toned(color, mode);
     page.style.setProperty('--page-tint', tint.background);
     page.dataset.tint = tint.dark ? 'dark' : 'light';
-    // A chosen tone also tones the blurred cover across the top (.ot-wash in opentune.css).
+    // A chosen tone also tones the blurred cover across the top (.ot-wash).
     if (mode !== 'auto') page.dataset.tone = mode;
     return () => {
       page.style.removeProperty('--page-tint');
