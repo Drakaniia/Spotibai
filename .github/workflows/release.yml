@@ -8,7 +8,18 @@ permissions:
   contents: write
 
 jobs:
+  create-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "Spotibai $GITHUB_REF_NAME" --generate-notes --draft
+
   desktop:
+    needs: create-release
     strategy:
       fail-fast: false
       matrix:
@@ -54,11 +65,12 @@ jobs:
           projectPath: apps/app
           tagName: ${{ github.ref_name }}
           releaseName: Spotibai ${{ github.ref_name }}
-          releaseDraft: false
+          releaseDraft: true
           includeUpdaterJson: true
           args: ${{ matrix.args }}
 
   android:
+    needs: create-release
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -108,5 +120,15 @@ jobs:
 
       - uses: softprops/action-gh-release@v2
         with:
+          draft: true
           generate_release_notes: true
           files: apps/app/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+
+  publish-release:
+    needs: [desktop, android]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false
