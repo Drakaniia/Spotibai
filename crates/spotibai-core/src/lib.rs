@@ -9,6 +9,7 @@ pub mod podcasts;
 pub mod queue;
 pub mod radio;
 pub mod recognize;
+pub mod spotify;
 pub mod stats;
 pub mod together;
 pub(crate) mod util;
