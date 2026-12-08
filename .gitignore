@@ -9,3 +9,4 @@ apps/app/src-tauri/gen/android/keystore.properties
 dist/
 !research/spikes/m0-android/dist/
 plugins/*/android/.tauri/
+.env
