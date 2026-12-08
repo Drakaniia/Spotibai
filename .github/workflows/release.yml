@@ -7,6 +7,10 @@ on:
 permissions:
   contents: write
 
+env:
+  SPOTIBAI_SPOTIFY_CLIENT_ID: ${{ vars.SPOTIBAI_SPOTIFY_CLIENT_ID }}
+  SPOTIBAI_SPOTIFY_MOBILE_REDIRECT_URI: ${{ vars.SPOTIBAI_SPOTIFY_MOBILE_REDIRECT_URI }}
+
 jobs:
   create-release:
     runs-on: ubuntu-latest
