@@ -20,6 +20,7 @@
 	import { library } from '$lib/state/library.svelte';
 	import { player } from '$lib/state/player.svelte';
 	import { settings } from '$lib/state/settings.svelte';
+	import { spotify } from '$lib/state/spotify.svelte';
 	import { together } from '$lib/state/together.svelte';
 	import { startUpdater } from '$lib/platform/updater';
 
@@ -47,6 +48,7 @@
 	);
 
 	onMount(() => {
+		void spotify.init();
 		void api.getOnboarding().then(async ({ pending }) => {
 			if (pending && page.url.pathname !== '/onboarding') {
 				await goto('/onboarding', { replaceState: true });

@@ -4,6 +4,7 @@
 	import LogoMark from '$lib/components/icons/LogoMark.svelte';
 	import PageTitle from '$lib/components/PageTitle.svelte';
 	import LinkRow from '$lib/components/settings/LinkRow.svelte';
+	import SpotifyAccount from '$lib/components/settings/SpotifyAccount.svelte';
 	import { settingsUi } from '$lib/components/settings/styles';
 	import { auth } from '$lib/state/auth.svelte';
 	import { downloads, formatBytes } from '$lib/state/downloads.svelte';
@@ -37,6 +38,8 @@
 		{/if}
 	</section>
 	{#if auth.error}<p role="alert" class={settingsUi.footer}>{auth.error}</p>{/if}
+
+	<SpotifyAccount />
 
 	<h3 class={settingsUi.sectionHeader}>General</h3>
 	<nav class={settingsUi.group} aria-label="Settings sections">

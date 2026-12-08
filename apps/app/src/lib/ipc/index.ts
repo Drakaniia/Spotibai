@@ -122,6 +122,29 @@ export interface PlaylistPage extends HeaderInfo {
 
 export type SpotifyImportDestination = 'device' | 'youtube';
 
+export interface SpotifyAccount {
+	configured: boolean;
+	profile: { display_name: string | null } | null;
+	connecting: boolean;
+	error: string | null;
+}
+
+export type SpotifySection = 'playlists' | 'likedSongs' | 'albums' | 'playlistTracks' | 'albumTracks';
+export type SpotifyResourceKind = 'playlist' | 'album' | 'track' | 'episode';
+
+export interface SpotifyLibraryItem {
+	id: string;
+	kind: SpotifyResourceKind;
+	title: string;
+	subtitle: string;
+	url: string;
+}
+
+export interface SpotifyLibraryPage {
+	items: SpotifyLibraryItem[];
+	nextOffset: number | null;
+}
+
 export interface SpotifyImportRequest {
 	sourceTitle: string;
 	description: string | null;
@@ -535,6 +558,15 @@ export const api = {
 	getSpotifyRefreshTracks: (id: string) => invoke<Track[]>('spotify_refresh_tracks', { id }),
 	applySpotifyImport: (request: SpotifyImportRequest) =>
 		invoke<SpotifyImportResult>('apply_spotify_import', { request }),
+	spotifyAccount: () => invoke<SpotifyAccount>('spotify_account'),
+	spotifyConnect: () => invoke<SpotifyAccount>('spotify_connect'),
+	spotifyCancel: () => invoke<SpotifyAccount>('spotify_cancel'),
+	spotifyDisconnect: () => invoke<SpotifyAccount>('spotify_disconnect'),
+	onSpotifyAccountChanged: (handler: (account: SpotifyAccount) => void) =>
+		listen<SpotifyAccount>('spotify://account-changed', ({ payload }) => handler(payload)),
+	spotifyLibraryPage: (section: SpotifySection, id: string | null, offset: number) =>
+		invoke<SpotifyLibraryPage>('spotify_library_page', { section, id, offset }),
+	spotifyOpen: (kind: SpotifyResourceKind, id: string) => invoke<void>('spotify_open', { kind, id }),
 	getSongRadio: (videoId: string) => invoke<Track[]>('get_song_radio', { videoId }),
 
 	getPodcastHome: () => invoke<PodcastHome>('get_podcast_home'),

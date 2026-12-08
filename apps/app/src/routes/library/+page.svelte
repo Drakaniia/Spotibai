@@ -17,6 +17,7 @@
 	import { library } from '$lib/state/library.svelte';
 	import { pins } from '$lib/state/pins.svelte';
 	import { player } from '$lib/state/player.svelte';
+	import { spotify } from '$lib/state/spotify.svelte';
 
 	const filters = ['All', 'Songs', 'Playlists', 'Albums', 'Artists'] as const;
 	let active = $state<(typeof filters)[number]>('All');
@@ -134,6 +135,12 @@
 </p>
 
 <div class="mx-(--body-gutter) mt-3 flex flex-wrap items-center gap-3">
+	{#if spotify.account?.configured}
+		<a
+			href="/library/spotify"
+			class="ot-press inline-flex min-h-10 items-center rounded-pill border-[0.75px] border-quaternary bg-quinary px-4 py-1.5 type-callout-emphasized text-primary transition-colors hover:bg-quaternary"
+		>Spotify library</a>
+	{/if}
 	<a
 		href="/library/downloads"
 		class="ot-press inline-flex min-h-10 items-center gap-2.5 rounded-pill border-[0.75px] border-quaternary bg-quinary px-4 py-1.5 type-callout-emphasized text-primary transition-colors hover:bg-quaternary"
