@@ -3,6 +3,8 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { audioOutput } from '$lib/state/audioOutput.svelte';
+import { sleepTimer } from '$lib/state/sleepTimer.svelte';
 
 type DesktopCommand =
 	| {
@@ -37,6 +39,8 @@ export async function startDesktopAudio(): Promise<void> {
 
 	const audio = new Audio();
 	audio.preload = 'auto';
+	audioOutput.register(audio);
+	let holdNext = false;
 
 	let currentVideoId: string | null = null;
 	let fallbackDurationMs = 0;
@@ -90,6 +94,7 @@ export async function startDesktopAudio(): Promise<void> {
 	});
 	audio.addEventListener('ended', () => {
 		reportState('ENDED');
+		holdNext = sleepTimer.consumeEndOfSong();
 		report({ type: 'ended', videoId: currentVideoId });
 	});
 	audio.addEventListener('error', () => {
@@ -134,6 +139,12 @@ export async function startDesktopAudio(): Promise<void> {
 						album: cmd.album ?? '',
 						artwork: cmd.artworkUrl ? [{ src: cmd.artworkUrl }] : []
 					});
+				}
+				if (holdNext) {
+					// Sleep timer "end of song": next track loads but stays paused.
+					holdNext = false;
+					audio.pause();
+					break;
 				}
 				void audio.play().catch((err) => {
 					report({

@@ -15,6 +15,7 @@
 	import RepeatOneIcon from '../icons/RepeatOneIcon.svelte';
 	import ShuffleIcon from '../icons/ShuffleIcon.svelte';
 	import UpNextIcon from '../icons/UpNextIcon.svelte';
+	import BarMenus from '../player/BarMenus.svelte';
 	import Scrubber from '../player/Scrubber.svelte';
 	import VolumeControl from '../player/VolumeControl.svelte';
 
@@ -134,6 +135,7 @@
 	<!-- Right: volume, lyrics, queue, expand -->
 	<div class="flex items-center justify-end gap-1.5">
 		<VolumeControl />
+		<BarMenus />
 		<button
 			class="{iconBtn} aria-pressed:bg-quinary aria-pressed:text-key"
 			aria-label={cast.active ? `Casting to ${cast.active.name}` : 'Cast to device'}
