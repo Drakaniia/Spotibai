@@ -36,6 +36,39 @@ describe('Spotify account exports', () => {
 		expect(playlist?.unsupported).toBe(1);
 	});
 
+	it('ignores remaster and dash-feat suffixes but not other recordings', async () => {
+		const [playlist] = parseSpotifyPlaylists([exportFile([
+			entry('A - Remastered 2011', 'a'), entry('B - feat. Y', 'b'), entry('C (Live)', 'c')
+		])]);
+		const preview = await previewSpotifyPlaylist(playlist!, [], async (query) =>
+			query.startsWith('A ') ? [item('a', 'A', 'Beyoncé')] : query.startsWith('B ') ? [item('b', 'B', 'Beyoncé')] : [item('c', 'C', 'Beyoncé')]);
+		expect(preview.tracks.map((t) => t.videoId)).toEqual(['a', 'b']);
+		expect(preview.unmatched.map((t) => t.title)).toEqual(['C (Live)']);
+	});
+
+	it('never matches symbol-only titles', async () => {
+		const [playlist] = parseSpotifyPlaylists([exportFile([entry('!!!', 'x')])]);
+		const preview = await previewSpotifyPlaylist(playlist!, [], async () => [item('s', '???', 'Beyoncé')]);
+		expect(preview.tracks).toEqual([]);
+	});
+
+	it('retries a failed search, then aborts instead of marking tracks unmatched', async () => {
+		const [playlist] = parseSpotifyPlaylists([exportFile([entry('A', 'a')])]);
+		let calls = 0;
+		const preview = await previewSpotifyPlaylist(playlist!, [], async () => {
+			if (++calls < 2) throw new Error('net');
+			return [item('a', 'A', 'Beyoncé')];
+		});
+		expect(preview.tracks.map((t) => t.videoId)).toEqual(['a']);
+		await expect(previewSpotifyPlaylist(playlist!, [], async () => { throw new Error('down'); })).rejects.toThrow('down');
+	});
+
+	it('takes the top result when versions share title, artist and album', async () => {
+		const [playlist] = parseSpotifyPlaylists([exportFile([entry('A', 'a')])]);
+		const preview = await previewSpotifyPlaylist(playlist!, [], async () => [item('first', 'A', 'Beyoncé'), item('second', 'A', 'Beyoncé')]);
+		expect(preview.tracks.map((t) => t.videoId)).toEqual(['first']);
+	});
+
 	it('prefers the right album and avoids guessing between different recordings', async () => {
 		const [playlist] = parseSpotifyPlaylists([exportFile([entry('A', 'a'), entry('Live', 'b', 'Unknown')])]);
 		const preview = await previewSpotifyPlaylist(playlist!, [], async (query) => query.startsWith('A ')

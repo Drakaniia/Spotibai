@@ -65,6 +65,10 @@ impl InnertubeClient {
             tracks.extend(more);
             next = following;
         }
+        // entry_id() relies on this check.
+        if tracks.iter().any(|track| track.set_video_id.is_none()) {
+            return Err(editable_rows_error());
+        }
         let mut entries = HashSet::new();
         if tracks.iter().any(|track| !entries.insert(entry_id(track))) {
             return Err(playlist_error(
@@ -182,6 +186,7 @@ impl InnertubeClient {
                 .await?;
         }
 
+        let mut last = None;
         for attempt in 0..2 {
             if attempt > 0 {
                 tokio::time::sleep(Duration::from_millis(400)).await;
@@ -195,10 +200,16 @@ impl InnertubeClient {
             {
                 return Ok(());
             }
+            last = Some(actual.tracks);
         }
-        Err(playlist_error(
-            "YouTube Music didn’t return the requested track order. Preview again before retrying.",
-        ))
+        let relinked = last.is_some_and(|tracks| {
+            tracks.iter().any(|track| !desired_set.contains(track.video_id.as_str()))
+        });
+        Err(playlist_error(if relinked {
+            "YouTube Music swapped some tracks for other versions. The changes were applied; further refreshes may keep showing them."
+        } else {
+            "YouTube Music didn’t return the requested track order. Preview again before retrying."
+        }))
     }
 }
 
@@ -263,5 +274,29 @@ mod tests {
             ],
         );
         assert!(order_edits(vec!["a", "b"], &["a", "b"]).is_empty());
+    }
+
+    #[test]
+    fn order_moves_the_misplaced_entry_to_the_end() {
+        assert_eq!(
+            order_edits(vec!["a", "c", "b"], &["a", "b", "c"]),
+            vec![json!({"action": "ACTION_MOVE_VIDEO_BEFORE", "setVideoId": "c"})],
+        );
+    }
+
+    fn track(video_id: &str, set_id: &str) -> Track {
+        serde_json::from_value(json!({
+            "videoId": video_id, "setVideoId": set_id, "title": video_id, "artists": [], "explicit": false
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn split_entries_removes_duplicates_and_unwanted_tracks() {
+        let tracks = [track("a", "1"), track("x", "2"), track("a", "3"), track("b", "4")];
+        let desired: HashSet<_> = ["a", "b"].into_iter().collect();
+        let (removals, retained) = split_entries(&tracks, &desired);
+        assert_eq!(retained, vec![("a", "1"), ("b", "4")]);
+        assert_eq!(removals.iter().map(|r| r["setVideoId"].as_str().unwrap()).collect::<Vec<_>>(), ["2", "3"]);
     }
 }

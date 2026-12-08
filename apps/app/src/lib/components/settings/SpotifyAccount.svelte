@@ -8,21 +8,21 @@
 <h3 class={settingsUi.sectionHeader}>Connected services</h3>
 <section class="ot-set-hero" aria-label="Spotify account">
 	<div class="ot-set-hero-text">
-		<p class="type-title-3-emphasized">Spotify</p>
+		<p class="type-title-3-emphasized">Spotify <span class="type-callout font-normal text-secondary">· Optional</span></p>
 		<p class="type-body-tall text-secondary" aria-live="polite">
 			{#if !spotify.loaded}
 				Checking Spotify connection…
 			{:else if !account}
 				Couldn’t check Spotify connection.
 			{:else if !account.configured}
-				Spotify sign-in is unavailable in this build.
+				Ongoing feature — coming in a future release.
 			{:else if account.profile}
 				{account.profile.display_name || 'Spotify account connected'}
 				<a href="/library/spotify" class="ot-link ms-2 text-key">Open library</a>
 			{:else if account.connecting}
 				Finish signing in with Spotify in your browser.
 			{:else}
-				Browse your Spotify library and open music in Spotify.
+				Optional · Browse your Spotify library and open music in Spotify.
 			{/if}
 		</p>
 	</div>

@@ -334,27 +334,32 @@ impl Controller {
         Ok(())
     }
 
+    // Returns a token without holding the session lock across the Spotify request.
+    async fn access_token(&self, force_refresh: bool) -> Result<String, String> {
+        let mut session = self.session.lock().await;
+        self.load(&mut session).await?;
+        if force_refresh
+            || !session
+                .access
+                .as_ref()
+                .is_some_and(|access| access.expires > Instant::now())
+        {
+            self.refresh(&mut session).await?;
+        }
+        Ok(session.access.as_ref().expect("refreshed access").token.clone())
+    }
+
     async fn page(
         &self,
         section: LibrarySection,
         id: Option<&str>,
         offset: u32,
     ) -> Result<LibraryPage, String> {
-        let mut session = self.session.lock().await;
-        self.load(&mut session).await?;
-        if !session
-            .access
-            .as_ref()
-            .is_some_and(|access| access.expires > Instant::now())
-        {
-            self.refresh(&mut session).await?;
-        }
-        let token = &session.access.as_ref().expect("refreshed access").token;
-        match self.client.page(section, id, offset, token).await {
+        let token = self.access_token(false).await?;
+        match self.client.page(section, id, offset, &token).await {
             Err(Error::Unauthorized) => {
-                self.refresh(&mut session).await?;
-                let token = &session.access.as_ref().expect("refreshed access").token;
-                self.client.page(section, id, offset, token).await
+                let token = self.access_token(true).await?;
+                self.client.page(section, id, offset, &token).await
             }
             other => other,
         }

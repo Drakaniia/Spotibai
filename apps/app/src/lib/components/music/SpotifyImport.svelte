@@ -173,6 +173,9 @@
 			<div class="mt-4 grid gap-2 border-t border-quaternary pt-4" aria-live="polite">
 				<h3 class="break-words type-headline">Preview · {source.title}</h3>
 				<p class="type-callout">{preview.added.length} to add{target ? `, ${preview.removed.length} to remove${preview.reordered ? ', track order changes' : ''}` : ''}.</p>
+				{#if target && preview.reordered && targetDestination === 'youtube'}
+					<p class="type-callout text-secondary">Reordering switches this YouTube Music playlist to manual sort.</p>
+				{/if}
 				{#if preview.repeated > 0 || source.unsupported > 0}
 					<p class="type-callout text-secondary">
 						{#if preview.repeated > 0}

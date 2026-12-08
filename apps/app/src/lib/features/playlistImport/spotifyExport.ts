@@ -69,12 +69,31 @@ function normalize(value: string): string {
 	return value.normalize('NFKD').toLowerCase().replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 
+const FEAT = /\s*(?:[([]\s*(?:feat\.?|ft\.?|featuring)\s+[^\])]+[\])]|-\s*(?:feat\.?|ft\.?|featuring)\s+.+)$/i;
+const REMASTER = /\s*(?:[([]\s*(?:\d{4}\s+)?remaster(?:ed)?(?:\s+\d{4}|\s+version)?\s*[\])]|-\s*(?:\d{4}\s+)?remaster(?:ed)?(?:\s+\d{4}|\s+version)?)\s*$/i;
+
 function recordingTitle(title: string): string {
-	return normalize(title.replace(/\s*[([]\s*(?:feat\.?|ft\.?)\s+[^\])]+[\])]\s*$/i, ''));
+	return normalize(title.replace(FEAT, '').replace(REMASTER, '').replace(FEAT, ''));
+}
+
+const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Unmatched tracks get removed on refresh, so a failed search must abort rather than count as unmatched.
+async function searchWithRetry(search: (query: string) => Promise<MusicItem[]>, query: string, signal?: AbortSignal) {
+	for (let attempt = 0; ; attempt++) {
+		try {
+			return await search(query);
+		} catch (error) {
+			signal?.throwIfAborted();
+			if (attempt === 2) throw error;
+			await delay(500 * 2 ** attempt);
+		}
+	}
 }
 
 function matchTrack(source: SpotifyTrack, candidates: MusicItem[]): Track | null {
 	const title = recordingTitle(source.title);
+	if (!title) return null;
 	const artist = normalize(source.artist);
 	const album = normalize(source.album);
 	const candidatesById = new Map<string, MusicItem>();
@@ -87,7 +106,10 @@ function matchTrack(source: SpotifyTrack, candidates: MusicItem[]): Track | null
 	}
 	const matches = [...candidatesById.values()];
 	const albumMatches = album ? matches.filter((item) => normalize(item.album?.name ?? '') === album) : [];
-	const chosen = albumMatches.length === 1 ? albumMatches[0] : matches.length === 1 ? matches[0] : undefined;
+	const pool = albumMatches.length ? albumMatches : matches;
+	// Same title, artist and album (e.g. explicit and clean releases): take YouTube's top-ranked one.
+	const sameAlbum = pool.every((item) => normalize(item.album?.name ?? '') === normalize(pool[0]?.album?.name ?? ''));
+	const chosen = pool.length === 1 || (pool.length > 1 && sameAlbum) ? pool[0] : undefined;
 	return chosen ? trackFromMusicItem(chosen) : null;
 }
 
@@ -111,7 +133,7 @@ export async function previewSpotifyPlaylist(
 		signal?.throwIfAborted();
 		const batch = sources.slice(start, start + 4);
 		const results = await Promise.all(batch.map(async (source) =>
-			matchTrack(source, await search(`${source.title} ${source.artist}`))
+			matchTrack(source, await searchWithRetry(search, `${source.title} ${source.artist}`, signal))
 		));
 		signal?.throwIfAborted();
 		results.forEach((track, index) => {

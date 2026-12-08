@@ -97,8 +97,8 @@
 		<div class="mt-6 flex flex-col items-start gap-3">
 			<p class="type-body-tall text-secondary">
 				{spotify.account && !spotify.account.configured
-					? 'Spotify sign-in is unavailable in this build.'
-					: 'Connect your Spotify account to browse your library.'}
+					? 'Spotify sign-in is an ongoing feature and is optional for now.'
+					: 'Connect your Spotify account to browse your library (optional).'}
 			</p>
 			<a href="/settings" class="{pill} bg-quinary text-primary hover:bg-quaternary">Account settings</a>
 		</div>
