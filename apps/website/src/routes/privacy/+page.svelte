@@ -23,7 +23,7 @@
 		<h2>Zero telemetry</h2>
 		<p>
 			Spotibai does not include analytics SDKs, crash reporters, advertising trackers, or Spotibai user accounts.
-			The app never phones home to a Spotibai server.
+			Spotibai runs without a Spotibai account or analytics server.
 		</p>
 
 		<h2>Your local library and cache</h2>
@@ -46,6 +46,21 @@
 			Browsing the catalogue, streaming audio, and fetching synced lyrics require direct requests from your
 			device to YouTube Music (InnerTube) and configured lyrics sources. Those providers receive standard
 			network connection metadata such as your IP address according to their own privacy policies.
+		</p>
+
+		<h2>Optional Spotify connection</h2>
+		<p>
+			When you connect Spotify, Spotify handles sign-in and asks for permission to read your profile,
+			saved music, and playlists. Spotibai reads that data directly from Spotify to show your library.
+			The app stores session credentials and your display name in your device’s secure storage.
+			Library results are held only while you browse them. On mobile, a static page passes the
+			one-time authorization result back to Spotibai. The page has no analytics or third-party scripts.
+			The website host receives the callback request.
+		</p>
+		<p>
+			Disconnect Spotify in Spotibai’s Settings to remove stored Spotify credentials and profile
+			data from your device. You can also remove Spotibai’s access in
+			<a href="https://www.spotify.com/account/apps/">your Spotify account settings</a>.
 		</p>
 
 		<h2>This website</h2>
