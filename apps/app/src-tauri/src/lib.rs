@@ -3,6 +3,7 @@ mod downloads;
 mod playback;
 mod cast;
 mod together;
+mod spotify;
 mod spotify_import;
 
 use std::sync::Arc;
@@ -1039,10 +1040,16 @@ async fn generate_integrity_token(
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default().plugin(
+        tauri_plugin_opener::Builder::new().open_js_links_on_click(false).build(),
+    );
+    #[cfg(mobile)]
+    let builder = builder.plugin(tauri_plugin_deep_link::init());
+    builder
         .plugin(tauri_plugin_spotibai_player::init())
         .plugin(tauri_plugin_spotibai_secure_store::init())
         .setup(|app| {
+            spotify::setup(app)?;
             let db_path = app
                 .path()
                 .app_data_dir()
@@ -1101,6 +1108,12 @@ pub fn run() {
             spotify_import::spotify_playlist_source,
             spotify_import::spotify_refresh_tracks,
             spotify_import::apply_spotify_import,
+            spotify::spotify_account,
+            spotify::spotify_connect,
+            spotify::spotify_cancel,
+            spotify::spotify_disconnect,
+            spotify::spotify_library_page,
+            spotify::spotify_open,
             get_library,
             get_onboarding,
             finish_onboarding,
