@@ -27,6 +27,8 @@ fonts, icons, and libraries under their respective licences.
   licence text is bundled at [static/fonts/OFL.txt](static/fonts/OFL.txt).
 - **Material Symbols / Material Icons**: Apache License 2.0 (SVG icon paths in
   [src/lib/components/Icon.svelte](src/lib/components/Icon.svelte)).
+- **Spotify logo**: Spotify AB trademark from the [Spotify Newsroom](https://newsroom.spotify.com/media-kit/logo-and-brand-assets/).
+  Used to identify Spotify as the source of the connected library.
 
 ## Platform & Runtime Libraries
 

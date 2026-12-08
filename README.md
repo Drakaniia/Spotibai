@@ -97,6 +97,19 @@ npm run tauri android build
 
 See [docs/SPEC.md](docs/SPEC.md) for architecture details and [docs/ROADMAP.md](docs/ROADMAP.md) for milestone tracking.
 
+### Enable Spotify account linking
+
+Spotibai can connect a Spotify account alongside YouTube Music. In **Settings → Connected services**, select **Connect Spotify**. Open **Spotify library** from Library to browse playlists, Liked Songs, and saved albums. Track links open in Spotify.
+
+For tagged GitHub builds, add the public Spotify Web API client ID as `SPOTIBAI_SPOTIFY_CLIENT_ID` under **Settings → Secrets and variables → Actions → Variables** in the repository. The OAuth PKCE flow uses this client ID. Spotify sign-in stays unavailable in builds without a client ID.
+
+Register the following redirect URIs in the Spotify developer dashboard.
+
+- Desktop uses `http://127.0.0.1/spotify/callback` without a port. Spotibai picks a free loopback port at sign-in.
+- Android and iOS use `https://drakaniia.github.io/Spotibai/spotify-callback.html`. Deploy the website before enabling this redirect. To use your own HTTPS host, serve both `spotify-callback` files from `apps/website/static` together and set `SPOTIBAI_SPOTIFY_MOBILE_REDIRECT_URI` to the registered HTML URL.
+
+Development Mode limits access to up to five allowlisted Spotify accounts and requires the app owner to have Premium. A public release needs Spotify’s Extended Quota approval. Confirm the app name and the YouTube Music integration with Spotify before enabling a public release. [Quota modes](https://developer.spotify.com/documentation/web-api/concepts/quota-modes) · [Developer Policy](https://developer.spotify.com/policy)
+
 ## Roadmap
 
 Planned for Phase 2:
