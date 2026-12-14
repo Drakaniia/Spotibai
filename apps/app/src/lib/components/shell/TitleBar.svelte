@@ -7,10 +7,13 @@
 	import Minus from '@lucide/svelte/icons/minus';
 	import Square from '@lucide/svelte/icons/square';
 	import X from '@lucide/svelte/icons/x';
+	import { page } from '$app/state';
 	import { player } from '$lib/state/player.svelte';
 	import ProfileMenu from './ProfileMenu.svelte';
 
 	let { minimal = false }: { minimal?: boolean } = $props();
+	// Explore and Library hide the account avatar (issue #26).
+	const showProfile = $derived(!/^\/(explore|library)(\/|$)/.test(page.url.pathname));
 	let isTauri = $state(false);
 	let maximized = $state(false);
 
@@ -76,7 +79,9 @@
 				<span>Collapse</span>
 			</button>
 		{:else}
-			<ProfileMenu size={28} />
+			{#if showProfile}
+				<ProfileMenu size={28} />
+			{/if}
 
 			<a href="/" class="flex items-center gap-2 pr-2 text-primary no-underline">
 				<Disc3 size={18} class="text-key transition-colors duration-300" />
