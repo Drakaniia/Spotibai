@@ -1,0 +1,239 @@
+//! Play, pause, seek, skip, shuffle, repeat, autoplay toggle and volume.
+
+use super::*;
+
+impl PlaybackController {
+    pub async fn toggle_play(&self) -> Result<(), String> {
+        let (is_playing, has_track) = {
+            let st = self.inner.state.lock().unwrap();
+            (st.playing, st.queue.current_track().is_some())
+        };
+        if !has_track {
+            return Ok(());
+        }
+        if is_playing {
+            self.pause().await
+        } else {
+            self.resume().await
+        }
+    }
+
+    pub async fn pause(&self) -> Result<(), String> {
+        let status = self
+            .inner
+            .app
+            .player()
+            .pause()
+            .await
+            .map_err(|e| e.to_string())?;
+        let snap = {
+            let mut st = self.inner.state.lock().unwrap();
+            st.playing = status.is_playing;
+            st.buffering = status.playback_state == "BUFFERING";
+            st.snapshot()
+        };
+        if let Some(route) = self.current_route() {
+            route.on_play_when_ready(false);
+        }
+        self.emit_state(snap);
+        Ok(())
+    }
+
+    pub async fn resume(&self) -> Result<(), String> {
+        let status = self
+            .inner
+            .app
+            .player()
+            .resume()
+            .await
+            .map_err(|e| e.to_string())?;
+        let snap = {
+            let mut st = self.inner.state.lock().unwrap();
+            st.playing = status.is_playing;
+            st.buffering = status.playback_state == "BUFFERING";
+            st.snapshot()
+        };
+        if let Some(route) = self.current_route() {
+            route.on_play_when_ready(true);
+        }
+        self.emit_state(snap);
+        Ok(())
+    }
+
+    pub async fn stop(&self) -> Result<(), String> {
+        let _ = self.inner.app.player().stop().await;
+        let (snap, flushed) = {
+            let mut st = self.inner.state.lock().unwrap();
+            st.playback_gen += 1;
+            st.playing = false;
+            st.buffering = false;
+            st.position_ms = 0;
+            let flushed = st.recorder.flush(now_millis());
+            (st.snapshot(), flushed)
+        };
+        self.persist_listen(flushed);
+        if let Some(route) = self.current_route() {
+            route.on_stop();
+        }
+        self.emit_state(snap);
+        Ok(())
+    }
+
+    pub async fn seek(&self, position_ms: i64) -> Result<(), String> {
+        let clamped = position_ms.max(0);
+        let status = self
+            .inner
+            .app
+            .player()
+            .seek(SeekRequest {
+                position_ms: clamped,
+            })
+            .await
+            .map_err(|e| e.to_string())?;
+        let (snap, pos) = {
+            let mut st = self.inner.state.lock().unwrap();
+            st.position_ms = if status.position_ms > 0 {
+                status.position_ms
+            } else {
+                clamped
+            };
+            (st.snapshot(), st.position_ms)
+        };
+        if let Some(route) = self.current_route() {
+            route.on_seek(pos);
+        }
+        self.emit_state(snap);
+        Ok(())
+    }
+
+    pub async fn skip_next(&self) -> Result<(), String> {
+        self.advance_queue(false).await
+    }
+
+    pub async fn skip_previous(&self) -> Result<(), String> {
+        let action = {
+            let mut st = self.inner.state.lock().unwrap();
+            let pos_sec = (st.position_ms as f64) / 1000.0;
+            match st.queue.previous(pos_sec) {
+                QueueStep::RestartCurrent => Some(Err(true)),
+                QueueStep::Play { track, .. } => {
+                    st.playback_gen += 1;
+                    st.ended_gen = None;
+                    st.retried_this_track = false;
+                    st.playing = false;
+                    st.buffering = true;
+                    st.position_ms = 0;
+                    st.duration_ms = track.duration_sec.map(|s| s as i64 * 1000).unwrap_or(0);
+                    st.error = None;
+                    Some(Ok((track, st.playback_gen)))
+                }
+                QueueStep::Stop => Some(Err(false)),
+            }
+        };
+        match action {
+            Some(Ok((track, gen_id))) => {
+                self.emit_both();
+                self.spawn_resolve_and_play(gen_id, track, None, false);
+            }
+            Some(Err(true)) => {
+                self.seek(0).await?;
+                let _ = self.resume().await;
+            }
+            Some(Err(false)) | None => {}
+        }
+        Ok(())
+    }
+
+    pub async fn toggle_shuffle(&self) -> Result<(), String> {
+        {
+            let mut st = self.inner.state.lock().unwrap();
+            st.queue.toggle_shuffle();
+        }
+        self.emit_both();
+        self.sync_navigation().await;
+        Ok(())
+    }
+
+    pub async fn cycle_repeat(&self) -> Result<(), String> {
+        {
+            let mut st = self.inner.state.lock().unwrap();
+            st.queue.cycle_repeat();
+        }
+        self.emit_both();
+        self.sync_navigation().await;
+        self.maybe_fill_autoplay();
+        Ok(())
+    }
+
+    pub async fn set_autoplay(&self, enabled: bool) -> Result<(), String> {
+        {
+            let mut st = self.inner.state.lock().unwrap();
+            st.autoplay = enabled;
+            if !enabled {
+                st.queue_gen += 1;
+                st.autoplay_fetching = false;
+                st.queue.clear_autoplay();
+            }
+        }
+        self.emit_both();
+        self.sync_navigation().await;
+        if enabled {
+            self.maybe_fill_autoplay();
+        }
+        Ok(())
+    }
+
+    pub fn set_volume(
+        &self,
+        volume: f64,
+        muted: Option<bool>,
+        persist: bool,
+    ) -> Result<(), String> {
+        let clamped = if volume.is_finite() {
+            volume.clamp(0.0, 1.0)
+        } else {
+            1.0
+        };
+        let (snap, vol, is_muted) = {
+            let mut st = self.inner.state.lock().unwrap();
+            st.volume = clamped;
+            if let Some(m) = muted {
+                st.muted = m;
+            }
+            (st.snapshot(), st.volume, st.muted)
+        };
+        #[cfg(desktop)]
+        let _ = self.inner.app.player().set_volume(vol, is_muted);
+        self.emit_state(snap);
+        if persist {
+            self.inner
+                .library
+                .set_volume(vol, is_muted)
+                .map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    }
+
+    pub fn toggle_mute(&self) -> Result<(), String> {
+        let (snap, vol, is_muted) = {
+            let mut st = self.inner.state.lock().unwrap();
+            if st.muted {
+                st.muted = false;
+                if st.volume <= 0.0 {
+                    st.volume = 0.5;
+                }
+            } else {
+                st.muted = true;
+            }
+            (st.snapshot(), st.volume, st.muted)
+        };
+        #[cfg(desktop)]
+        let _ = self.inner.app.player().set_volume(vol, is_muted);
+        self.emit_state(snap);
+        self.inner
+            .library
+            .set_volume(vol, is_muted)
+            .map_err(|e| e.to_string())?;
+        Ok(())
+    }
+}
