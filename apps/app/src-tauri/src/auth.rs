@@ -124,12 +124,42 @@ impl AuthController {
                 self.emit_library(&snap);
             }
             Err(InnertubeError::NotSignedIn) if !profile_loaded => {
-                let mut st = self.state.write().await;
-                st.error = Some("Your YouTube Music session expired. Sign in again.".into());
+                self.expire_session().await;
+                return;
             }
             Err(_) => {}
         }
         self.emit_auth().await;
+    }
+
+    /// Clears a dead/expired YouTube Music session so the app falls back to local mode instead of failing every library/like call.
+    async fn expire_session(&self) {
+        self.login_done.store(false, Ordering::SeqCst);
+        let _ = self.app.secure_store().delete(COOKIE_STORAGE_KEY).await;
+        self.catalog.client().set_cookie(None).await;
+        *self.remote_library.write().await = None;
+        {
+            let mut st = self.state.write().await;
+            st.signed_in = false;
+            st.account = None;
+            st.login_in_progress = false;
+            st.error = Some("Your YouTube Music session expired. Sign in again.".into());
+        }
+        self.emit_auth().await;
+        if let Ok(local_snap) = self.local_library.snapshot() {
+            self.emit_library(&local_snap);
+        }
+    }
+
+    async fn map_remote_err<T>(&self, res: Result<T, InnertubeError>) -> Result<T, String> {
+        match res {
+            Ok(v) => Ok(v),
+            Err(InnertubeError::NotSignedIn) => {
+                self.expire_session().await;
+                Err("Your YouTube Music session expired. Sign in again.".into())
+            }
+            Err(e) => Err(e.to_string()),
+        }
     }
 
     pub async fn open_login(&self) -> Result<AuthState, String> {
@@ -390,11 +420,14 @@ impl AuthController {
                 return Ok(self.with_imported_playlists(cached));
             }
         }
-        let snap = self
-            .catalog
-            .remote_library()
-            .await
-            .map_err(|e| e.to_string())?;
+        let snap = match self.catalog.remote_library().await {
+            Ok(s) => s,
+            Err(InnertubeError::NotSignedIn) => {
+                self.expire_session().await;
+                return self.local_library.snapshot().map_err(|e| e.to_string());
+            }
+            Err(e) => return Err(e.to_string()),
+        };
         *self.remote_library.write().await = Some(snap.clone());
         self.emit_library(&snap);
         Ok(self.with_imported_playlists(snap))
@@ -442,10 +475,8 @@ impl AuthController {
             .is_some_and(|s| s.liked_songs.iter().any(|t| t.video_id == track.video_id));
         let next_liked = !currently_liked;
 
-        self.catalog
-            .rate_video(&track.video_id, next_liked)
-            .await
-            .map_err(|e| e.to_string())?;
+        self.map_remote_err(self.catalog.rate_video(&track.video_id, next_liked).await)
+            .await?;
 
         let updated_snap = {
             let mut guard = self.remote_library.write().await;
@@ -503,10 +534,8 @@ impl AuthController {
         let next_saved = !currently_saved;
 
         if item.kind == "artist" {
-            self.catalog
-                .set_subscribed(&item.id, next_saved)
-                .await
-                .map_err(|e| e.to_string())?;
+            self.map_remote_err(self.catalog.set_subscribed(&item.id, next_saved).await)
+                .await?;
         } else {
             let mut playlist_id = item.playlist_id.clone();
             if playlist_id.is_none() && item.kind == "album" {
@@ -519,10 +548,8 @@ impl AuthController {
                 }
             }
             let target_pid = playlist_id.clone().unwrap_or_else(|| item.id.clone());
-            self.catalog
-                .rate_playlist(&target_pid, next_saved)
-                .await
-                .map_err(|e| e.to_string())?;
+            self.map_remote_err(self.catalog.rate_playlist(&target_pid, next_saved).await)
+                .await?;
             item.playlist_id = Some(target_pid);
         }
 
@@ -582,10 +609,12 @@ impl AuthController {
             return Err("playlist title cannot be empty".into());
         }
         let pid = self
-            .catalog
-            .create_remote_playlist(trimmed, description.as_deref())
-            .await
-            .map_err(|e| e.to_string())?;
+            .map_remote_err(
+                self.catalog
+                    .create_remote_playlist(trimmed, description.as_deref())
+                    .await,
+            )
+            .await?;
         let browse_id = if pid.starts_with("VL") {
             pid.clone()
         } else {
@@ -631,10 +660,8 @@ impl AuthController {
             self.notify_library_changed().await;
             return Ok(());
         }
-        self.catalog
-            .rename_remote_playlist(&id, title.trim())
-            .await
-            .map_err(|e| e.to_string())?;
+        self.map_remote_err(self.catalog.rename_remote_playlist(&id, title.trim()).await)
+            .await?;
         if let Some(ref mut snap) = *self.remote_library.write().await {
             for pl in &mut snap.saved_playlists {
                 if same_item_id(&pl.id, &id) {
@@ -654,10 +681,8 @@ impl AuthController {
             self.notify_library_changed().await;
             return Ok(());
         }
-        self.catalog
-            .delete_remote_playlist(&id)
-            .await
-            .map_err(|e| e.to_string())?;
+        self.map_remote_err(self.catalog.delete_remote_playlist(&id).await)
+            .await?;
         self.local_library.forget_spotify_source(&id).map_err(|e| e.to_string())?;
         if let Some(ref mut snap) = *self.remote_library.write().await {
             snap.saved_playlists.retain(|pl| !same_item_id(&pl.id, &id));
@@ -674,10 +699,12 @@ impl AuthController {
             self.notify_library_changed().await;
             return Ok(());
         }
-        self.catalog
-            .add_to_remote_playlist(&playlist_id, &track.video_id)
-            .await
-            .map_err(|e| e.to_string())?;
+        self.map_remote_err(
+            self.catalog
+                .add_to_remote_playlist(&playlist_id, &track.video_id)
+                .await,
+        )
+        .await?;
         Ok(())
     }
 
@@ -709,10 +736,12 @@ impl AuthController {
                     .ok_or_else(|| "track cannot be removed from this playlist".to_string())?
             }
         };
-        self.catalog
-            .remove_from_remote_playlist(&playlist_id, &svid, &video_id)
-            .await
-            .map_err(|e| e.to_string())?;
+        self.map_remote_err(
+            self.catalog
+                .remove_from_remote_playlist(&playlist_id, &svid, &video_id)
+                .await,
+        )
+        .await?;
         Ok(())
     }
 }

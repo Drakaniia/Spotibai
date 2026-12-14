@@ -34,6 +34,7 @@ export class LibraryState {
 			try {
 				await api.onLibraryChanged((snap) => {
 					this.#setSnapshot(snap);
+					this.error = null;
 					this.loaded = true;
 				});
 			} catch {

@@ -133,6 +133,11 @@
 		On this device · <a href="/login" class="text-key">Sign in</a> for your YouTube Music library
 	{/if}
 </p>
+{#if auth.error}
+	<p role="alert" class="mx-(--body-gutter) mt-2 type-callout text-red">
+		{auth.error} <a href="/login" class="underline text-key">Sign in</a>
+	</p>
+{/if}
 
 <div class="mx-(--body-gutter) mt-3 flex flex-wrap items-center gap-3">
 	{#if spotify.account?.configured}

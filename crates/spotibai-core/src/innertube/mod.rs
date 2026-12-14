@@ -225,8 +225,8 @@ impl InnertubeClient {
             .header("User-Agent", WEB_USER_AGENT)
             .header("Accept-Language", "en-US,en;q=0.9")
             .header("Cookie", &session);
-        if let Some(sap) = sapisid_from(&session) {
-            req = req.header("Authorization", sapisid_hash(&sap, MUSIC_ORIGIN));
+        if let Some(auth) = sapisid_auth_header(&session, MUSIC_ORIGIN) {
+            req = req.header("Authorization", auth);
         }
         let Ok(resp) = req.send().await else {
             return;
@@ -364,12 +364,16 @@ impl InnertubeClient {
             if let Some(ref page_id) = scope.as_ref().and_then(|s| s.page_id.as_ref()) {
                 req = req.header("X-Goog-PageId", page_id.as_str());
             }
-            if let Some(sap) = sapisid_from(c) {
-                req = req.header("Authorization", sapisid_hash(&sap, MUSIC_ORIGIN));
+            if let Some(auth) = sapisid_auth_header(c, MUSIC_ORIGIN) {
+                req = req.header("Authorization", auth);
             }
         }
 
-        let resp: Value = req.json(&payload).send().await?.error_for_status()?.json().await?;
+        let http_resp = req.json(&payload).send().await?;
+        if cookie.is_some() && http_resp.status() == reqwest::StatusCode::UNAUTHORIZED {
+            return Err(InnertubeError::NotSignedIn);
+        }
+        let resp: Value = http_resp.error_for_status()?.json().await?;
         if self.visitor_data.read().await.is_none() {
             if let Some(v) = resp
                 .pointer("/responseContext/visitorData")
@@ -1081,6 +1085,11 @@ fn is_visitor_data(s: &str) -> bool {
 
 fn check_api_error(resp: &Value) -> Result<(), InnertubeError> {
     if let Some(err) = resp.get("error") {
+        let code = err.get("code").and_then(Value::as_u64);
+        let status = err.get("status").and_then(Value::as_str);
+        if code == Some(401) || status == Some("UNAUTHENTICATED") {
+            return Err(InnertubeError::NotSignedIn);
+        }
         let msg = err
             .get("message")
             .and_then(Value::as_str)
@@ -1167,7 +1176,7 @@ pub(crate) fn parse_session_scope(html: &str) -> Option<SessionScope> {
     })
 }
 
-pub fn sapisid_from(cookie_header: &str) -> Option<String> {
+fn cookie_map(cookie_header: &str) -> BTreeMap<&str, &str> {
     let mut map = BTreeMap::new();
     for part in cookie_header.split(';') {
         if let Some((k, v)) = part.split_once('=') {
@@ -1178,6 +1187,11 @@ pub fn sapisid_from(cookie_header: &str) -> Option<String> {
             }
         }
     }
+    map
+}
+
+pub fn sapisid_from(cookie_header: &str) -> Option<String> {
+    let map = cookie_map(cookie_header);
     for key in ["SAPISID", "__Secure-3PAPISID", "__Secure-1PAPISID"] {
         if let Some(v) = map.get(key) {
             return Some((*v).to_string());
@@ -1195,11 +1209,40 @@ pub fn sapisid_hash(sapisid: &str, origin: &str) -> String {
 }
 
 fn sapisid_hash_at(sapisid: &str, origin: &str, ts: u64) -> String {
+    sapisid_scheme_hash_at("SAPISIDHASH", sapisid, origin, ts)
+}
+
+fn sapisid_scheme_hash_at(scheme: &str, sapisid: &str, origin: &str, ts: u64) -> String {
     let mut hasher = Sha1::new();
     hasher.update(format!("{ts} {sapisid} {origin}").as_bytes());
     let digest = hasher.finalize();
     let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
-    format!("SAPISIDHASH {ts}_{hex}")
+    format!("{scheme} {ts}_{hex}")
+}
+
+/// Builds the Innertube `Authorization` header using the matching scheme for each SAPISID cookie present.
+pub fn sapisid_auth_header(cookie_header: &str, origin: &str) -> Option<String> {
+    let ts = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+    sapisid_auth_header_at(cookie_header, origin, ts)
+}
+
+fn sapisid_auth_header_at(cookie_header: &str, origin: &str, ts: u64) -> Option<String> {
+    let map = cookie_map(cookie_header);
+    let parts: Vec<String> = [
+        ("SAPISID", "SAPISIDHASH"),
+        ("__Secure-1PAPISID", "SAPISID1PHASH"),
+        ("__Secure-3PAPISID", "SAPISID3PHASH"),
+    ]
+    .into_iter()
+    .filter_map(|(key, scheme)| {
+        map.get(key)
+            .map(|v| sapisid_scheme_hash_at(scheme, v, origin, ts))
+    })
+    .collect();
+    (!parts.is_empty()).then(|| parts.join(" "))
 }
 
 fn collect_renderers<'a>(root: &'a Value, name: &str, out: &mut Vec<&'a Value>) {
@@ -1396,6 +1439,20 @@ mod tests {
         let h = sapisid_hash_at("secret", MUSIC_ORIGIN, 1700000000);
         assert!(h.starts_with("SAPISIDHASH 1700000000_"));
         assert_eq!(h.len(), "SAPISIDHASH 1700000000_".len() + 40);
+
+        let only_3p = sapisid_auth_header_at("__Secure-3PAPISID=tok3", MUSIC_ORIGIN, 1700000000).unwrap();
+        assert!(only_3p.starts_with("SAPISID3PHASH 1700000000_"));
+
+        let multi = sapisid_auth_header_at("SAPISID=a; __Secure-1PAPISID=b; __Secure-3PAPISID=c", MUSIC_ORIGIN, 1700000000).unwrap();
+        assert!(multi.contains("SAPISIDHASH 1700000000_"));
+        assert!(multi.contains("SAPISID1PHASH 1700000000_"));
+        assert!(multi.contains("SAPISID3PHASH 1700000000_"));
+    }
+
+    #[test]
+    fn api_error_maps_401_to_not_signed_in() {
+        let unauth = json!({ "error": { "code": 401, "status": "UNAUTHENTICATED", "message": "Request is missing required authentication credential." } });
+        assert!(matches!(check_api_error(&unauth), Err(InnertubeError::NotSignedIn)));
     }
 
     #[test]
