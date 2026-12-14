@@ -128,11 +128,11 @@
 .ot-home-heading h1 { font: var(--header-emphasized); letter-spacing: -.03em; text-wrap: balance; }
 .ot-home-heading > div:last-child { display: flex; gap: 8px; flex-shrink: 0; }
 .ot-circle-button { width: 44px; height: 44px; display: inline-grid; place-items: center; border-radius: 50%; background: var(--systemQuinary); transition: background-color .15s, scale .16s var(--ot-ease-settle); }
-.ot-circle-button:hover:not(:disabled) { background: var(--systemQuaternary); }
+@media (hover: hover) { .ot-circle-button:hover:not(:disabled) { background: var(--systemQuaternary); } }
 .ot-circle-button:active:not(:disabled) { scale: .94; }
 /* The featured shelf's close button, sized to its title row. */
 .ot-circle-button.ot-shelf-close { width: 32px; height: 32px; color: var(--systemSecondary); }
-.ot-circle-button.ot-shelf-close:hover { color: var(--systemPrimary); }
+@media (hover: hover) { .ot-circle-button.ot-shelf-close:hover { color: var(--systemPrimary); } }
 .ot-circle-button:disabled { opacity: .5; }
 .ot-quick-title { display: flex; align-items: center; justify-content: space-between; margin: 0 var(--body-gutter); }
 .ot-quick-title h2 { font: var(--title-2-emphasized); }
@@ -140,11 +140,11 @@
 .ot-quick-title + section > div:first-child { display: none; }
 .ot-home-links { display: flex; gap: 10px; flex-wrap: wrap; margin: 20px var(--body-gutter) 0; }
 .ot-home-links a { display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px; background: var(--systemQuinary); border-radius: 24px; font-weight: 600; transition: background-color .15s; }
-.ot-home-links a:hover { background: var(--systemQuaternary); }
+@media (hover: hover) { .ot-home-links a:hover { background: var(--systemQuaternary); } }
 /* An announcement the owner publishes (Remote config › banners), above the feed. */
 .ot-banner { position: relative; margin: 0 var(--body-gutter) 24px; padding: 18px 52px 18px 20px; border-radius: 18px; background: color-mix(in srgb, var(--keyColor) 12%, var(--systemQuinary)); }
 .ot-banner .ot-banner-close { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 99px; color: var(--systemSecondary); }
-.ot-banner .ot-banner-close:hover { background: color-mix(in srgb, var(--systemPrimary) 10%, transparent); color: var(--systemPrimary); }
+@media (hover: hover) { .ot-banner .ot-banner-close:hover { background: color-mix(in srgb, var(--systemPrimary) 10%, transparent); color: var(--systemPrimary); } }
 .ot-banner .ot-banner-close:focus-visible { outline: 2px solid var(--keyColor); outline-offset: 2px; }
 .ot-banner h2 { margin: 0 0 4px; font: var(--title-3-emphasized); }
 .ot-banner p { margin: 0; max-width: 64ch; color: var(--systemSecondary); font: var(--body-tall); }
@@ -153,7 +153,7 @@
 .ot-quality-row { display: grid; grid-template-columns: 42px minmax(0,1fr) 42px; align-items: center; gap: 6px; min-height: 30px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--systemSecondary); }
 .ot-quality-row > span:last-child { text-align: right; }
 .ot-quality { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; max-width: 100%; justify-self: center; padding: 4px 8px; border-radius: 99px; font-size: clamp(11px, 1.2vw, 13px); font-weight: 650; line-height: 1; white-space: nowrap; transition: background-color .2s; }
-.ot-quality:hover { background: var(--systemQuinary); }
+@media (hover: hover) { .ot-quality:hover { background: var(--systemQuinary); } }
 .ot-quality svg { flex: 0 0 16px; }
 .ot-quality span { overflow: hidden; text-overflow: ellipsis; }
 .ot-quality[data-lossless='true'] { color: #fff3ed; }
@@ -164,7 +164,7 @@
 .ot-audio-details header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 22px 22px 6px 28px; }
 .ot-audio-details h2 { font-size: 25px; font-weight: 700; }
 .ot-audio-details .ot-audio-close { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #ffffff14; color: #f6ede9; }
-.ot-audio-details .ot-audio-close:hover { background: #ffffff24; }
+@media (hover: hover) { .ot-audio-details .ot-audio-close:hover { background: #ffffff24; } }
 .ot-audio-details .ot-audio-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 28px; }
 .ot-audio-details p { margin: 14px 0; overflow-wrap: anywhere; }
 .ot-audio-details .ot-audio-done { flex: none; margin: 8px 28px 28px; padding: 15px; border-radius: 30px; background: var(--ot-key-on-dark); color: #26110d; font-weight: 700; }
@@ -191,11 +191,11 @@
 .ot-source-index { font: var(--callout-emphasized); color: var(--systemTertiary); text-align: center; font-variant-numeric: tabular-nums; }
 .ot-source-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: var(--systemQuaternary); color: var(--systemPrimary); }
 .ot-grab { display: grid; place-items: center; width: 32px; height: 36px; border-radius: 8px; color: var(--systemTertiary); cursor: grab; touch-action: none; transition: background-color .15s, color .15s; }
-.ot-grab:hover { background: var(--systemQuinary); color: var(--systemPrimary); }
+@media (hover: hover) { .ot-grab:hover { background: var(--systemQuinary); color: var(--systemPrimary); } }
 .ot-grab:active { cursor: grabbing; }
 .ot-source-row details { grid-column: 3 / -1; margin-top: 6px; font: var(--callout); color: var(--systemSecondary); }
 .ot-source-row summary { width: fit-content; cursor: pointer; border-radius: 6px; }
-.ot-source-row summary:hover { color: var(--systemPrimary); }
+@media (hover: hover) { .ot-source-row summary:hover { color: var(--systemPrimary); } }
 .ot-source-row details button { margin: 8px 6px 0 0; padding: 4px 10px; border-radius: 99px; background: var(--systemQuaternary); color: var(--systemPrimary); font: var(--callout-emphasized); }
 .ot-source-row details button:disabled { opacity: .4; }
 .ot-field { padding: 9px 12px; border: 0; border-radius: 10px; background: var(--systemQuaternary); color: var(--systemPrimary); font: var(--body-reduced); outline-offset: 2px; }
@@ -253,14 +253,14 @@
   .ot-set-section { scroll-margin-top: 76px; }
 }
 .ot-set-side button { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: var(--radius-nav-item); font: var(--title-3); text-align: start; transition: background-color .15s; }
-.ot-set-side button:hover { background: var(--systemQuinary); }
+@media (hover: hover) { .ot-set-side button:hover { background: var(--systemQuinary); } }
 .ot-set-side button[aria-current] { background: var(--navSidebarSelectedState); font-weight: 600; }
 .ot-set-side span { display: grid; flex: none; place-items: center; width: 24px; height: 24px; border-radius: 7px; color: #fff; }
 
 .ot-set-jump { position: sticky; top: 0; z-index: 2; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 12px -4px 0; padding: 10px 4px; background: var(--pageBG); box-shadow: 0 10px 12px -8px var(--pageBG); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
 .ot-set-jump::-webkit-scrollbar { display: none; }
 .ot-set-jump button { flex: none; padding: 7px 14px; border-radius: 99px; background: var(--systemQuinary); font: var(--body-emphasized); font-size: 14px; transition: background-color .2s, color .2s; }
-.ot-set-jump button:hover { background: var(--systemQuaternary); }
+@media (hover: hover) { .ot-set-jump button:hover { background: var(--systemQuaternary); } }
 .ot-set-jump button[aria-current] { background: var(--systemPrimary); color: var(--pageBG); }
 @media (max-width: 483.98px) {
   /* Under the phone's glass title bar, which floats over the top of the page. */
@@ -275,7 +275,7 @@
 .ot-set-mark { flex: none; padding: 9px; border-radius: 12px; background: var(--keyColorBG); color: #fff; box-sizing: content-box; }
 .ot-set-hero-text { display: grid; flex: 1 1 220px; gap: 2px; min-width: 0; }
 .ot-set-hero-button { flex: none; padding: 8px 16px; border-radius: 99px; background: var(--keyColorBG); color: #fff; font: var(--body-emphasized); font-size: 14px; text-align: center; transition: scale .16s var(--ot-ease-settle), filter .15s; }
-.ot-set-hero-button:hover { filter: brightness(1.08); }
+@media (hover: hover) { .ot-set-hero-button:hover { filter: brightness(1.08); } }
 .ot-set-hero-button:active { scale: .96; }
 .ot-set-hero-button.ot-quiet { background: var(--systemQuaternary); color: var(--systemPrimary); }
 @container (max-width: 520px) { .ot-set-hero-button { flex: 1 1 100%; padding: 10px; } }
@@ -291,7 +291,7 @@
 
 .ot-segmented { display: inline-flex; padding: 3px; border-radius: 99px; background: var(--systemQuaternary); }
 .ot-segmented button { padding: 6px 14px; border-radius: 99px; font-size: 14px; font-weight: 600; color: var(--systemSecondary); transition: background-color .2s, color .2s; }
-.ot-segmented button:hover { color: var(--systemPrimary); }
+@media (hover: hover) { .ot-segmented button:hover { color: var(--systemPrimary); } }
 .ot-segmented button[aria-checked='true'] { background: var(--segmentedControlSelectedBG); color: var(--systemPrimary); box-shadow: 0 1px 4px #0002; }
 
 /* The accent swatches: a row of their own under the label, inside the group. */
@@ -300,7 +300,7 @@
 .ot-accent-picker legend span { display: block; margin-top: 2px; font: var(--callout); color: var(--systemSecondary); }
 .ot-accent-picker > div { clear: both; display: flex; flex-wrap: wrap; gap: 10px; }
 .ot-accent-picker button { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: #fff; outline-offset: 2px; transition: scale .2s var(--ot-ease-settle); }
-.ot-accent-picker button:hover { scale: 1.08; }
+@media (hover: hover) { .ot-accent-picker button:hover { scale: 1.08; } }
 .ot-accent-picker button[aria-pressed='true'] { outline: 2px solid var(--systemPrimary); }
 
 
@@ -357,7 +357,7 @@
 /* Relative only for toggles that aren't placed already: this sheet is outside Tailwind's layers, so a
    plain position here beat the `absolute` on the full-screen player's corner toggles (Lyrics, Up Next),
    and dropped them into the flow under the player, off the bottom of the screen. */
-.ot-toggle { transition: background-color .2s ease, color .2s ease, scale .1s ease-in; }
+.ot-toggle { transition: background-color .2s ease, color .2s ease, scale .1s ease-out; }
 .ot-toggle:not(.absolute, .fixed) { position: relative; }
 .ot-toggle[aria-pressed='true'] { background-color: color-mix(in srgb, currentColor 20%, transparent); }
 .ot-toggle::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; opacity: 0; scale: .2; transition: opacity .2s ease, scale .25s var(--ot-ease-settle); }
@@ -388,10 +388,10 @@
 .ot-detail-bar::before { content: ''; position: absolute; inset: 0; z-index: -1; opacity: 0; background: color-mix(in srgb, var(--page-tint, var(--pageBG)) 80%, transparent); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); box-shadow: inset 0 -.5px 0 var(--labelDivider); transition: opacity .25s ease; }
 .ot-detail-bar[data-stuck]::before { opacity: 1; }
 .ot-detail-back { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 999px; color: var(--systemPrimary); background: var(--systemQuinary); border: .75px solid var(--systemQuaternary); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); transition: background-color .2s ease, scale .2s var(--ot-ease-emph); }
-.ot-detail-back:hover { background: var(--systemQuaternary); }
+@media (hover: hover) { .ot-detail-back:hover { background: var(--systemQuaternary); } }
 /* Over an artist's photograph, before the strip comes in: the dark glass of the hero's own buttons. */
 .ot-detail-bar[data-over-photo]:not([data-stuck]) .ot-detail-back { color: #fff; background: #0000004d; border-color: transparent; }
-.ot-detail-bar[data-over-photo]:not([data-stuck]) .ot-detail-back:hover { background: #00000066; }
+@media (hover: hover) { .ot-detail-bar[data-over-photo]:not([data-stuck]) .ot-detail-back:hover { background: #00000066; } }
 .ot-detail-back:active { scale: .92; }
 .ot-detail-bar-title { display: flex; min-width: 0; flex: 1; align-items: center; gap: 10px; }
 .ot-detail-bar-play { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border-radius: 999px; color: var(--button-pill-color, var(--systemPrimary)); background: var(--button-pill-background-color, var(--keyColor)); }
@@ -404,31 +404,33 @@
    disc comes up with it. Translate, scale and opacity only, so a full shelf stays on the compositor. */
 .ot-lockup-art { transition: translate .4s var(--ot-ease-settle), box-shadow .4s var(--ot-ease-settle); }
 .ot-lockup-art img { transition: opacity .2s ease-out, scale .7s var(--ot-ease-settle); }
-.ot-lockup-art:hover { translate: 0 -4px; box-shadow: 0 18px 34px -16px var(--radiosityShadowColor); }
-.ot-lockup-art:hover img { scale: 1.06; }
+@media (hover: hover) { .ot-lockup-art:hover { translate: 0 -4px; box-shadow: 0 18px 34px -16px var(--radiosityShadowColor); } }
+@media (hover: hover) { .ot-lockup-art:hover img { scale: 1.06; } }
 .ot-lockup-shade { background: linear-gradient(180deg, transparent 40%, rgb(0 0 0 / .42)); opacity: 0; transition: opacity .3s ease-out; }
-.ot-lockup-art:is(:hover, :focus-within) .ot-lockup-shade { opacity: 1; }
+.ot-lockup-art:focus-within .ot-lockup-shade { opacity: 1; }
+@media (hover: hover) { .ot-lockup-art:hover .ot-lockup-shade { opacity: 1; } }
 .ot-platter { opacity: 0; translate: 0 10px; scale: .8; transition: opacity .2s ease-out, translate .4s var(--ot-ease-settle), scale .4s var(--ot-ease-settle), filter .15s; }
-.ot-lockup-art:is(:hover, :focus-within) .ot-platter { opacity: 1; translate: 0 0; scale: 1; }
-.ot-lockup-art .ot-platter:hover { scale: 1.1; filter: brightness(1.12); }
+.ot-lockup-art:focus-within .ot-platter { opacity: 1; translate: 0 0; scale: 1; }
+@media (hover: hover) { .ot-lockup-art:hover .ot-platter { opacity: 1; translate: 0 0; scale: 1; } }
+@media (hover: hover) { .ot-lockup-art .ot-platter:hover { scale: 1.1; filter: brightness(1.12); } }
 .ot-lockup-art .ot-platter:active { scale: .92; transition-duration: .08s; }
 .ot-circle-lockup > div:first-child { transition: translate .4s var(--ot-ease-settle), box-shadow .4s var(--ot-ease-settle); }
 .ot-circle-lockup > div:first-child img { transition: opacity .2s ease-out, scale .7s var(--ot-ease-settle); }
-.ot-circle-lockup:hover > div:first-child { translate: 0 -4px; box-shadow: 0 16px 30px -14px var(--radiosityShadowColor); }
-.ot-circle-lockup:hover > div:first-child img { scale: 1.06; }
+@media (hover: hover) { .ot-circle-lockup:hover > div:first-child { translate: 0 -4px; box-shadow: 0 16px 30px -14px var(--radiosityShadowColor); } }
+@media (hover: hover) { .ot-circle-lockup:hover > div:first-child img { scale: 1.06; } }
 .ot-track-lockup { border-radius: 14px; transition: background-color .2s ease-out; }
-.ot-track-lockup:hover { background: var(--tracklistHoverColor); transition-duration: 0s; }
+@media (hover: hover) { .ot-track-lockup:hover { background: var(--tracklistHoverColor); transition-duration: 0s; } }
 
 /* A shelf's arrows: frosted discs that rise in at each end when the pointer is over the shelf. */
 .ot-arrow { translate: 0 -50%; scale: .8; opacity: 0; background: var(--glassMaterialBackground); -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px); box-shadow: 0 8px 24px var(--glassMaterialShadowColor), inset 0 0 0 .5px color-mix(in srgb, var(--glassMaterialInnerStroke) 30%, transparent); transition: opacity .2s ease-out, scale .35s var(--ot-ease-settle); }
-.group\/shelf:hover .ot-arrow:not(:disabled) { opacity: 1; scale: 1; }
-.group\/shelf .ot-arrow:not(:disabled):hover { scale: 1.08; }
+@media (hover: hover) { .group\/shelf:hover .ot-arrow:not(:disabled) { opacity: 1; scale: 1; } }
+@media (hover: hover) { .group\/shelf .ot-arrow:not(:disabled):hover { scale: 1.08; } }
 .group\/shelf .ot-arrow:not(:disabled):active { scale: .92; transition-duration: .08s; }
 
 /* Sidebar rows ease between states; the selected one carries a faint ring of the accent. */
 .ot-nav-item { transition: background-color .2s ease, box-shadow .2s ease; }
 .ot-nav-item svg { transition: scale .35s var(--ot-ease-settle); }
-.ot-nav-item:hover svg { scale: 1.08; }
+@media (hover: hover) { .ot-nav-item:hover svg { scale: 1.08; } }
 .ot-nav-item[aria-current='page'] { box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--keyColor) 30%, transparent); }
 
 /* Frosted glass along the top of the page once it has scrolled: what slides under the edge blurs

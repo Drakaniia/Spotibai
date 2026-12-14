@@ -778,7 +778,7 @@
 
 {#if creditsTrack}
 	<div
-		class="fixed inset-0 z-[10030] grid place-items-center bg-[rgb(0_0_0/0.45)] p-4"
+		class="fixed inset-0 z-[10030] grid place-items-center bg-scrim p-4"
 		role="presentation"
 		onclick={(e) => {
 			if (e.target === e.currentTarget) creditsTrack = null;

@@ -46,10 +46,10 @@
 	.record { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 58% 54%; }
 	.preview { min-height: 250px; aspect-ratio: auto; padding: 16px; }
 	.preview .record { filter: brightness(.61); }
-	.mock { position: relative; display: grid; gap: 10px; width: min(100%, 285px); justify-self: center; padding: 14px; overflow: hidden; border: 1px solid #ffffff33; border-radius: 20px; background: color-mix(in srgb, var(--preview-accent) 15%, #201a20); box-shadow: 0 18px 42px #17091390; color: #fff5ef; }
+	.mock { position: relative; display: grid; gap: 10px; width: min(100%, 285px); justify-self: center; padding: 14px; overflow: hidden; border: 1px solid #ffffff33; border-radius: 20px; background: color-mix(in srgb, var(--preview-accent) 15%, #201a20); box-shadow: 0 18px 42px #17091390; color: var(--ob-text); }
 	.mock[data-black='true'] { background: #080608; }
 	.mock header { display: flex; gap: 8px; align-items: center; color: var(--preview-accent); font-size: .88rem; font-weight: 700; }
-	.mock header span { color: #fff5ef; }
+	.mock header span { color: var(--ob-text); }
 	.mock-covers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 	.mock-cover { overflow: hidden; aspect-ratio: 1; border-radius: 10px; background: #4b2336; }
 	.mock-cover img { width: 100%; height: 100%; object-fit: cover; }

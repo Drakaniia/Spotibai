@@ -163,39 +163,39 @@
 </div>
 
 <style>
-	.setup { display: flex; flex: 1; justify-content: center; color: #fff5ef; background: radial-gradient(ellipse at 16% 12%, #321a28 0%, #1a1119 48%, #130f14 88%); }
+	.setup { --ob-accent: #f9d4ba; --ob-text: #fff5ef; --ob-muted: #d2c0c8; --ob-on-accent: #321a28; display: flex; flex: 1; justify-content: center; color: var(--ob-text); background: radial-gradient(ellipse at 16% 12%, var(--ob-on-accent) 0%, #1a1119 48%, #130f14 88%); }
 	.setup-inner { display: flex; flex-direction: column; width: min(100%, 460px); padding: 10px 18px 0; }
 	.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
 	.brand { display: flex; align-items: center; gap: 9px; font-size: 1.04rem; font-weight: 750; }
 	.stage { display: grid; flex: 1; grid-template-rows: auto 1fr; gap: 17px; }
 	.step-content { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; }
 	.progress { display: flex; flex-wrap: wrap; gap: 7px 13px; margin-bottom: 8px; }
-	.progress li { display: inline-flex; align-items: center; gap: 5px; color: #c9b7bf; white-space: nowrap; font-size: .73rem; font-weight: 650; }
+	.progress li { display: inline-flex; align-items: center; gap: 5px; color: var(--ob-muted); white-space: nowrap; font-size: .73rem; font-weight: 650; }
 	.progress li span { display: grid; width: 18px; aspect-ratio: 1; place-items: center; border-radius: 50%; background: #ffffff17; font-size: .62rem; }
-	.progress li.current { color: #f9d4ba; }
-	.progress li.current span { background: #f9d4ba; color: #321a28; }
-	.progress li.done span { color: #f9d4ba; }
+	.progress li.current { color: var(--ob-accent); }
+	.progress li.current span { background: var(--ob-accent); color: var(--ob-on-accent); }
+	.progress li.done span { color: var(--ob-accent); }
 	h1 { font-size: clamp(2.25rem, 7.8vw, 3.7rem); line-height: 1.04; letter-spacing: -.055em; font-weight: 770; text-wrap: balance; }
 	h1:focus { outline: none; }
-	.intro { max-width: 39ch; margin-block: 7px 15px; color: #d2c0c8; line-height: 1.45; font-size: .94rem; }
+	.intro { max-width: 39ch; margin-block: 7px 15px; color: var(--ob-muted); line-height: 1.45; font-size: .94rem; }
 	.actions { position: sticky; bottom: 0; z-index: 10; display: flex; align-items: center; gap: 7px; width: calc(100% + 36px); margin-top: auto; margin-inline: -18px; padding: 18px 18px max(18px, var(--safe-bottom, env(safe-area-inset-bottom, 0px))); background: linear-gradient(to bottom, #130f1400 0%, #130f14e8 28%, #130f14fa 100%); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-	.pick-count { margin-right: auto; color: #d2c0c8; font-size: .72rem; }
-	.text-button { min-height: 42px; padding-inline: 8px; border-radius: 9px; color: #d2c0c8; font-size: .79rem; font-weight: 650; white-space: nowrap; }
-	.text-button:hover { color: #fff5ef; }
+	.pick-count { margin-right: auto; color: var(--ob-muted); font-size: .72rem; }
+	.text-button { min-height: 42px; padding-inline: 8px; border-radius: 9px; color: var(--ob-muted); font-size: .79rem; font-weight: 650; white-space: nowrap; }
+	.text-button:hover { color: var(--ob-text); }
 	.skip-step { margin-left: auto; }
 	.primary, .secondary, .back { display: inline-flex; min-height: 46px; align-items: center; justify-content: center; gap: 8px; border-radius: 12px; padding-inline: 13px; font-size: .88rem; font-weight: 750; }
-	.primary { background: #f9d4ba; color: #321a28; white-space: nowrap; }
+	.primary { background: var(--ob-accent); color: var(--ob-on-accent); white-space: nowrap; }
 	.primary:hover:not(:disabled) { background: #ffe3ce; }
 	.primary:disabled, .secondary:disabled, .text-button:disabled, .back:disabled { opacity: .55; }
-	.back, .secondary { border: 1px solid #ffffff2b; background: #ffffff09; color: #fff5ef; }
+	.back, .secondary { border: 1px solid #ffffff2b; background: #ffffff09; color: var(--ob-text); }
 	.back { width: 46px; flex: none; padding: 0; }
 	.finish { flex: 1; }
-	.account-status, .error, .login-panel { color: #f9d4ba; font-size: .9rem; }
+	.account-status, .error, .login-panel { color: var(--ob-accent); font-size: .9rem; }
 	.account-status { display: inline-flex; align-items: center; gap: 6px; }
 	.error { margin-top: 8px; }
 	.login-panel { display: grid; gap: 10px; }
 	.login-options { display: flex; flex-wrap: wrap; gap: 7px; }
-	.setup :global(button:focus-visible) { outline: 2px solid #f9d4ba; outline-offset: 3px; }
+	.setup :global(button:focus-visible) { outline: 2px solid var(--ob-accent); outline-offset: 3px; }
 	@media (max-width: 360px) {
 		.setup-inner { padding-inline: 13px; }
 		.actions { gap: 4px; width: calc(100% + 26px); margin-inline: -13px; padding-inline: 13px; }

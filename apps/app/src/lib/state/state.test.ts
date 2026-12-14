@@ -138,6 +138,7 @@ describe('PlayerState', () => {
 
 		expect(formatTime(0)).toBe('0:00');
 		expect(formatTime(125.9)).toBe('2:05');
+		expect(formatTime(4500)).toBe('1:15:00');
 
 		p.setVolume(0.4, { muted: false, persist: false });
 		expect(p.volume).toBe(0.4);

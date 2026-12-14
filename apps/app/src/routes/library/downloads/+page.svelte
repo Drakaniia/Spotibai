@@ -126,7 +126,7 @@
 							<Artwork src={list.thumbnail} width={180} radius="var(--radius-artwork-medium)" />
 						</a>
 						<button
-							class="absolute top-2 right-2 grid size-7 place-items-center rounded-full bg-[rgb(0_0_0/0.6)] text-white opacity-0 transition-opacity group-hover/dlcard:opacity-100 focus-visible:opacity-100"
+							class="absolute top-2 right-2 grid size-7 place-items-center rounded-full bg-media-chip text-white opacity-0 transition-opacity group-hover/dlcard:opacity-100 focus-visible:opacity-100"
 							aria-label="Remove {list.title} from downloads"
 							title="Remove downloaded {list.kind}"
 							onclick={() => void downloads.removeList(list.id)}

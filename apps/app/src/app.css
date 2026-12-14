@@ -19,7 +19,7 @@
 @source './';
 
 /* Tailwind's hover: is (hover: hover)-gated; the design's hovers aren't. */
-@custom-variant hover (&:hover);
+@custom-variant hover (@media (hover: hover) { &:hover });
 
 @theme {
   /* The design is measured in px (web/docs/apple-music-dom.md): p-4 is 16px at any root font size. */
@@ -157,6 +157,8 @@
   --color-lockup-hover: var(--lockupHoverBGColor);
   --color-joe: var(--genericJoeColor);
   --color-scrim: var(--modalScrimColor);
+  --color-media-chip: rgb(0 0 0 / 0.55);
+  --color-media-chip-hover: rgb(0 0 0 / 0.75);
   --color-search-border: var(--searchBarBorderColor);
   --color-segmented: var(--segmentedControlBG);
   --color-segmented-selected: var(--segmentedControlSelectedBG);
@@ -369,6 +371,32 @@
 
   button:disabled {
     cursor: default;
+  }
+
+  /* No 300ms double-tap-zoom wait; controls are never text-selectable on long-press. */
+  button,
+  a,
+  [role='button'] {
+    touch-action: manipulation;
+  }
+
+  button,
+  [role='button'] {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* iOS zooms the page on focus when an input is under 16px. */
+  @media (pointer: coarse) {
+    input,
+    select,
+    textarea {
+      font-size: max(16px, 1em);
+    }
   }
 
   /* Links got the default blue tap/drag flash; buttons already had it off. */

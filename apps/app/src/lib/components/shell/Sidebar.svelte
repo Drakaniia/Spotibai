@@ -174,7 +174,7 @@
 					? 'bg-quinary/70 text-primary'
 					: 'text-secondary hover:bg-quinary/60 hover:text-primary'}"
 			>
-				<span class="grid size-7 flex-none place-items-center rounded-md bg-gradient-to-br from-[#5b46f6] to-[#c4b5fd] text-white">
+				<span class="grid size-7 flex-none place-items-center rounded-md bg-key-bg text-white">
 					<Heart size={14} fill="currentColor" />
 				</span>
 				{#if !collapsed}

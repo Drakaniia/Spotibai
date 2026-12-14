@@ -119,28 +119,28 @@
 {/if}
 
 <style>
-	.artist-search { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding-inline: 14px; border: 1px solid #ffffff20; border-radius: 13px; color: #c8b7be; background: #ffffff08; }
-	.artist-search:focus-within { border-color: #f9d4ba; }
-	.artist-search input { appearance: none; width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: #fff5ef; font: inherit; outline: none; }
+	.artist-search { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding-inline: 14px; border: 1px solid #ffffff20; border-radius: 13px; color: var(--ob-muted); background: #ffffff08; }
+	.artist-search:focus-within { border-color: var(--ob-accent); }
+	.artist-search input { appearance: none; width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--ob-text); font: inherit; outline: none; }
 	.artist-search input::-webkit-search-cancel-button { display: none; }
-	.artist-search input::placeholder { color: #c8b7be; }
+	.artist-search input::placeholder { color: var(--ob-muted); }
 	.clear-search { display: grid; min-width: 42px; min-height: 42px; margin-right: -10px; place-items: center; border-radius: 9px; }
 	.artist-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 8px; width: 100%; margin-top: 14px; }
 	.artist { display: grid; justify-items: center; align-content: start; gap: 8px; width: 100%; min-height: 72px; padding: 3px 2px; border-radius: 12px; }
 	.artist:disabled { opacity: .5; }
 	.portrait { position: relative; display: grid; place-items: center; width: min(100%, 76px); aspect-ratio: 1; border-radius: 50%; isolation: isolate; }
-	.initial { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; border-radius: 50%; background: #3a2731; color: #f9d4ba; font-size: 30px; font-weight: 700; }
+	.initial { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; border-radius: 50%; background: #3a2731; color: var(--ob-accent); font-size: 30px; font-weight: 700; }
 	.picture { position: absolute; inset: 0; z-index: 2; width: 100%; }
 	.picture :global(.artwork-stroke) { background: transparent; }
-	.artist[aria-pressed='true'] .portrait { outline: 2px solid #f9d4ba; outline-offset: 2px; }
-	.badge { z-index: 3; position: absolute; right: -2px; bottom: -1px; display: grid; width: 23px; aspect-ratio: 1; place-items: center; border: 1px solid #ffffff29; border-radius: 50%; color: #fff5ef; background: #261923; }
-	.artist[aria-pressed='true'] .badge { border-color: #f9d4ba; color: #311a24; background: #f9d4ba; }
-	.artist-name { max-width: 100%; color: #eee2e6; font-size: .76rem; line-height: 1.22; font-weight: 650; text-align: center; overflow-wrap: anywhere; }
+	.artist[aria-pressed='true'] .portrait { outline: 2px solid var(--ob-accent); outline-offset: 2px; }
+	.badge { z-index: 3; position: absolute; right: -2px; bottom: -1px; display: grid; width: 23px; aspect-ratio: 1; place-items: center; border: 1px solid #ffffff29; border-radius: 50%; color: var(--ob-text); background: #261923; }
+	.artist[aria-pressed='true'] .badge { border-color: var(--ob-accent); color: var(--ob-on-accent); background: var(--ob-accent); }
+	.artist-name { max-width: 100%; color: var(--ob-muted); font-size: .76rem; line-height: 1.22; font-weight: 650; text-align: center; overflow-wrap: anywhere; }
 	.chosen { display: flex; gap: 6px; width: 100%; overflow-x: auto; margin-top: 10px; }
-	.chosen button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding-inline: 10px; border: 1px solid #f9d4ba42; border-radius: 99px; color: #f9d4ba; white-space: nowrap; font-size: .76rem; }
-	.suggestion-title { margin-top: 19px; color: #eee2e6; font-weight: 650; font-size: .92rem; }
-	.status { padding-block: 20px; color: #c8b7be; font-size: .91rem; }
-	.retry { margin-inline-start: 4px; color: #f9d4ba; text-decoration: underline; }
+	.chosen button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding-inline: 10px; border: 1px solid #f9d4ba42; border-radius: 99px; color: var(--ob-accent); white-space: nowrap; font-size: .76rem; }
+	.suggestion-title { margin-top: 19px; color: var(--ob-muted); font-weight: 650; font-size: .92rem; }
+	.status { padding-block: 20px; color: var(--ob-muted); font-size: .91rem; }
+	.retry { margin-inline-start: 4px; color: var(--ob-accent); text-decoration: underline; }
 	@media (min-width: 820px) {
 		.artist-grid { gap: 14px 12px; }
 		.artist-name { font-size: .825rem; }

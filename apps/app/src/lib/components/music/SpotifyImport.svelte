@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { plural } from '$lib/format';
 	import { onDestroy, onMount } from 'svelte';
 	import { api, artistLine, type SpotifyImportDestination, type SpotifyImportRequest } from '$lib/ipc';
 	import { parseSpotifyPlaylists, previewSpotifyPlaylist, type SpotifyPlaylist, type SpotifyPreview } from '$lib/features/playlistImport/spotifyExport';
@@ -151,7 +152,7 @@
 					<select class="ot-field h-10 min-w-0 px-3" bind:value={selected} onchange={resetPreview} disabled={busy !== null}>
 						<option value={-1} disabled>Choose a playlist</option>
 						{#each playlists as playlist, i (i)}
-							<option value={i}>{playlist.title} · {playlist.tracks.length + playlist.unsupported} items{playlist.modified ? ` · ${playlist.modified}` : ''}</option>
+							<option value={i}>{playlist.title} · {plural(playlist.tracks.length + playlist.unsupported, 'item')}{playlist.modified ? ` · ${playlist.modified}` : ''}</option>
 						{/each}
 					</select>
 				</label>

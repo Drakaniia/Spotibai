@@ -319,5 +319,7 @@ export const player = new PlayerState();
 
 export function formatTime(sec: number): string {
 	const s = Math.max(0, Math.floor(sec));
-	return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+	const sec2 = String(s % 60).padStart(2, '0');
+	if (s < 3600) return `${Math.floor(s / 60)}:${sec2}`;
+	return `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${sec2}`;
 }

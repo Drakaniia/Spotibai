@@ -173,7 +173,7 @@
 			class="h-11 w-full rounded-pill border border-search-border bg-page pr-10 pl-9 type-body text-primary placeholder:text-tertiary [&::-webkit-search-cancel-button]:hidden"
 		/>
 		{#if query}
-			<button type="button" aria-label="Clear search" class="absolute right-2.5 grid size-5 place-items-center rounded-full bg-tertiary text-page" onclick={clearQuery}>
+			<button type="button" aria-label="Clear search" class="absolute right-2.5 grid size-5 place-items-center after:absolute after:-inset-2.5 after:content-[''] rounded-full bg-tertiary text-page" onclick={clearQuery}>
 				<X size={12} strokeWidth={3} />
 			</button>
 		{/if}

@@ -31,6 +31,7 @@
 		onremove?: () => void;
 	} = $props();
 
+	const name = $derived(track.title || 'Untitled');
 	const liked = $derived(library.isLiked(track.videoId));
 	const dl = $derived(track.videoId ? downloads.entry(track.videoId) : undefined);
 	const dlPercent = $derived(
@@ -57,7 +58,7 @@
 		data-current:bg-[color-mix(in_srgb,var(--systemPrimary)_12%,transparent)]
 		before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:border-t-[0.5px] before:border-t-divider
 		data-current:before:border-t-transparent [&[data-current]+&]:before:border-t-transparent
-		{showArtwork ? 'h-[56px] grid-cols-[minmax(0,1fr)_auto] rounded-[12px]' : 'h-[50px] grid-cols-[minmax(0,1fr)_auto] rounded-row'}"
+		{showArtwork ? 'min-h-[56px] grid-cols-[minmax(0,1fr)_auto] rounded-[12px]' : 'min-h-[50px] grid-cols-[minmax(0,1fr)_auto] rounded-row'}"
 	data-current={current || undefined}
 	role="listitem"
 	oncontextmenu={(e) => {
@@ -71,7 +72,7 @@
 				<Artwork src={track.thumbnail} width={40} radius="var(--radius-artwork-small)" />
 				{#if current}
 					<!-- The playing row's marker: a play glyph over the artwork. -->
-					<span class="absolute inset-0 grid place-items-center rounded-artwork-sm bg-[rgb(0_0_0/0.45)] text-white" aria-hidden="true">
+					<span class="absolute inset-0 grid place-items-center rounded-artwork-sm bg-scrim text-white" aria-hidden="true">
 						{#if playing}<PauseIcon size={18} />{:else}<PlayIcon size={18} />{/if}
 					</span>
 				{/if}
@@ -86,17 +87,17 @@
 			{/if}
 			<button
 				class="absolute inset-0 rounded-artwork-sm"
-				aria-label={playing ? `Pause ${track.title}` : `Play ${track.title}`}
+				aria-label={playing ? `Pause ${name}` : `Play ${name}`}
 				onclick={play}
 			></button>
 		</div>
 		<button class="flex min-w-0 flex-1 flex-col text-left" onclick={play} tabindex="-1">
 			<span class="flex min-w-0 items-center">
-				<span class="truncate type-body text-primary">{track.title}</span>
+				<span class="truncate type-body text-primary" title={name}>{name}</span>
 				{#if track.explicit}<ExplicitBadge />{/if}
 			</span>
 			{#if track.artists.length > 0 || track.plays}
-				<span class="truncate type-callout text-secondary">
+				<span class="truncate type-callout text-secondary" title={track.artists.map((a) => a.name).join(', ')}>
 					{#each track.artists as artist, i (`${artist.name}-${i}`)}
 						{#if i > 0}, {/if}
 						{#if artist.id}

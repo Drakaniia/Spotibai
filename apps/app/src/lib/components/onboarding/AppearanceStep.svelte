@@ -48,10 +48,10 @@
 <style>
 	.controls, .colors { width: 100%; }
 	.colors { min-width: 0; margin: 24px 0 0; padding: 0; border: 0; }
-	.colors legend { margin-bottom: 9px; color: #fff5ef; font-size: .92rem; font-weight: 650; }
+	.colors legend { margin-bottom: 9px; color: var(--ob-text); font-size: .92rem; font-weight: 650; }
 	.choices { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-	.artwork-color { min-height: 40px; padding-inline: 13px; border: 1px solid #ffffff2b; border-radius: 99px; color: #eee2e6; font-size: .82rem; font-weight: 650; }
-	.artwork-color[aria-pressed='true'] { color: #f9d4ba; border-color: #f9d4ba; background: #ffffff08; }
+	.artwork-color { min-height: 40px; padding-inline: 13px; border: 1px solid #ffffff2b; border-radius: 99px; color: var(--ob-muted); font-size: .82rem; font-weight: 650; }
+	.artwork-color[aria-pressed='true'] { color: var(--ob-accent); border-color: var(--ob-accent); background: #ffffff08; }
 	.swatch { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 50%; color: white; background: var(--swatch); box-shadow: inset 0 0 0 1px #ffffff29; }
-	.swatch[aria-pressed='true'] { outline: 2px solid #f9d4ba; outline-offset: 2px; }
+	.swatch[aria-pressed='true'] { outline: 2px solid var(--ob-accent); outline-offset: 2px; }
 </style>

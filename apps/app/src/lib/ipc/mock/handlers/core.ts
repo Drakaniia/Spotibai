@@ -22,6 +22,7 @@ import type {
 	Suggestions,
 	Track
 } from '$lib/ipc';
+import { plural } from '$lib/format';
 import { emit } from '../bus';
 import home from '../fixtures/home.json';
 import homeContinuation from '../fixtures/home_continuation.json';
@@ -125,7 +126,7 @@ function localPlaylistPage(p: LocalPlaylist): PlaylistPage {
 		id: p.id,
 		title: p.title,
 		subtitle: 'Playlist',
-		meta: `${p.tracks.length} songs`,
+		meta: plural(p.tracks.length, 'song'),
 		description: p.description,
 		thumbnail: p.tracks[0]?.thumbnail ?? null,
 		artists: [],

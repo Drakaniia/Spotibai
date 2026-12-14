@@ -92,11 +92,11 @@
 	const leavingPanel = $derived(panel === null && shownPanel !== null);
 
 	const transportButton =
-		'grid place-items-center rounded-full transition-[background-color,scale] duration-100 ease-in enabled:active:bg-quinary enabled:active:scale-90 disabled:opacity-40';
+		'grid place-items-center rounded-full transition-[background-color,scale] duration-100 ease-out enabled:active:bg-quinary enabled:active:scale-90 disabled:opacity-40';
 	// Shuffle and repeat, when on: full white on a soft fill with a dot under it (.ot-toggle).
 	const toggle = `${transportButton} ot-toggle size-9 text-tertiary aria-pressed:text-primary`;
 	const skip = `${transportButton} size-12 text-primary`;
-	const corner = 'absolute z-1 grid size-9 place-items-center rounded-full text-secondary transition-[background-color,color] duration-100 ease-in active:bg-quinary active:text-primary';
+	const corner = 'absolute z-1 grid size-9 place-items-center rounded-full text-secondary transition-[background-color,color] duration-100 ease-out active:bg-quinary active:text-primary';
 	const artworkLayer = 'pointer-events-none absolute inset-0 size-full rounded-[inherit] object-cover opacity-0 transition-opacity duration-300 ease-out';
 
 	function cancelPanelFlip() {

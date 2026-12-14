@@ -77,7 +77,7 @@
 				<MoreButton
 					label="More options for {item.title}"
 					open={menuOpen}
-					class="pointer-events-auto absolute top-2 right-2 bg-[rgb(0_0_0/0.55)] text-white hover:bg-[rgb(0_0_0/0.75)] hover:text-white group-hover/card:opacity-100"
+					class="pointer-events-auto absolute top-2 right-2 bg-media-chip text-white hover:bg-media-chip-hover hover:text-white group-hover/card:opacity-100"
 					onclick={openMenu}
 				/>
 			{/if}
@@ -101,7 +101,7 @@
 {#if kind === 'tracks'}
 	<!-- A song row inside a shelf: 40px art, title, byline; 55px tall. -->
 	<div
-		class="ot-track-lockup group/track grid h-[55px] grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-3 py-[7.5px] pr-1 pl-0"
+		class="ot-track-lockup group/track grid min-h-[55px] grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-3 py-[7.5px] pr-1 pl-0"
 		role="group"
 		oncontextmenu={(e) => {
 			if (!hasMenu) return;
@@ -127,9 +127,9 @@
 		<div class="flex min-w-0 flex-col gap-px px-1">
 			<div class="flex min-w-0 items-center type-body">
 				{#if href && !playable}
-					<a {href} class="min-w-0 truncate">{item.title}</a>
+					<a {href} class="min-w-0 truncate" title={item.title}>{item.title}</a>
 				{:else}
-					<button class="min-w-0 truncate text-left" onclick={onplay}>{item.title}</button>
+					<button class="min-w-0 truncate text-left" title={item.title} onclick={onplay}>{item.title}</button>
 				{/if}
 				{#if item.explicit}<ExplicitBadge />{/if}
 			</div>
@@ -156,13 +156,13 @@
 	>
 		<a href={href ?? '#'} class="ot-circle-lockup flex w-full min-w-0 flex-col items-center gap-2.5">
 			<Artwork src={item.thumbnail} width={width ?? 118} radius="50%" />
-			<span class="ot-circle-name max-w-full truncate text-center type-body">{item.title}</span>
+			<span class="ot-circle-name max-w-full truncate text-center type-body" title={item.title}>{item.title}</span>
 		</a>
 		{#if hasMenu}
 			<MoreButton
 				label="More options for {item.title}"
 				open={menuOpen}
-				class="absolute top-1.5 right-1.5 z-2 bg-[rgb(0_0_0/0.55)] text-white hover:bg-[rgb(0_0_0/0.75)] hover:text-white group-hover/circle:opacity-100"
+				class="absolute top-1.5 right-1.5 z-2 bg-media-chip text-white hover:bg-media-chip-hover hover:text-white group-hover/circle:opacity-100"
 				onclick={openMenu}
 			/>
 		{/if}
@@ -181,9 +181,9 @@
 		<div class={caption}>
 			<div class={title}>
 				{#if href}
-					<a {href} class="ot-link">{item.title}</a>
+					<a {href} class="ot-link" title={item.title}>{item.title}</a>
 				{:else}
-					<span>{item.title}</span>
+					<span title={item.title}>{item.title}</span>
 				{/if}
 				{#if item.explicit}<ExplicitBadge />{/if}
 			</div>

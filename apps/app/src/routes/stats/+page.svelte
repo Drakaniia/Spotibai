@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { plural } from '$lib/format';
 	import Flame from '@lucide/svelte/icons/flame';
 	import Play from '@lucide/svelte/icons/play';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
@@ -165,7 +166,7 @@
 					{#if wrapped.onRepeat}
 						<p class="mt-1 truncate text-[16px] font-bold text-primary">{wrapped.onRepeat.title}</p>
 						<p class="mt-0.5 truncate text-[12px] text-secondary">
-							{wrapped.onRepeat.plays} plays in one day · {wrapped.onRepeat.subtitle}
+							{plural(wrapped.onRepeat.plays, 'play')} in one day · {wrapped.onRepeat.subtitle}
 						</p>
 					{:else}
 						<p class="mt-1 text-[14px] text-secondary">Play a track twice in one day to unlock</p>
