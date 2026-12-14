@@ -67,7 +67,18 @@
 	let swapped = $state(false);
 	let leavingRect = $state<{ top: number; left: number; width: number; height: number } | null>(null);
 	let pulled = 0;
-	let drag: { id: number; y: number; dy: number } | null = null;
+	let drag: { id: number; x: number; y: number; dx: number; dy: number; axis: 'x' | 'y' | null; onCover: boolean } | null =
+		null;
+	// Which way the next cover slides in: 1 from the right (next), -1 from the left (previous).
+	let slideDir = $state<1 | -1>(1);
+	let slideReset: ReturnType<typeof setTimeout> | undefined;
+	function skipTo(dir: 1 | -1) {
+		slideDir = dir;
+		player.skip(dir);
+		// shortcut: auto-advance after a "previous" within 800ms still slides from the left; track skip origin in the store if that shows.
+		clearTimeout(slideReset);
+		slideReset = setTimeout(() => (slideDir = 1), 800);
+	}
 	let prevColumn: boolean | undefined;
 	let pendingFlip: PanelFlipSnapshot | null = null;
 	let panelAnims: Animation[] = [];
@@ -283,12 +294,29 @@
 
 	function dragStart(e: PointerEvent) {
 		if (e.pointerType !== 'touch' || !player.expanded || isControl(e.target)) return;
-		drag = { id: e.pointerId, y: e.clientY, dy: 0 };
+		const onCover = !player.isPodcast && !!cover?.contains(e.target as Node);
+		drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, axis: null, onCover };
 	}
 	function dragMove(e: PointerEvent) {
 		const d = drag;
 		if (!d || d.id !== e.pointerId || !root) return;
-		d.dy = Math.max(0, e.clientY - d.y);
+		const rawX = e.clientX - d.x;
+		const rawY = e.clientY - d.y;
+		if (!d.axis) {
+			if (Math.max(Math.abs(rawX), Math.abs(rawY)) < 8) return;
+			// Sideways on the cover skips tracks; anything else pulls the sheet down.
+			d.axis = d.onCover && Math.abs(rawX) > Math.abs(rawY) ? 'x' : 'y';
+		}
+		if (d.axis === 'x') {
+			if (!root.hasPointerCapture(e.pointerId)) root.setPointerCapture(e.pointerId);
+			d.dx = rawX;
+			if (cover) {
+				cover.style.transition = 'none';
+				cover.style.translate = `${rawX}px 0`;
+			}
+			return;
+		}
+		d.dy = Math.max(0, rawY);
 		if (d.dy > 8 && !root.hasPointerCapture(e.pointerId)) root.setPointerCapture(e.pointerId);
 		root.dataset.dragging = '';
 		root.style.translate = `0 ${d.dy}px`;
@@ -297,6 +325,18 @@
 		const d = drag;
 		if (!d || d.id !== e.pointerId || !root) return;
 		drag = null;
+		if (d.axis === 'x') {
+			const el = cover;
+			if (el) {
+				const swiped = Math.abs(d.dx) > Math.min(80, el.offsetWidth * 0.25);
+				// A committed swipe snaps back instantly; the new cover slides in from that side.
+				el.style.transition = swiped ? 'none' : 'translate 0.25s var(--ot-ease-settle)';
+				el.style.translate = '';
+				setTimeout(() => (el.style.transition = ''), 260);
+				if (swiped) skipTo(d.dx < 0 ? 1 : -1);
+			}
+			return;
+		}
 		delete root.dataset.dragging;
 		if (d.dy > Math.min(140, innerHeight * 0.18)) {
 			pulled = d.dy;
@@ -374,6 +414,7 @@
 							{#key track.thumbnail}
 								{@const glowSrc = sizedArtwork(track.thumbnail, 60)}
 								{@const coverSrc = sizedArtwork(track.thumbnail, 600)}
+								<div class="absolute inset-0 rounded-[inherit] {slideDir < 0 ? 'ot-slide-prev' : 'ot-slide-next'}">
 								<!-- The radiosity glow: a small copy, blurred and saturated, behind the artwork. -->
 								<img
 									class="{artworkLayer} -z-1 translate-y-2 scale-96 blur-[20px] saturate-200 data-loaded:opacity-40 {column ? 'max-md:!opacity-0' : ''}"
@@ -391,6 +432,7 @@
 									decoding="async"
 									use:trackLoaded={coverSrc}
 								/>
+								</div>
 							{/key}
 						{/if}
 						{#if column}
@@ -486,7 +528,7 @@
 								<span class="type-[600_10px/10px] text-secondary">15</span>
 							</button>
 						{:else}
-							<button class={skip} aria-label="Previous" onclick={() => player.skip(-1)}>
+							<button class={skip} aria-label="Previous" onclick={() => skipTo(-1)}>
 								<BackwardIcon size={40} />
 							</button>
 						{/if}
@@ -497,7 +539,7 @@
 								<span class="type-[600_10px/10px] text-secondary">30</span>
 							</button>
 						{:else}
-							<button class={skip} aria-label="Next" onclick={() => player.skip(1)}>
+							<button class={skip} aria-label="Next" onclick={() => skipTo(1)}>
 								<ForwardIcon size={40} />
 							</button>
 						{/if}
