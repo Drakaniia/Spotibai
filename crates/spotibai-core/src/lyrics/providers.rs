@@ -207,22 +207,7 @@ impl LyricsRepository {
                 .await
             {
                 if let Ok(Value::Array(hits)) = serde_json::from_str::<Value>(&body) {
-                    synced = hits
-                        .into_iter()
-                        .filter(|h| {
-                            h.get("syncedLyrics")
-                                .and_then(Value::as_str)
-                                .is_some_and(|s| !s.trim().is_empty())
-                        })
-                        .min_by_key(|h| {
-                            let d = h.get("duration").and_then(Value::as_f64).unwrap_or(0.0);
-                            (d - secs as f64).abs() as u64
-                        })
-                        .and_then(|h| {
-                            h.get("syncedLyrics")
-                                .and_then(Value::as_str)
-                                .map(ToOwned::to_owned)
-                        });
+                    synced = pick_lrclib_hit(&hits, secs);
                 }
             }
         }
@@ -331,7 +316,7 @@ impl LyricsRepository {
 
         for source_id in &active {
             if let Some((_, slot)) = results.iter_mut().find(|(id, _)| *id == source_id.as_str()) {
-                if let Some(parsed) = slot.take() {
+                if let Some(parsed) = slot.take().filter(|p| fits_duration(p, cleaned.duration_ms)) {
                     return Some(to_result(source_id, parsed));
                 }
             }
@@ -362,6 +347,45 @@ fn lrclib_clean(s: &str) -> String {
     } else {
         collapsed
     }
+}
+
+/// Max gap between track length and an lrclib search hit's length before it counts as another song or version.
+const LRCLIB_DURATION_TOLERANCE_SECS: f64 = 10.0;
+/// Slack for the last lyric line landing after the track ends (fade-outs, rounding).
+const LYRICS_END_SLACK_MS: f64 = 5_000.0;
+
+/// Closest-duration synced hit within tolerance; with unknown duration, lrclib's own relevance order wins.
+fn pick_lrclib_hit(hits: &[Value], secs: u64) -> Option<String> {
+    let synced = |h: &Value| {
+        h.get("syncedLyrics")
+            .and_then(Value::as_str)
+            .filter(|s| !s.trim().is_empty())
+            .map(ToOwned::to_owned)
+    };
+    if secs == 0 {
+        return hits.iter().find_map(synced);
+    }
+    hits.iter()
+        .filter_map(|h| {
+            let d = h.get("duration").and_then(Value::as_f64)?;
+            let gap = (d - secs as f64).abs();
+            (gap <= LRCLIB_DURATION_TOLERANCE_SECS).then_some((gap, synced(h)?))
+        })
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+        .map(|(_, lrc)| lrc)
+}
+
+/// Rejects lyrics whose timeline runs past the end of the track: they belong to another song or version.
+fn fits_duration(parsed: &ParsedLyrics, duration_ms: u64) -> bool {
+    if duration_ms == 0 {
+        return true;
+    }
+    let last_ms = parsed
+        .lines
+        .iter()
+        .filter_map(|l| l.get("timeMs").and_then(Value::as_f64))
+        .fold(0.0, f64::max);
+    last_ms <= duration_ms as f64 + LYRICS_END_SLACK_MS
 }
 
 fn from_ttml(doc: &str) -> Option<ParsedLyrics> {
@@ -449,6 +473,28 @@ mod tests {
         assert!(res.ttml.contains("Hello world"));
         // Leading instrumental gap inserted before 10s first line.
         assert_eq!(res.lines[0].get("text").and_then(Value::as_str), Some(""));
+    }
+
+    #[test]
+    fn lrclib_hit_respects_duration() {
+        let hits = vec![
+            serde_json::json!({ "duration": 95.0, "syncedLyrics": "[00:01.00]short" }),
+            serde_json::json!({ "duration": 212.0, "syncedLyrics": "[00:01.00]right" }),
+            serde_json::json!({ "duration": 210.0, "syncedLyrics": "" }),
+        ];
+        // Unknown duration: first synced hit, not the shortest.
+        assert_eq!(pick_lrclib_hit(&hits, 0).as_deref(), Some("[00:01.00]short"));
+        assert_eq!(pick_lrclib_hit(&hits, 210).as_deref(), Some("[00:01.00]right"));
+        // Nothing within tolerance: no lyrics beats wrong lyrics.
+        assert_eq!(pick_lrclib_hit(&hits, 400), None);
+    }
+
+    #[test]
+    fn rejects_lyrics_longer_than_track() {
+        let parsed = from_provider("[00:10.00]a\n[04:00.00]b").unwrap();
+        assert!(fits_duration(&parsed, 0));
+        assert!(fits_duration(&parsed, 240_000));
+        assert!(!fits_duration(&parsed, 180_000));
     }
 
     #[test]
