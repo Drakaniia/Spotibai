@@ -21,6 +21,17 @@
 	let remaining: HTMLSpanElement | undefined = $state();
 	let drag = $state<number | null>(null);
 
+	// Visualizer motion state lives outside the draw effect: that effect re-runs on every
+	// ~450 ms position report, and resetting here made the waves pulse at that rate, off-beat.
+	const lowXV: [number, number] = [0, 0];
+	const midXV: [number, number] = [0, 0];
+	const highXV: [number, number] = [0, 0];
+	let seeded = false;
+	let paceS = 0;
+	let waveClock = 0;
+	let ampScale = 1;
+	let lastNow = 0;
+
 	const duration = $derived(Math.max(0, player.durationSec));
 	const reducedMotion = new MediaQuery('(prefers-reduced-motion: reduce)');
 	const motionOn = $derived(!settings.reducedMotion && !reducedMotion.current);
@@ -123,14 +134,6 @@
 		const useSpectrum = spectrum && visible;
 		const moving = (player.playing || drag !== null) && visible;
 
-		const lowXV: [number, number] = [0, 0];
-		const midXV: [number, number] = [0, 0];
-		const highXV: [number, number] = [0, 0];
-		let seeded = false;
-		let paceS = 0;
-		let waveClock = 0;
-		let ampScale = drag !== null ? 1.2 / 13 : 1;
-		let lastNow = 0;
 		let frame = 0;
 
 		const draw = (now = performance.now()) => {

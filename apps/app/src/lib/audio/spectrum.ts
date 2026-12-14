@@ -51,6 +51,8 @@ let capturedTrack: MediaStreamTrack | null = null;
 let mediaElementAttached = false;
 let resumePending = false;
 let desktopFailed = false;
+let desktopHopAcc = 0;
+let desktopLast: SpectrumLevels | null = null;
 
 // Android slice queue state
 const sliceQueue: AndroidLevelSlice[] = [];
@@ -206,9 +208,16 @@ function bandMeanDb(freq: Float32Array, bins: Int32Array, band: number): number 
 function readDesktop(dtSec: number): SpectrumLevels | null {
 	const audio = getDesktopAudioElement() as CapturableAudio | null;
 	if (!audio || audio.paused || desktopFailed) return null;
-	if (!ensureDesktopTap(audio) || !analyserMain || !analyserBass || !mainFreq || !bassFreq || !timeData || !mainBins || !bassBins) {
+	if (!ensureDesktopTap(audio) || !ctx || !analyserMain || !analyserBass || !mainFreq || !bassFreq || !timeData || !mainBins || !bassBins) {
 		return null;
 	}
+
+	// Onset thresholds assume Android's 1024-frame hop; per display frame (esp. 120+ Hz)
+	// the dB rise per step is too small to register hits, so step at the same cadence.
+	const hop = FFT_MAIN / ctx.sampleRate;
+	desktopHopAcc += dtSec;
+	if (desktopLast && desktopHopAcc < hop) return desktopLast;
+	desktopHopAcc = Math.min(Math.max(0, desktopHopAcc - hop), hop);
 
 	analyserMain.getFloatFrequencyData(mainFreq);
 	analyserBass.getFloatFrequencyData(bassFreq);
@@ -231,8 +240,9 @@ function readDesktop(dtSec: number): SpectrumLevels | null {
 		}
 	}
 
-	const out = analyzer.step(bandDbBuf, rms, dtSec);
-	return { tLow: out.tLow, tMid: out.tMid, tHigh: out.tHigh, pace: out.pace };
+	const out = analyzer.step(bandDbBuf, rms, hop);
+	desktopLast = { tLow: out.tLow, tMid: out.tMid, tHigh: out.tHigh, pace: out.pace };
+	return desktopLast;
 }
 
 function scheduleAndroidPoll() {
@@ -328,11 +338,14 @@ export function readSpectrum(
 		lastAndroidSliceMs = -Infinity;
 		lastFrameMs = 0;
 		lastFrameResult = null;
+		desktopLast = null;
+		desktopHopAcc = 0;
 	}
 
 	if (!playing || holders === 0) {
 		lastFrameMs = nowMs;
 		lastFrameResult = null;
+		desktopLast = null;
 		return null;
 	}
 
