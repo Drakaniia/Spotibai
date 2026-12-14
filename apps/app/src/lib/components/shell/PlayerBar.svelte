@@ -59,7 +59,7 @@
 						{track.title}
 					</button>
 				{/if}
-				<span class="truncate text-[12px] {player.error ? 'text-red' : 'text-secondary'}">
+				<span class="truncate text-[12px] {player.error ? 'text-red' : 'text-secondary'}" title={player.error ?? undefined}>
 					{#if player.error}
 						{player.error}
 					{:else}
