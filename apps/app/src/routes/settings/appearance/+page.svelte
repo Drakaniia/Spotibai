@@ -65,6 +65,12 @@
 			checked={!settings.reducedMotion}
 			onchange={(v) => settings.setReducedMotion(!v)}
 		/>
+		<Toggle
+			label="Seek bar visualizer"
+			detail="Three sound-reactive wave layers along the seek bar while playing. Off when animations are off."
+			checked={settings.seekbarVisualizer}
+			onchange={(v) => settings.setSeekbarVisualizer(v)}
+		/>
 	</section>
 	<p class={settingsUi.footer}>Saved on this device.</p>
 </div>

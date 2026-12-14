@@ -30,6 +30,7 @@ use spotibai_core::podcasts::{
 use spotibai_core::cast::CastTarget;
 use spotibai_core::radio::{RadioService, RadioStation, make_custom_station};
 use spotibai_core::recognize::{self, RecognizedTrack};
+use spotibai_core::recs::RecsService;
 use spotibai_core::stats::{
     self, Badge, ReplayRange, ReplaySummary, WrappedPeriod, WrappedSummary,
 };
@@ -46,6 +47,7 @@ struct AppState {
     catalog: CatalogService,
     podcasts: PodcastService,
     radio: RadioService,
+    recs: RecsService,
     library: Arc<LibraryStore>,
     lyrics: LyricsRepository,
     auth: AuthController,
@@ -58,6 +60,12 @@ struct AppState {
 
 #[tauri::command]
 async fn get_home(state: State<'_, AppState>) -> Result<HomePage, String> {
+    // Our own recommendations; YouTube Music's home only when they come up empty.
+    match state.recs.home(state.catalog.client(), &state.library).await {
+        Ok(page) if !page.shelves.is_empty() => return Ok(page),
+        Ok(_) => {}
+        Err(e) => eprintln!("home recommendations failed: {e}"),
+    }
     state.catalog.home().await.map_err(|e| e.to_string())
 }
 
@@ -1078,6 +1086,7 @@ pub fn run() {
                 catalog,
                 podcasts,
                 radio: RadioService::new(),
+                recs: RecsService::new(),
                 library,
                 lyrics: LyricsRepository::new(),
                 auth,

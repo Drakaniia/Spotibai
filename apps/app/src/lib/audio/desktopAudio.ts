@@ -25,6 +25,11 @@ type DesktopCommand =
 	| { type: 'setVolume'; volume: number; muted: boolean };
 
 let started = false;
+let desktopAudioEl: HTMLAudioElement | null = null;
+
+export function getDesktopAudioElement(): HTMLAudioElement | null {
+	return desktopAudioEl;
+}
 
 export async function startDesktopAudio(): Promise<void> {
 	if (
@@ -39,6 +44,7 @@ export async function startDesktopAudio(): Promise<void> {
 
 	const audio = new Audio();
 	audio.preload = 'auto';
+	desktopAudioEl = audio;
 	audioOutput.register(audio);
 	let holdNext = false;
 
@@ -130,6 +136,7 @@ export async function startDesktopAudio(): Promise<void> {
 				currentVideoId = cmd.videoId ?? null;
 				fallbackDurationMs = Math.max(0, cmd.durationMs ?? 0);
 				pendingSeekMs = cmd.startPositionMs && cmd.startPositionMs > 0 ? cmd.startPositionMs : null;
+				audio.crossOrigin = cmd.url.startsWith('http://127.0.0.1:') ? 'anonymous' : null;
 				audio.src = cmd.url;
 				audio.load();
 				if ('mediaSession' in navigator && typeof MediaMetadata !== 'undefined') {

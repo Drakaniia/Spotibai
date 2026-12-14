@@ -82,6 +82,27 @@
 .ot-wave-line { display: none; stroke-width: calc(8px * var(--thick)); transition: color 0.12s, stroke-width 0.16s var(--ot-ease-emph); }
 .ot-wave[data-wavy] .ot-wave-line { display: block; }
 .ot-wave[data-wavy] .ot-wave-flat { visibility: hidden; }
+.ot-wave-spectrum {
+  display: none;
+  overflow: visible;
+  translate: 0 -50%;
+  --p: calc(var(--progress) * 100%);
+  -webkit-mask-image:
+    linear-gradient(to right, transparent 0px, #000 32px, #000 calc(100% - 32px), transparent 100%),
+    linear-gradient(to right, #000 calc(var(--p) - 28px), rgb(0 0 0 / 0.38) calc(var(--p) + 28px));
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent 0px, #000 32px, #000 calc(100% - 32px), transparent 100%),
+    linear-gradient(to right, #000 calc(var(--p) - 28px), rgb(0 0 0 / 0.38) calc(var(--p) + 28px));
+  mask-composite: intersect;
+}
+.ot-wave[data-spectrum] .ot-wave-spectrum { display: block; }
+.ot-wave[data-spectrum] .ot-wave-flat,
+.ot-wave[data-spectrum] .ot-wave-line { display: none; }
+.ot-wave-layer-1 { fill: color-mix(in srgb, var(--ot-seed) 55%, var(--systemPrimary)); opacity: 0.35; }
+.ot-wave-layer-2 { fill: color-mix(in srgb, var(--keyColor) 70%, var(--ot-seed)); opacity: 0.65; }
+.ot-wave-layer-3 { fill: var(--keyColor); opacity: 0.92; }
+[data-full-screen] .ot-wave-layer-3 { fill: var(--ot-key-on-dark); }
 .ot-wave[data-dragging] { --thick: 1; }
 @media (hover: hover) { .ot-wave:hover { --thick: 1; } }
 .ot-wave[data-dragging] > :not(.ot-wave-rest) { color: var(--systemPrimary); }

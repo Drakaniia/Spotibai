@@ -68,6 +68,7 @@ export interface PersistedSettings {
 	artworkAccent: boolean;
 	seedColor: string;
 	reducedMotion: boolean;
+	seekbarVisualizer: boolean;
 	lyricsOrder: string[];
 	lyricsDisabled: string[];
 	wordHighlight: boolean;
@@ -87,6 +88,7 @@ export function defaultSettings(): PersistedSettings {
 		artworkAccent: true,
 		seedColor: '#e53935',
 		reducedMotion: false,
+		seekbarVisualizer: true,
 		lyricsOrder: [...DEFAULT_ORDER],
 		lyricsDisabled: [],
 		wordHighlight: true,
@@ -133,6 +135,10 @@ function loadFromStorage(): PersistedSettings {
 					: base.seedColor,
 			reducedMotion:
 				typeof parsed.reducedMotion === 'boolean' ? parsed.reducedMotion : base.reducedMotion,
+			seekbarVisualizer:
+				typeof parsed.seekbarVisualizer === 'boolean'
+					? parsed.seekbarVisualizer
+					: base.seekbarVisualizer,
 			lyricsOrder: normalizeOrder(parsed.lyricsOrder),
 			lyricsDisabled: Array.isArray(parsed.lyricsDisabled)
 				? parsed.lyricsDisabled.filter((id): id is string => typeof id === 'string' && valid.has(id))
@@ -157,6 +163,7 @@ export class SettingsState {
 	artworkAccent = $state(true);
 	seedColor = $state('#e53935');
 	reducedMotion = $state(false);
+	seekbarVisualizer = $state(true);
 	lyricsOrder = $state<string[]>([...DEFAULT_ORDER]);
 	lyricsDisabled = $state<string[]>([]);
 	wordHighlight = $state(true);
@@ -175,6 +182,7 @@ export class SettingsState {
 		this.artworkAccent = s.artworkAccent;
 		this.seedColor = s.seedColor;
 		this.reducedMotion = s.reducedMotion;
+		this.seekbarVisualizer = s.seekbarVisualizer;
 		this.lyricsOrder = s.lyricsOrder;
 		this.lyricsDisabled = s.lyricsDisabled;
 		this.wordHighlight = s.wordHighlight;
@@ -191,6 +199,7 @@ export class SettingsState {
 			artworkAccent: this.artworkAccent,
 			seedColor: this.seedColor,
 			reducedMotion: this.reducedMotion,
+			seekbarVisualizer: this.seekbarVisualizer,
 			lyricsOrder: [...this.lyricsOrder],
 			lyricsDisabled: [...this.lyricsDisabled],
 			wordHighlight: this.wordHighlight,
@@ -239,6 +248,11 @@ export class SettingsState {
 
 	setReducedMotion(value: boolean) {
 		this.reducedMotion = value;
+		this.#save();
+	}
+
+	setSeekbarVisualizer(value: boolean) {
+		this.seekbarVisualizer = value;
 		this.#save();
 	}
 
