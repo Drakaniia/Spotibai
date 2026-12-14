@@ -197,7 +197,10 @@
 						: 'text-secondary hover:bg-quinary/60 hover:text-primary'}"
 				>
 					{#if 'thumbnail' in pl && pl.thumbnail}
-						<Artwork src={pl.thumbnail} width={28} radius="6px" class="!size-7 flex-none" />
+						<!-- Sized wrapper: Artwork is w-full, so the box, not a class override, sets its size. -->
+						<span class="size-7 flex-none overflow-hidden rounded-md">
+							<Artwork src={pl.thumbnail} width={28} radius="6px" />
+						</span>
 					{:else}
 						<span class="grid size-7 flex-none place-items-center rounded-md bg-quinary text-tertiary">
 							<ListMusic size={14} />
