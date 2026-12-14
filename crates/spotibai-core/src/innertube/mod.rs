@@ -26,7 +26,7 @@ use crate::innertube::clients::{
 };
 use crate::innertube::potoken::PoTokenPair;
 
-const PROBE_RANGE_BYTES: usize = 2 * 1024 * 1024;
+const PROBE_RANGE_BYTES: usize = 64 * 1024;
 const PROBE_READ_BYTES: usize = 16 * 1024;
 
 #[derive(Debug, Error)]
@@ -147,6 +147,8 @@ pub struct InnertubeClient {
     http: Client,
     prober: Client,
     visitor_data: Arc<RwLock<Option<String>>>,
+    /// Separate www.youtube.com/sw.js_data visitorData for /player so WEB_REMIX browse/auth doesn't trigger FAILED_PRECONDITION.
+    player_visitor_data: Arc<RwLock<Option<String>>>,
     cookie: Arc<RwLock<Option<String>>>,
     scope: Arc<RwLock<Option<SessionScope>>>,
     scope_lock: Arc<Mutex<()>>,
@@ -168,14 +170,15 @@ impl InnertubeClient {
             .build()
             .expect("reqwest client build");
         let prober = Client::builder()
-            .connect_timeout(Duration::from_secs(6))
-            .timeout(Duration::from_secs(6))
+            .connect_timeout(Duration::from_secs(10))
+            .timeout(Duration::from_secs(10))
             .build()
             .expect("reqwest prober build");
         Self {
             http,
             prober,
             visitor_data: Arc::new(RwLock::new(None)),
+            player_visitor_data: Arc::new(RwLock::new(None)),
             cookie: Arc::new(RwLock::new(None)),
             scope: Arc::new(RwLock::new(None)),
             scope_lock: Arc::new(Mutex::new(())),
@@ -242,13 +245,7 @@ impl InnertubeClient {
         }
     }
 
-    /// Mints or returns the cached Google visitorData token via `sw.js_data`.
-    pub async fn ensure_visitor_data(&self, refresh: bool) -> Result<Option<String>, InnertubeError> {
-        if !refresh {
-            if let Some(existing) = self.visitor_data.read().await.clone() {
-                return Ok(Some(existing));
-            }
-        }
+    async fn fetch_sw_visitor_data(&self) -> Result<Option<String>, InnertubeError> {
         let body = self
             .http
             .get("https://www.youtube.com/sw.js_data")
@@ -262,9 +259,32 @@ impl InnertubeClient {
             .map(|(_, rest)| rest)
             .unwrap_or_else(|| body.get(5..).unwrap_or(&body));
         let parsed: Value = serde_json::from_str(trimmed)?;
-        let found = find_visitor_data(&parsed);
+        Ok(find_visitor_data(&parsed))
+    }
+
+    /// Mints or returns the cached Google visitorData token via `sw.js_data`.
+    pub async fn ensure_visitor_data(&self, refresh: bool) -> Result<Option<String>, InnertubeError> {
+        if !refresh {
+            if let Some(existing) = self.visitor_data.read().await.clone() {
+                return Ok(Some(existing));
+            }
+        }
+        let found = self.fetch_sw_visitor_data().await?;
         if let Some(ref v) = found {
             *self.visitor_data.write().await = Some(v.clone());
+        }
+        Ok(found)
+    }
+
+    async fn ensure_player_visitor_data(&self, refresh: bool) -> Result<Option<String>, InnertubeError> {
+        if !refresh {
+            if let Some(existing) = self.player_visitor_data.read().await.clone() {
+                return Ok(Some(existing));
+            }
+        }
+        let found = self.fetch_sw_visitor_data().await?;
+        if let Some(ref v) = found {
+            *self.player_visitor_data.write().await = Some(v.clone());
         }
         Ok(found)
     }
@@ -606,7 +626,10 @@ impl InnertubeClient {
         client: &PlayerClient,
         po_token: Option<&str>,
     ) -> Result<Value, InnertubeError> {
-        let visitor = self.visitor_data.read().await.clone();
+        let visitor = match self.player_visitor_data.read().await.clone() {
+            Some(v) => Some(v),
+            None => self.visitor_data.read().await.clone(),
+        };
         let mut client_ctx = json!({
             "clientName": client.client_name,
             "clientVersion": client.client_version,
@@ -694,7 +717,28 @@ impl InnertubeClient {
         po_token: Option<&PoTokenPair>,
         quality: StreamQuality,
     ) -> Result<ResolvedStream, InnertubeError> {
-        let _ = self.ensure_visitor_data(false).await;
+        let had_cached = self.player_visitor_data.read().await.is_some();
+        let _ = self.ensure_player_visitor_data(false).await;
+        match self.try_resolve_stream_with(video_id, po_token, quality).await {
+            Ok(stream) => Ok(stream),
+            Err(first_err) => {
+                // Retry once with a fresh sw.js_data visitorData if the cached one was stale or rejected.
+                if had_cached && self.ensure_player_visitor_data(true).await.is_ok() {
+                    self.try_resolve_stream_with(video_id, po_token, quality)
+                        .await
+                } else {
+                    Err(first_err)
+                }
+            }
+        }
+    }
+
+    async fn try_resolve_stream_with(
+        &self,
+        video_id: &str,
+        po_token: Option<&PoTokenPair>,
+        quality: StreamQuality,
+    ) -> Result<ResolvedStream, InnertubeError> {
         let mut errors = Vec::new();
 
         for &client in STREAM_CLIENTS {
@@ -800,7 +844,7 @@ impl InnertubeClient {
     /// A muted video rendition (≤720p, H.264 preferred for `<video>`) from the native clients,
     /// for a picture synced to the audio the player is sounding.
     pub async fn video_stream(&self, video_id: &str) -> Result<VideoStream, InnertubeError> {
-        let _ = self.ensure_visitor_data(false).await;
+        let _ = self.ensure_player_visitor_data(false).await;
         let mut errors = Vec::new();
         for &client in STREAM_CLIENTS.iter().filter(|c| c.origin.is_none()) {
             let resp = match self.player(video_id, client, None).await {
@@ -1383,6 +1427,19 @@ mod tests {
         });
         let ranked = rank_audio_formats(&resp);
         assert_eq!(ranked[0].url, "https://b");
+    }
+
+    #[tokio::test]
+    async fn player_visitor_data_isolated_from_music_cookie_reset() {
+        let client = InnertubeClient::new();
+        *client.visitor_data.write().await = Some("music_vd".into());
+        *client.player_visitor_data.write().await = Some("player_vd".into());
+        client.set_cookie(Some("SAPISID=abc".into())).await;
+        assert!(client.visitor_data.read().await.is_none());
+        assert_eq!(
+            client.player_visitor_data.read().await.as_deref(),
+            Some("player_vd")
+        );
     }
 
     #[tokio::test]

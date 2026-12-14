@@ -136,9 +136,9 @@ pub const ANDROID_VR: PlayerClient = PlayerClient {
 
 pub const ANDROID_VR_LEGACY: PlayerClient = PlayerClient {
     client_name: "ANDROID_VR",
-    client_version: "1.43.32",
+    client_version: "1.64.20",
     client_id: "28",
-    user_agent: "com.google.android.apps.youtube.vr.oculus/1.43.32 (Linux; U; Android 12; en_US; Quest 3; Build/SQ3A.220605.009.A1; Cronet/107.0.5284.2)",
+    user_agent: "com.google.android.apps.youtube.vr.oculus/1.64.20 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip",
     os_name: Some("Android"),
     os_version: Some("12L"),
     device_make: Some("Oculus"),
@@ -150,9 +150,9 @@ pub const ANDROID_VR_LEGACY: PlayerClient = PlayerClient {
 
 pub const IOS: PlayerClient = PlayerClient {
     client_name: "IOS",
-    client_version: "21.26.4",
+    client_version: "20.10.4",
     client_id: "5",
-    user_agent: "com.google.ios.youtube/21.26.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",
+    user_agent: "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",
     os_name: Some("iPhone"),
     os_version: Some("18.3.2.22D82"),
     device_make: Some("Apple"),
@@ -238,9 +238,9 @@ pub const VISIONOS: PlayerClient = PlayerClient {
 pub const STREAM_CLIENTS: &[&PlayerClient] = &[
     &VISIONOS,
     &ANDROID_VR,
+    &IOS,
+    &ANDROID_VR_LEGACY,
     &ANDROID_MUSIC,
     &TVHTML5,
-    &ANDROID_VR_LEGACY,
-    &IOS,
     &IOS_RECENT,
 ];
