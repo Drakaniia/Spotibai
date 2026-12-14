@@ -1,0 +1,281 @@
+//! A personal taste model built only from local listening, in the spirit of
+//! Last.fm scrobbles and ListenBrainz co-listens. It re-ranks autoplay
+//! candidates so the next song follows what this user finishes, skips and
+//! plays together.
+
+use std::collections::{HashMap, HashSet};
+
+use crate::catalog::types::Track;
+use crate::stats::{PlayRecord, main_artist};
+
+use super::matching::normalize;
+
+const HOUR_MS: i64 = 3600 * 1000;
+const DAY_MS: i64 = 24 * HOUR_MS;
+/// Plays lose half their weight every 30 days.
+const HALF_LIFE_MS: f64 = 30.0 * DAY_MS as f64;
+/// Under this much listening, a play that did not finish counts as a skip.
+const SKIP_MS: i64 = 30_000;
+/// A gap longer than this between plays starts a new listening session.
+const SESSION_GAP_MS: i64 = 30 * 60 * 1000;
+/// Songs heard this recently are not offered again.
+const REPEAT_GAP_MS: i64 = 6 * HOUR_MS;
+/// Co-listened songs heard this recently are not brought back from history.
+const RECALL_GAP_MS: i64 = 3 * DAY_MS;
+/// Songs from history mixed into one autoplay batch, and where they go.
+const RECALL_SLOTS: [usize; 3] = [2, 5, 8];
+
+/// Score weights. The source's own order stays the strongest single signal.
+const W_ORDER: f64 = 1.0;
+const W_ARTIST: f64 = 0.8;
+const W_COLISTEN: f64 = 0.6;
+const W_SKIPPY_ARTIST: f64 = 0.7;
+
+#[derive(Default)]
+pub struct TasteProfile {
+    /// Decayed listening weight per artist, 0..1 relative to the favourite.
+    artist_affinity: HashMap<String, f64>,
+    /// Share of an artist's plays that were skips, for artists with 3+ plays.
+    artist_skip_rate: HashMap<String, f64>,
+    /// Songs skipped twice or more and never finished.
+    disliked: HashSet<String>,
+    /// Songs heard in the last few hours.
+    recent: HashSet<String>,
+    /// For each artist: other artists heard in the same sessions, with weight.
+    colisten_artists: HashMap<String, HashMap<String, f64>>,
+    /// For each artist: songs heard in the same sessions, with weight, and last play time.
+    colisten_tracks: HashMap<String, HashMap<String, (f64, i64, Track)>>,
+}
+
+impl TasteProfile {
+    /// `history` must be ordered oldest first, as `list_play_records` returns it.
+    pub fn build(history: &[PlayRecord], liked: &[Track], now_ms: i64) -> Self {
+        let mut profile = Self::default();
+        let mut plays: HashMap<String, (u32, u32)> = HashMap::new();
+        let mut track_stats: HashMap<&str, (u32, bool)> = HashMap::new();
+
+        for record in history {
+            let artist = artist_key(&record.track);
+            let skipped = is_skip(record);
+            let entry = plays.entry(artist.clone()).or_default();
+            entry.0 += 1;
+            entry.1 += u32::from(skipped);
+            let track = track_stats.entry(&record.track.video_id).or_default();
+            track.0 += u32::from(skipped);
+            track.1 |= !skipped;
+            if !skipped {
+                *profile.artist_affinity.entry(artist).or_default() += decay(now_ms - record.played_at);
+            }
+            if now_ms - record.played_at < REPEAT_GAP_MS {
+                profile.recent.insert(record.track.video_id.clone());
+            }
+        }
+        for track in liked {
+            *profile.artist_affinity.entry(artist_key(track)).or_default() += 2.0;
+        }
+        normalize_max(&mut profile.artist_affinity);
+        profile.artist_skip_rate = plays
+            .into_iter()
+            .filter(|(_, (total, _))| *total >= 3)
+            .map(|(artist, (total, skips))| (artist, f64::from(skips) / f64::from(total)))
+            .collect();
+        profile.disliked = track_stats
+            .into_iter()
+            .filter(|(_, (skips, finished))| *skips >= 2 && !finished)
+            .map(|(id, _)| id.to_owned())
+            .collect();
+
+        for session in sessions(history) {
+            let kept: Vec<&PlayRecord> = session.into_iter().filter(|r| !is_skip(r)).collect();
+            let artists: HashSet<String> = kept.iter().map(|r| artist_key(&r.track)).collect();
+            let weight = decay(now_ms - kept.last().map_or(now_ms, |r| r.played_at));
+            for artist in &artists {
+                let co = profile.colisten_artists.entry(artist.clone()).or_default();
+                for other in artists.iter().filter(|other| *other != artist) {
+                    *co.entry(other.clone()).or_default() += weight;
+                }
+                let songs = profile.colisten_tracks.entry(artist.clone()).or_default();
+                for record in kept.iter().filter(|r| artist_key(&r.track) != *artist) {
+                    let song = songs
+                        .entry(record.track.video_id.clone())
+                        .or_insert_with(|| (0.0, 0, record.track.clone()));
+                    song.0 += weight;
+                    song.1 = song.1.max(record.played_at);
+                }
+            }
+        }
+        for co in profile.colisten_artists.values_mut() {
+            normalize_max(co);
+        }
+        profile
+    }
+
+    /// Orders `candidates` (best first, as the source ranked them) for a queue
+    /// that follows `seed`, drops songs this user skips or just heard, and mixes
+    /// in up to three songs from history that this user plays alongside the seed's artist.
+    pub fn rerank(&self, seed: &Track, candidates: Vec<Track>, now_ms: i64) -> Vec<Track> {
+        let seed_artist = artist_key(seed);
+        let co = self.colisten_artists.get(&seed_artist);
+        let total = candidates.len().max(1) as f64;
+        let mut scored: Vec<(f64, Track)> = candidates
+            .into_iter()
+            .enumerate()
+            .filter(|(_, t)| !self.disliked.contains(&t.video_id) && !self.recent.contains(&t.video_id))
+            .map(|(i, track)| {
+                let artist = artist_key(&track);
+                let score = W_ORDER * (1.0 - i as f64 / total)
+                    + W_ARTIST * self.artist_affinity.get(&artist).copied().unwrap_or(0.0)
+                    + W_COLISTEN * co.and_then(|c| c.get(&artist)).copied().unwrap_or(0.0)
+                    - W_SKIPPY_ARTIST * self.artist_skip_rate.get(&artist).copied().unwrap_or(0.0);
+                (score, track)
+            })
+            .collect();
+        scored.sort_by(|a, b| b.0.total_cmp(&a.0));
+        let mut out: Vec<Track> = scored.into_iter().map(|(_, t)| t).collect();
+
+        let mut taken: HashSet<String> = out.iter().map(|t| t.video_id.clone()).collect();
+        taken.insert(seed.video_id.clone());
+        let mut recalls: Vec<&(f64, i64, Track)> = self
+            .colisten_tracks
+            .get(&seed_artist)
+            .into_iter()
+            .flat_map(|songs| songs.values())
+            .filter(|(_, last, t)| {
+                now_ms - last >= RECALL_GAP_MS && !self.disliked.contains(&t.video_id) && !taken.contains(&t.video_id)
+            })
+            .collect();
+        recalls.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.2.video_id.cmp(&b.2.video_id)));
+        for (slot, (_, _, track)) in RECALL_SLOTS.iter().zip(recalls) {
+            if taken.insert(track.video_id.clone()) {
+                out.insert((*slot).min(out.len()), track.clone());
+            }
+        }
+        out
+    }
+}
+
+fn artist_key(track: &Track) -> String {
+    normalize(main_artist(track))
+}
+
+/// Old history (listened_ms 0) has no listen time, so it never counts as a skip.
+fn is_skip(record: &PlayRecord) -> bool {
+    !record.completed && record.listened_ms > 0 && record.listened_ms < SKIP_MS
+}
+
+fn decay(age_ms: i64) -> f64 {
+    0.5_f64.powf(age_ms.max(0) as f64 / HALF_LIFE_MS)
+}
+
+fn normalize_max(scores: &mut HashMap<String, f64>) {
+    let max = scores.values().copied().fold(0.0, f64::max);
+    if max > 0.0 {
+        scores.values_mut().for_each(|v| *v /= max);
+    }
+}
+
+/// Splits history into listening sessions at gaps longer than `SESSION_GAP_MS`.
+fn sessions(history: &[PlayRecord]) -> Vec<Vec<&PlayRecord>> {
+    let mut out: Vec<Vec<&PlayRecord>> = Vec::new();
+    for record in history {
+        match out.last_mut() {
+            Some(session) if session.last().is_some_and(|prev| record.played_at - prev.played_at <= SESSION_GAP_MS) => {
+                session.push(record)
+            }
+            _ => out.push(vec![record]),
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::catalog::types::ArtistRef;
+
+    const NOW: i64 = 100 * DAY_MS;
+
+    fn track(id: &str, artist: &str) -> Track {
+        Track {
+            video_id: id.into(),
+            title: id.into(),
+            artists: vec![ArtistRef { name: artist.into(), id: None }],
+            album: None,
+            duration_sec: None,
+            explicit: false,
+            thumbnail: None,
+            index: None,
+            plays: None,
+            set_video_id: None,
+            source: None,
+        }
+    }
+
+    fn play(id: &str, artist: &str, at: i64, listened_ms: i64) -> PlayRecord {
+        PlayRecord {
+            id: 0,
+            track: track(id, artist),
+            played_at: at,
+            listened_ms,
+            completed: listened_ms >= 120_000,
+            context: None,
+        }
+    }
+
+    fn ids(tracks: &[Track]) -> Vec<&str> {
+        tracks.iter().map(|t| t.video_id.as_str()).collect()
+    }
+
+    #[test]
+    fn favours_loved_and_colistened_artists_over_skipped_ones() {
+        let day = 10 * DAY_MS;
+        let history = vec![
+            // A session: Seed with Friend.
+            play("s1", "Seed", day, 200_000),
+            play("f1", "Friend", day + 60_000, 200_000),
+            // Skippy gets skipped again and again.
+            play("k1", "Skippy", day + 2 * DAY_MS, 5_000),
+            play("k2", "Skippy", day + 2 * DAY_MS + 60_000, 5_000),
+            play("k1", "Skippy", day + 2 * DAY_MS + 120_000, 5_000),
+        ];
+        let profile = TasteProfile::build(&history, &[], NOW);
+        let candidates = vec![track("k3", "Skippy"), track("x1", "Stranger"), track("f2", "Friend")];
+        let ranked = profile.rerank(&track("s2", "Seed"), candidates, NOW);
+        // f1 comes back from history: it was played in a session with Seed.
+        assert_eq!(ids(&ranked), ["f2", "x1", "f1", "k3"]);
+    }
+
+    #[test]
+    fn drops_disliked_and_just_heard_songs() {
+        let history = vec![
+            play("bad", "A", DAY_MS, 3_000),
+            play("bad", "A", DAY_MS + 60_000, 3_000),
+            play("fresh", "B", NOW - HOUR_MS, 200_000),
+        ];
+        let profile = TasteProfile::build(&history, &[], NOW);
+        let ranked = profile.rerank(&track("seed", "C"), vec![track("bad", "A"), track("fresh", "B"), track("ok", "D")], NOW);
+        assert_eq!(ids(&ranked), ["ok"]);
+    }
+
+    #[test]
+    fn recalls_songs_played_alongside_the_seed_artist() {
+        let day = 10 * DAY_MS;
+        let history = vec![
+            play("s1", "Seed", day, 200_000),
+            play("old", "Pal", day + 60_000, 200_000),
+            // A new session long after: not co-listened with Seed.
+            play("other", "Nobody", day + DAY_MS, 200_000),
+        ];
+        let profile = TasteProfile::build(&history, &[], NOW);
+        let candidates = vec![track("c1", "X"), track("c2", "Y"), track("c3", "Z")];
+        let ranked = profile.rerank(&track("s2", "Seed"), candidates, NOW);
+        assert_eq!(ids(&ranked), ["c1", "c2", "old", "c3"]);
+    }
+
+    #[test]
+    fn empty_history_keeps_source_order() {
+        let profile = TasteProfile::build(&[], &[], NOW);
+        let ranked = profile.rerank(&track("s", "S"), vec![track("a", "A"), track("b", "B")], NOW);
+        assert_eq!(ids(&ranked), ["a", "b"]);
+    }
+}

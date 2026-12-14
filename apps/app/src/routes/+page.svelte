@@ -16,7 +16,7 @@
 		signedIn: boolean;
 	}
 
-	const initialFeed = cacheGet<HomeCache>('home:feed', { persist: true });
+	const initialFeed = cacheGet<HomeCache>('home:feed:v2', { persist: true });
 	const initialArtists = cacheGet<Shelf | null>('home:artists', { persist: true });
 
 	let shelves = $state<Shelf[]>(initialFeed?.data.shelves ?? []);
@@ -76,7 +76,7 @@
 	function refresh() {
 		if (refreshing) return;
 		refreshCount++;
-		cacheDelete('home:feed', { persist: true });
+		cacheDelete('home:feed:v2', { persist: true });
 		cacheDelete('home:artists', { persist: true });
 		void load(auth.signedIn, { manual: true });
 	}
@@ -90,7 +90,7 @@
 			shelves = page.shelves;
 			continuation = page.continuation;
 			cacheSet<HomeCache>(
-				'home:feed',
+				'home:feed:v2',
 				{ shelves: page.shelves, continuation: page.continuation, signedIn: signedInSnapshot },
 				{ persist: true }
 			);
@@ -110,7 +110,7 @@
 			shelves = [...shelves, ...next.shelves];
 			continuation = next.continuation;
 			cacheSet<HomeCache>(
-				'home:feed',
+				'home:feed:v2',
 				{ shelves, continuation, signedIn: auth.signedIn },
 				{ persist: true }
 			);
@@ -124,12 +124,12 @@
 	$effect(() => {
 		if (!auth.loaded) return;
 		const signedIn = auth.signedIn;
-		const hit = cacheGet<HomeCache>('home:feed', { persist: true });
+		const hit = cacheGet<HomeCache>('home:feed:v2', { persist: true });
 		if (!hit || hit.data.signedIn !== signedIn) {
 			if (hit && hit.data.signedIn !== signedIn) {
 				shelves = [];
 				continuation = null;
-				cacheDelete('home:feed', { persist: true });
+				cacheDelete('home:feed:v2', { persist: true });
 			}
 			void load(signedIn);
 		} else if (hit.stale) {
