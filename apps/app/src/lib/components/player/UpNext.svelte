@@ -5,6 +5,7 @@
 	import { cubicOut } from 'svelte/easing';
 	import type { TransitionConfig } from 'svelte/transition';
 	import { artistLine } from '$lib/ipc';
+	import { contextMenu } from '$lib/state/contextMenu.svelte';
 	import { motionAllowed } from '$lib/visual/playerMorph';
 	import { formatTime, player } from '$lib/state/player.svelte';
 	import Artwork from '../Artwork.svelte';
@@ -81,6 +82,15 @@
 				in:queueRow={{ direction: 'in' }}
 				out:queueRow={{ direction: 'out' }}
 				animate:flip={rowMotion()}
+				oncontextmenu={(e) => {
+					e.preventDefault();
+					contextMenu.openTrack(entry.track, e, {
+						removable: i !== player.index,
+						onremove: () => player.removeFromQueue(i),
+						nowPlaying: i === player.index,
+						key: `queue:${entry.entryId}`
+					});
+				}}
 			>
 				<button class="contents" onclick={() => player.jump(i)} aria-label="Play {entry.track.title}">
 					<Artwork src={entry.track.thumbnail} width={40} radius="var(--radius-artwork-small)" eager={i - player.index < 15} />

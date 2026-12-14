@@ -406,6 +406,11 @@
 					<!-- Shrinks a touch while paused, as Apple's does; morphs to upper-left when Queue/Lyrics open on mobile. -->
 					<div
 						bind:this={cover}
+						role="group"
+						oncontextmenu={(e) => {
+							e.preventDefault();
+							contextMenu.openTrack(track, e, { key: menuKey, nowPlaying: true });
+						}}
 						class="ot-player-cover relative z-20 aspect-square transition-[scale] duration-450 ease-(--ot-ease-settle) motion-reduce:transition-none {column
 							? 'size-15 flex-none rounded-[12px] md:size-auto md:w-(--art) md:rounded-[28px]'
 							: 'w-(--art) rounded-[28px]'} {playing ? '' : column ? 'md:scale-92' : 'scale-92'}"
@@ -448,6 +453,11 @@
 					<div
 						bind:this={metaEl}
 						data-morph-fade
+						role="group"
+						oncontextmenu={(e) => {
+							e.preventDefault();
+							contextMenu.openTrack(track, e, { key: menuKey, nowPlaying: true });
+						}}
 						class="flex min-w-0 flex-1 items-center {column
 							? 'md:mt-[clamp(20px,3.2vh,32px)] md:flex-none'
 							: 'mt-[clamp(20px,3.2vh,32px)] flex-none'}"

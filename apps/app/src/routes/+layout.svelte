@@ -167,9 +167,23 @@
 			player.toggleMute();
 		}
 	}
+
+	function oncontextmenu(e: MouseEvent) {
+		const target = e.target as HTMLElement | null;
+		if (
+			target &&
+			(target.tagName === 'INPUT' ||
+				target.tagName === 'TEXTAREA' ||
+				target.tagName === 'SELECT' ||
+				target.isContentEditable)
+		) {
+			return;
+		}
+		e.preventDefault();
+	}
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window {onkeydown} {oncontextmenu} />
 
 <div class="relative flex h-dvh flex-col overflow-hidden bg-page text-primary">
 	{#if !isLogin}

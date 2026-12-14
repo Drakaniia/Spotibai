@@ -3,6 +3,7 @@
 	import Heart from '@lucide/svelte/icons/heart';
 	import Maximize2 from '@lucide/svelte/icons/maximize-2';
 	import { cast } from '$lib/state/cast.svelte';
+	import { contextMenu } from '$lib/state/contextMenu.svelte';
 	import { library } from '$lib/state/library.svelte';
 	import { player } from '$lib/state/player.svelte';
 	import Artwork from '../Artwork.svelte';
@@ -40,7 +41,15 @@
 	aria-label="Player bar"
 >
 	<!-- Left: artwork, title/artist, like -->
-	<div class="flex min-w-0 items-center gap-3">
+	<div
+		class="flex min-w-0 items-center gap-3"
+		role={track ? 'group' : undefined}
+		oncontextmenu={(e) => {
+			if (!track) return;
+			e.preventDefault();
+			contextMenu.openTrack(track, e, { key: `player-bar:${track.videoId}`, nowPlaying: true });
+		}}
+	>
 		{#if track}
 			<button
 				class="group relative flex-none overflow-hidden rounded-[10px] transition-transform active:scale-95"
