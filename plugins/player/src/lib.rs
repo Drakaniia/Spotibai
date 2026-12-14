@@ -10,7 +10,7 @@ mod desktop;
 mod mobile;
 
 pub use models::{
-    LoadAndPlayRequest, NavigationRequest, PlayerEvent, PlayerStatus, SeekRequest,
+    LevelSlice, LoadAndPlayRequest, NavigationRequest, PlayerEvent, PlayerStatus, SeekRequest,
 };
 
 #[cfg(desktop)]
@@ -89,6 +89,11 @@ async fn set_navigation<R: Runtime>(
     app.player().set_navigation(payload).await
 }
 
+#[tauri::command]
+async fn take_levels<R: Runtime>(app: tauri::AppHandle<R>) -> Result<Vec<LevelSlice>> {
+    app.player().take_levels().await
+}
+
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
     Builder::new("spotibai-player")
         .invoke_handler(tauri::generate_handler![
@@ -99,6 +104,7 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             stop,
             status,
             set_navigation,
+            take_levels,
         ])
         .setup(|app, api| {
             #[cfg(mobile)]

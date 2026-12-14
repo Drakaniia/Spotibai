@@ -1,5 +1,7 @@
 use std::sync::Mutex;
 
+#[cfg(target_os = "android")]
+use serde::Deserialize;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use tauri::{
@@ -8,7 +10,9 @@ use tauri::{
     plugin::{PluginApi, PluginHandle},
 };
 
-use crate::{LoadAndPlayRequest, NavigationRequest, PlayerEvent, PlayerStatus, SeekRequest};
+use crate::{
+    LevelSlice, LoadAndPlayRequest, NavigationRequest, PlayerEvent, PlayerStatus, SeekRequest,
+};
 
 #[cfg(target_os = "android")]
 const PLUGIN_IDENTIFIER: &str = "com.spotibai.player";
@@ -33,6 +37,13 @@ pub fn init<R: Runtime, C: DeserializeOwned>(
 #[derive(Serialize)]
 struct RegisterListenerArgs {
     channel: Channel<serde_json::Value>,
+}
+
+#[cfg(target_os = "android")]
+#[derive(Deserialize)]
+struct TakeLevelsResponse {
+    #[serde(default)]
+    slices: Vec<LevelSlice>,
 }
 
 pub struct Player<R: Runtime> {
@@ -114,5 +125,18 @@ impl<R: Runtime> Player<R> {
             .run_mobile_plugin_async("setNavigation", payload)
             .await?;
         Ok(())
+    }
+
+    pub async fn take_levels(&self) -> crate::Result<Vec<LevelSlice>> {
+        #[cfg(target_os = "android")]
+        {
+            let res: TakeLevelsResponse = self
+                .handle
+                .run_mobile_plugin_async("takeLevels", ())
+                .await?;
+            Ok(res.slices)
+        }
+        #[cfg(not(target_os = "android"))]
+        Ok(Vec::new())
     }
 }

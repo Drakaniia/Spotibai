@@ -88,3 +88,12 @@ pub enum PlayerEvent {
         command: String,
     },
 }
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LevelSlice {
+    pub start_ms: i64,
+    pub rate: i32,
+    pub rms: f32,
+    pub db: Vec<f32>,
+}

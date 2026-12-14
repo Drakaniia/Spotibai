@@ -6,6 +6,7 @@ const COMMANDS: &[&str] = &[
     "stop",
     "status",
     "set_navigation",
+    "take_levels",
 ];
 
 fn main() {

@@ -11,6 +11,7 @@ Default permissions for the Spotibai player plugin
 - `allow-stop`
 - `allow-status`
 - `allow-set-navigation`
+- `allow-take-levels`
 
 ## Permission Table
 
@@ -199,6 +200,32 @@ Enables the stop command without any pre-configured scope.
 <td>
 
 Denies the stop command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`spotibai-player:allow-take-levels`
+
+</td>
+<td>
+
+Enables the take_levels command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`spotibai-player:deny-take-levels`
+
+</td>
+<td>
+
+Denies the take_levels command without any pre-configured scope.
 
 </td>
 </tr>

@@ -19,6 +19,7 @@ import app.tauri.plugin.Channel
 import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
+import org.json.JSONArray
 import com.google.common.util.concurrent.ListenableFuture
 
 @InvokeArg
@@ -213,5 +214,26 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
             SpotibaiPlaybackService.instance?.setNavigation(args.hasNext, args.hasPrevious)
             invoke.resolve(JSObject())
         }
+    }
+
+    @Command
+    fun takeLevels(invoke: Invoke) {
+        val slices = AudioLevelsTap.takeSlices()
+        val arr = JSONArray()
+        for (s in slices) {
+            val dbArr = JSONArray()
+            for (v in s.db) {
+                dbArr.put(if (v.isFinite()) v.toDouble() else -140.0)
+            }
+            arr.put(
+                JSObject().apply {
+                    put("startMs", s.startMs)
+                    put("rate", s.rate)
+                    put("rms", if (s.rms.isFinite()) s.rms.toDouble() else 0.0)
+                    put("db", dbArr)
+                }
+            )
+        }
+        invoke.resolve(JSObject().apply { put("slices", arr) })
     }
 }

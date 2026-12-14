@@ -12,7 +12,8 @@ use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 
 use crate::{
-    Error, LoadAndPlayRequest, NavigationRequest, PlayerEvent, PlayerStatus, SeekRequest,
+    Error, LevelSlice, LoadAndPlayRequest, NavigationRequest, PlayerEvent, PlayerStatus,
+    SeekRequest,
 };
 
 type EventCallback = Arc<dyn Fn(PlayerEvent) + Send + Sync>;
@@ -285,6 +286,10 @@ impl<R: Runtime> Player<R> {
     pub fn set_volume(&self, volume: f64, muted: bool) -> crate::Result<()> {
         self.emit_cmd(DesktopCommand::SetVolume { volume, muted });
         Ok(())
+    }
+
+    pub async fn take_levels(&self) -> crate::Result<Vec<LevelSlice>> {
+        Ok(Vec::new())
     }
 }
 

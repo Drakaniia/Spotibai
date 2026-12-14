@@ -379,10 +379,22 @@
           "markdownDescription": "Denies the stop command without any pre-configured scope."
         },
         {
-          "description": "Default permissions for the Spotibai player plugin\n#### This default permission set includes:\n\n- `allow-load-and-play`\n- `allow-pause`\n- `allow-resume`\n- `allow-seek`\n- `allow-stop`\n- `allow-status`\n- `allow-set-navigation`",
+          "description": "Enables the take_levels command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-take-levels",
+          "markdownDescription": "Enables the take_levels command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the take_levels command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-take-levels",
+          "markdownDescription": "Denies the take_levels command without any pre-configured scope."
+        },
+        {
+          "description": "Default permissions for the Spotibai player plugin\n#### This default permission set includes:\n\n- `allow-load-and-play`\n- `allow-pause`\n- `allow-resume`\n- `allow-seek`\n- `allow-stop`\n- `allow-status`\n- `allow-set-navigation`\n- `allow-take-levels`",
           "type": "string",
           "const": "default",
-          "markdownDescription": "Default permissions for the Spotibai player plugin\n#### This default permission set includes:\n\n- `allow-load-and-play`\n- `allow-pause`\n- `allow-resume`\n- `allow-seek`\n- `allow-stop`\n- `allow-status`\n- `allow-set-navigation`"
+          "markdownDescription": "Default permissions for the Spotibai player plugin\n#### This default permission set includes:\n\n- `allow-load-and-play`\n- `allow-pause`\n- `allow-resume`\n- `allow-seek`\n- `allow-stop`\n- `allow-status`\n- `allow-set-navigation`\n- `allow-take-levels`"
         }
       ]
     }
