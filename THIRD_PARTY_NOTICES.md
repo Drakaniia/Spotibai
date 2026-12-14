@@ -8,8 +8,9 @@ fonts, icons, and libraries under their respective licences.
 
 - **OpenTune** (GPL-3.0): Catalog structure, home shelf layout, queue timeline/builder, lyrics
   parsers (LRC/TTML/background vocals/instrumental gaps/source ordering), artist credit splitting,
-  artwork color/mesh extraction, lyric playhead clock, and visual tokens/motion timings. Modified
-  and ported to Rust and Svelte 5 for Spotibai (2026-12-05). OpenTune branding, logos, URLs,
+  artwork color/mesh extraction, lyric playhead clock, audio spectrum/onset wave analysis
+  (`AudioLevels.kt` / `PlayerParts.kt`), and visual tokens/motion timings. Modified
+  and ported to Rust, Kotlin, and Svelte 5 for Spotibai (2026-12-14). OpenTune branding, logos, URLs,
   Cloudflare Workers, analytics endpoints, and SponsorBlock integrations are not included.
 - **BitChord** (<https://github.com/kushagrasinghx/BitChord>, GPL-3.0): Upstream origin of the
   InnerTube client, response parsers, PoToken glue, and web player architecture adapted via
