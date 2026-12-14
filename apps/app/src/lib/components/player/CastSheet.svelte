@@ -12,7 +12,7 @@
 
 {#if cast.sheetOpen}
 	<div
-		class="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 backdrop-blur-sm md:items-center"
+		class="fixed inset-0 z-[10001] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
 		role="dialog"
 		aria-modal="true"
 		aria-label="Cast to device"
