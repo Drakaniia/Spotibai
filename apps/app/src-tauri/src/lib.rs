@@ -9,17 +9,20 @@ mod spotify_import;
 use std::sync::Arc;
 
 use serde_json::Value;
+use spotibai_core::blend::{self, BlendResult};
 use spotibai_core::catalog::CatalogService;
 use spotibai_core::catalog::types::{
     AlbumPage, ArtistPage, BrowsePage, ExplorePage, HomePage, PlaylistPage, SearchResults,
     Suggestions, Track,
 };
+use spotibai_core::dj::{self, DjSessionSet, DjVibe};
 use spotibai_core::innertube::InnertubeClient;
 use spotibai_core::innertube::potoken::{self, IntegrityToken, PoTokenPair};
 use spotibai_core::library::{
     DownloadEntry, DownloadSettings, DownloadedList, LibrarySnapshot, LibraryStore,
-    LocalPlaylistSummary, Onboarding, SavedItem, StorageStats,
+    LocalPlaylistSummary, OfflineBackup, Onboarding, SavedItem, StorageStats,
 };
+use spotibai_core::local_audio;
 use spotibai_core::lyrics::providers::{
     LyricsQuery, LyricsRepository, LyricsResult, resolve_source_order,
 };
@@ -30,7 +33,7 @@ use spotibai_core::podcasts::{
 use spotibai_core::cast::CastTarget;
 use spotibai_core::radio::{RadioService, RadioStation, make_custom_station};
 use spotibai_core::recognize::{self, RecognizedTrack};
-use spotibai_core::recs::RecsService;
+use spotibai_core::recs::{MIX_PREFIX, RecsService};
 use spotibai_core::stats::{
     self, Badge, ReplayRange, ReplaySummary, WrappedPeriod, WrappedSummary,
 };
@@ -140,6 +143,14 @@ async fn get_artist(state: State<'_, AppState>, id: String) -> Result<ArtistPage
 
 #[tauri::command]
 async fn get_playlist(state: State<'_, AppState>, id: String) -> Result<PlaylistPage, String> {
+    if id.starts_with(MIX_PREFIX) {
+        return state
+            .recs
+            .daily_mix(state.catalog.client(), &state.library, &id)
+            .await
+            .map_err(|e| e.to_string())?
+            .ok_or_else(|| format!("no Daily Mix today: {id}"));
+    }
     if id.starts_with("local_") {
         return state
             .library
@@ -1020,6 +1031,90 @@ fn downloads_set_device_conditions(
 }
 
 #[tauri::command]
+fn get_offline_backup(state: State<'_, AppState>) -> Result<OfflineBackup, String> {
+    state
+        .library
+        .offline_backup(true)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn local_audio_list(state: State<'_, AppState>) -> Result<Vec<Track>, String> {
+    state
+        .library
+        .list_local_audio_tracks()
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn local_audio_import(
+    state: State<'_, AppState>,
+    paths: Vec<String>,
+) -> Result<Vec<Track>, String> {
+    let files = local_audio::collect_audio_paths(&paths);
+    if files.is_empty() {
+        return Err("No supported audio files found (.flac, .wav, .m4a, .mp3, .ogg, .opus).".into());
+    }
+    let mut tracks = Vec::with_capacity(files.len());
+    for file in files {
+        if let Ok(track) = local_audio::track_from_local_file(&file) {
+            tracks.push(track);
+        }
+    }
+    if tracks.is_empty() {
+        return Err("Could not read any of the selected audio files.".into());
+    }
+    state
+        .library
+        .upsert_local_audio_tracks(&tracks)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn local_audio_remove(state: State<'_, AppState>, video_id: String) -> Result<(), String> {
+    state
+        .library
+        .remove_local_audio_track(&video_id)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn blend_export_code(state: State<'_, AppState>, name: String) -> Result<String, String> {
+    let card = blend::build_taste_card(&name, &state.library).map_err(|e| e.to_string())?;
+    if card.artists.is_empty() && card.tracks.is_empty() {
+        return Err("Like or play a few songs first to generate your Taste Code.".into());
+    }
+    blend::encode_taste_card(&card)
+}
+
+#[tauri::command]
+fn blend_compute(
+    state: State<'_, AppState>,
+    my_name: String,
+    friend_code: String,
+) -> Result<BlendResult, String> {
+    let mine = blend::build_taste_card(&my_name, &state.library).map_err(|e| e.to_string())?;
+    let theirs = blend::decode_taste_card(&friend_code)?;
+    Ok(blend::compute_blend(&mine, &theirs))
+}
+
+#[tauri::command]
+async fn dj_build_set(
+    state: State<'_, AppState>,
+    vibe: DjVibe,
+    exclude_ids: Vec<String>,
+) -> Result<DjSessionSet, String> {
+    dj::build_dj_set(
+        vibe,
+        &exclude_ids,
+        &state.catalog,
+        &state.recs,
+        &state.library,
+    )
+    .await
+}
+
+#[tauri::command]
 async fn ensure_visitor_data(state: State<'_, AppState>) -> Result<Option<String>, String> {
     state
         .catalog
@@ -1181,6 +1276,13 @@ pub fn run() {
             downloads_run_smart_now,
             downloads_clear_cache,
             downloads_set_device_conditions,
+            get_offline_backup,
+            local_audio_list,
+            local_audio_import,
+            local_audio_remove,
+            blend_export_code,
+            blend_compute,
+            dj_build_set,
             ensure_visitor_data,
             fetch_botguard_challenge,
             generate_integrity_token,

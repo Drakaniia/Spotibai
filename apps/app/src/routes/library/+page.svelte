@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import Download from '@lucide/svelte/icons/download';
+	import HardDrive from '@lucide/svelte/icons/hard-drive';
 	import Import from '@lucide/svelte/icons/import';
 	import Pin from '@lucide/svelte/icons/pin';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -157,6 +158,13 @@
 				? `${downloads.doneEntries.length} · ${formatBytes(downloads.snapshot.stats.downloadsBytes)}`
 				: 'Offline songs'}
 		</span>
+	</a>
+	<a
+		href="/library/offline-backup"
+		class="ot-press inline-flex min-h-10 items-center gap-2 rounded-pill border-[0.75px] border-quaternary bg-quinary px-4 py-1.5 type-callout-emphasized text-primary transition-colors hover:bg-quaternary"
+	>
+		<HardDrive size={16} class="text-key" />
+		<span>Offline Backup</span>
 	</a>
 	<button type="button" class="ot-link inline-flex min-h-10 cursor-pointer items-center gap-2 type-callout-emphasized text-primary"
 		aria-expanded={importing} bind:this={importButton} onclick={() => (importing = !importing)}>

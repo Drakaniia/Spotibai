@@ -265,6 +265,15 @@ export interface QueueSnapshot {
 	repeat: RepeatMode;
 }
 
+export interface AudioInfo {
+	codec: string | null;
+	kbps: number | null;
+	sampleRate: number | null;
+	bitDepth: number | null;
+	lossless: boolean;
+	sourceLabel: string;
+}
+
 export interface PlayerStateSnapshot {
 	currentTrack: Track | null;
 	currentIndex: number | null;
@@ -279,6 +288,8 @@ export interface PlayerStateSnapshot {
 	/** Master volume 0..1 (persisted). */
 	volume: number;
 	muted: boolean;
+	/** Active audio codec/bitrate/sample-rate metadata; null while loading. */
+	audioInfo?: AudioInfo | null;
 	/** Active stream description, web format ("YouTube · Opus 160 kbps · 48.0 kHz"); null while loading. */
 	streamInfo: string | null;
 	/** Live radio: no duration, no seeking. */
@@ -525,6 +536,9 @@ export function artistLine(artists: readonly ArtistRef[], fallback = ''): string
 	return artists.map((a) => a.name).filter(Boolean).join(', ') || fallback;
 }
 
+/** Daily Mixes are made on this device each day (`mix_1`..`mix_5`), so they cannot be saved. */
+export const isDailyMix = (id: string) => id.startsWith('mix_');
+
 export function itemHref(item: Pick<MusicItem, 'kind' | 'id'>): string | null {
 	switch (item.kind) {
 		case 'album':
@@ -721,6 +735,18 @@ export const api = {
 	onDownloadsChanged: (cb: (snap: DownloadsSnapshot) => void): Promise<UnlistenFn> =>
 		listen<DownloadsSnapshot>('downloads://changed', (e) => cb(e.payload)),
 
+	getOfflineBackup: () => invoke<OfflineBackup>('get_offline_backup'),
+	localAudioList: () => invoke<Track[]>('local_audio_list'),
+	localAudioImport: (paths: string[]) => invoke<Track[]>('local_audio_import', { paths }),
+	localAudioRemove: (videoId: string) => invoke<void>('local_audio_remove', { videoId }),
+
+	blendExportCode: (name: string) => invoke<string>('blend_export_code', { name }),
+	blendCompute: (myName: string, friendCode: string) =>
+		invoke<BlendResult>('blend_compute', { myName, friendCode }),
+
+	djBuildSet: (vibe: DjVibe, excludeIds: string[] = []) =>
+		invoke<DjSessionSet>('dj_build_set', { vibe, excludeIds }),
+
 	statsGetReplay: (range: ReplayRange) => invoke<ReplaySummary>('stats_get_replay', { range }),
 	statsGetWrapped: (period: WrappedPeriod) => invoke<WrappedSummary>('stats_get_wrapped', { period }),
 	statsGetBadges: () => invoke<StatsBadge[]>('stats_get_badges'),
@@ -744,6 +770,8 @@ export type DownloadQuality = 'low' | 'medium' | 'high' | 'highest';
 
 export interface DownloadSettings {
 	quality: DownloadQuality;
+	streamQualityWifi: DownloadQuality;
+	streamQualityCellular: DownloadQuality;
 	wifiOnly: boolean;
 	smartDownloads: boolean;
 	smartDownloadLimit: number;
@@ -752,6 +780,42 @@ export interface DownloadSettings {
 	streamDownloadsWhenOnline: boolean;
 	exportCompatibleDownloads: boolean;
 	songCacheLimitMb: number;
+}
+
+export interface OfflineBackupTrack {
+	track: Track;
+	origin: 'download' | 'smart' | 'cache' | 'local' | string;
+	bytes: number;
+	addedAt: number;
+}
+
+export interface OfflineBackup {
+	tracks: OfflineBackupTrack[];
+	totalBytes: number;
+	downloadedCount: number;
+	cachedCount: number;
+	localCount: number;
+	artists: string[];
+}
+
+export interface BlendResult {
+	myName: string;
+	theirName: string;
+	matchPercent: number;
+	summary: string;
+	sharedArtists: string[];
+	sharedTracks: Track[];
+	tracks: Track[];
+}
+
+export type DjVibe = 'forYou' | 'favorites' | 'discovery' | 'throwback' | 'chill';
+
+export interface DjSessionSet {
+	vibe: DjVibe;
+	title: string;
+	commentary: string;
+	seedArtists: string[];
+	tracks: Track[];
 }
 
 export interface DownloadEntry {

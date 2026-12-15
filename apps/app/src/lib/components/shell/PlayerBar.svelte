@@ -80,6 +80,15 @@
 						{/each}
 					{/if}
 				</span>
+				{#if player.audioBadge}
+					<span
+						class="mt-0.5 self-start rounded px-1.5 py-px text-[10px] font-semibold tracking-wide {player.audioBadge.lossless
+							? 'bg-key/15 text-key'
+							: 'bg-quinary text-tertiary'}"
+					>
+						{player.audioBadge.lossless ? 'Lossless · ' : ''}{player.audioBadge.label}
+					</span>
+				{/if}
 			</div>
 			<button
 				class="grid size-8 flex-none place-items-center rounded-full transition-colors hover:bg-quinary {liked

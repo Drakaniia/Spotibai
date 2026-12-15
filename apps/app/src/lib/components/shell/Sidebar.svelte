@@ -2,6 +2,7 @@
 	import AudioWaveform from '@lucide/svelte/icons/audio-waveform';
 	import BarChart3 from '@lucide/svelte/icons/bar-chart-3';
 	import Compass from '@lucide/svelte/icons/compass';
+	import Disc3 from '@lucide/svelte/icons/disc-3';
 	import Heart from '@lucide/svelte/icons/heart';
 	import House from '@lucide/svelte/icons/house';
 	import Library from '@lucide/svelte/icons/library';
@@ -11,6 +12,7 @@
 	import Podcast from '@lucide/svelte/icons/podcast';
 	import Radio from '@lucide/svelte/icons/radio';
 	import Search from '@lucide/svelte/icons/search';
+	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import Users from '@lucide/svelte/icons/users';
 	import { page } from '$app/state';
 	import { library } from '$lib/state/library.svelte';
@@ -23,6 +25,8 @@
 		{ icon: Library, to: '/library', label: 'Library' },
 		{ icon: Podcast, to: '/podcasts', label: 'Podcasts' },
 		{ icon: Radio, to: '/radio', label: 'Radio' },
+		{ icon: Disc3, to: '/dj', label: 'DJ Mix' },
+		{ icon: Sparkles, to: '/blend', label: 'Taste Blend' },
 		{ icon: Users, to: '/together', label: 'Listen Together' },
 		{ icon: BarChart3, to: '/stats', label: 'Stats' },
 		{ icon: AudioWaveform, to: '/recognize', label: 'Recognize' }

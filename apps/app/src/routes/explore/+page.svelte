@@ -1,6 +1,8 @@
 <script lang="ts">
+	import Disc3 from '@lucide/svelte/icons/disc-3';
 	import Podcast from '@lucide/svelte/icons/podcast';
 	import Radio from '@lucide/svelte/icons/radio';
+	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import PageState from '$lib/components/music/PageState.svelte';
 	import PageTitle from '$lib/components/PageTitle.svelte';
 	import ShelfRow from '$lib/components/ShelfRow.svelte';
@@ -66,6 +68,24 @@
 			<Radio size={18} />
 		</span>
 		<span class="min-w-0 truncate type-body-emphasized">Radio</span>
+	</a>
+	<a
+		href="/dj"
+		class="ot-press flex items-center gap-3 rounded-artwork-lg bg-quinary px-3.5 py-3 text-primary"
+	>
+		<span class="grid size-9 flex-none place-items-center rounded-full bg-key/15 text-key">
+			<Disc3 size={18} />
+		</span>
+		<span class="min-w-0 truncate type-body-emphasized">DJ Mix</span>
+	</a>
+	<a
+		href="/blend"
+		class="ot-press flex items-center gap-3 rounded-artwork-lg bg-quinary px-3.5 py-3 text-primary"
+	>
+		<span class="grid size-9 flex-none place-items-center rounded-full bg-key/15 text-key">
+			<Sparkles size={18} />
+		</span>
+		<span class="min-w-0 truncate type-body-emphasized">Taste Blend</span>
 	</a>
 </div>
 

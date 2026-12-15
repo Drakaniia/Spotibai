@@ -9,7 +9,7 @@
 	import PageState from '$lib/components/music/PageState.svelte';
 	import SpotifyImport from '$lib/components/music/SpotifyImport.svelte';
 	import { cacheGet, cacheSet } from '$lib/platform/cache';
-	import { api, type PlaylistPage } from '$lib/ipc';
+	import { api, isDailyMix, type PlaylistPage } from '$lib/ipc';
 	import { downloads } from '$lib/state/downloads.svelte';
 	import { library } from '$lib/state/library.svelte';
 	import { pins } from '$lib/state/pins.svelte';
@@ -160,7 +160,7 @@
 		canPlay={p.tracks.length > 0}
 		onplay={() => player.play(p.tracks[0]!, p.tracks, p.title)}
 		onshuffle={() => player.shufflePlay(p.tracks, p.title)}
-		saved={p.isLocal ? null : saved}
+		saved={p.isLocal || isDailyMix(p.id) ? null : saved}
 		ontogglesave={toggleSave}
 		{pinned}
 		ontogglepin={togglePin}

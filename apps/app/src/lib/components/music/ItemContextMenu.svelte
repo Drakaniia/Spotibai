@@ -22,7 +22,7 @@
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import UserRound from '@lucide/svelte/icons/user-round';
 	import X from '@lucide/svelte/icons/x';
-	import { api, type Track } from '$lib/ipc';
+	import { api, isDailyMix, type Track } from '$lib/ipc';
 	import { contextMenu, resolveTrackShortcut } from '$lib/state/contextMenu.svelte';
 	import { downloads } from '$lib/state/downloads.svelte';
 	import { library } from '$lib/state/library.svelte';
@@ -683,30 +683,32 @@
 				</button>
 			{/if}
 
-			<button
-				type="button"
-				class={rowCls}
-				role="menuitem"
-				onclick={() => {
-					contextMenu.close();
-					void library.toggleSave({
-						kind: itemKind,
-						id: item.id,
-						title: item.title,
-						subtitle: item.subtitle,
-						thumbnail: item.thumbnail
-					});
-				}}
-			>
-				<Heart size={15} class="shrink-0 {saved ? 'text-key' : 'text-secondary'}" fill={saved ? 'currentColor' : 'none'} />
-				<span>
-					{#if itemKind === 'artist'}
-						{saved ? 'Unfollow' : 'Follow'}
-					{:else}
-						{saved ? 'Remove from Library' : 'Save to Library'}
-					{/if}
-				</span>
-			</button>
+			{#if !isDailyMix(item.id)}
+				<button
+					type="button"
+					class={rowCls}
+					role="menuitem"
+					onclick={() => {
+						contextMenu.close();
+						void library.toggleSave({
+							kind: itemKind,
+							id: item.id,
+							title: item.title,
+							subtitle: item.subtitle,
+							thumbnail: item.thumbnail
+						});
+					}}
+				>
+					<Heart size={15} class="shrink-0 {saved ? 'text-key' : 'text-secondary'}" fill={saved ? 'currentColor' : 'none'} />
+					<span>
+						{#if itemKind === 'artist'}
+							{saved ? 'Unfollow' : 'Follow'}
+						{:else}
+							{saved ? 'Remove from Library' : 'Save to Library'}
+						{/if}
+					</span>
+				</button>
+			{/if}
 
 			{#if itemKind === 'album' || itemKind === 'playlist'}
 				<button
