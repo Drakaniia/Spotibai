@@ -7,6 +7,8 @@ export interface SpectrumLevels {
 	tMid: number;
 	tHigh: number;
 	pace: number;
+	/** Per-band 0..1 levels, bass first. Shared buffer: read it within the same frame. */
+	bands: ArrayLike<number>;
 }
 
 interface AndroidLevelSlice {
@@ -38,6 +40,7 @@ let lastFrameResult: SpectrumLevels | null = null;
 let ctx: AudioContext | null = null;
 let analyserMain: AnalyserNode | null = null;
 let analyserBass: AnalyserNode | null = null;
+let silentGain: GainNode | null = null;
 let mainFreq: Float32Array<ArrayBuffer> | null = null;
 let bassFreq: Float32Array<ArrayBuffer> | null = null;
 let timeData: Float32Array<ArrayBuffer> | null = null;
@@ -48,6 +51,8 @@ const bandDbBuf = new Float32Array(BANDS);
 
 let mediaStreamSource: MediaStreamAudioSourceNode | null = null;
 let capturedTrack: MediaStreamTrack | null = null;
+let capturedSrc: string | null = null;
+let failedCaptureSrc: string | null = null;
 let mediaElementAttached = false;
 let resumePending = false;
 let desktopFailed = false;
@@ -101,6 +106,12 @@ function ensureAnalysers(): boolean {
 			analyserBass = ctx.createAnalyser();
 			analyserBass.fftSize = FFT_BASS;
 			analyserBass.smoothingTimeConstant = 0;
+			// Chromium can leave MediaStreamAudioSourceNode -> AnalyserNode unpulled without a path to destination.
+			silentGain = ctx.createGain();
+			silentGain.gain.value = 0;
+			analyserMain.connect(silentGain);
+			analyserBass.connect(silentGain);
+			silentGain.connect(ctx.destination);
 			mainFreq = new Float32Array(analyserMain.frequencyBinCount);
 			bassFreq = new Float32Array(analyserBass.frequencyBinCount);
 			timeData = new Float32Array(analyserMain.fftSize);
@@ -121,36 +132,19 @@ function ensureDesktopTap(audio: CapturableAudio): boolean {
 	if (!ensureAnalysers() || !ctx || !analyserMain || !analyserBass) return false;
 
 	if (typeof audio.captureStream === 'function') {
-		if (audio.readyState < 1) return false;
-		if (capturedTrack && capturedTrack.readyState === 'ended') {
-			mediaStreamSource?.disconnect();
+		if (audio.readyState < 2) return false;
+		const src = audio.currentSrc || audio.src;
+		if (src && src === failedCaptureSrc) return false;
+		if (
+			mediaStreamSource &&
+			((capturedTrack && capturedTrack.readyState === 'ended') || (src && src !== capturedSrc))
+		) {
+			mediaStreamSource.disconnect();
 			mediaStreamSource = null;
 			capturedTrack = null;
+			capturedSrc = null;
 		}
-		if (!mediaStreamSource) {
-			try {
-				const stream = audio.captureStream();
-				const tracks = stream.getAudioTracks();
-				if (tracks.length === 0) return false;
-				if (ctx.state === 'suspended' && !resumePending) {
-					resumePending = true;
-					void ctx
-						.resume()
-						.catch(() => {})
-						.finally(() => {
-							resumePending = false;
-						});
-				}
-				if (ctx.state !== 'running') return false;
-				mediaStreamSource = ctx.createMediaStreamSource(stream);
-				mediaStreamSource.connect(analyserMain);
-				mediaStreamSource.connect(analyserBass);
-				capturedTrack = tracks[0] ?? null;
-			} catch {
-				desktopFailed = true;
-				return false;
-			}
-		} else if (ctx.state === 'suspended' && !resumePending) {
+		if (ctx.state === 'suspended' && !resumePending) {
 			resumePending = true;
 			void ctx
 				.resume()
@@ -159,7 +153,24 @@ function ensureDesktopTap(audio: CapturableAudio): boolean {
 					resumePending = false;
 				});
 		}
-		return ctx.state === 'running';
+		if (ctx.state !== 'running') return false;
+		if (!mediaStreamSource) {
+			try {
+				const stream = audio.captureStream();
+				const tracks = stream.getAudioTracks();
+				if (tracks.length === 0) return false;
+				mediaStreamSource = ctx.createMediaStreamSource(stream);
+				mediaStreamSource.connect(analyserMain);
+				mediaStreamSource.connect(analyserBass);
+				capturedTrack = tracks[0] ?? null;
+				capturedSrc = src || null;
+				failedCaptureSrc = null;
+			} catch {
+				failedCaptureSrc = src || null;
+				return false;
+			}
+		}
+		return true;
 	}
 
 	// WebKit (macOS / Linux) lacks captureStream; route via MediaElementSource only once running.
@@ -223,25 +234,31 @@ function readDesktop(dtSec: number): SpectrumLevels | null {
 	analyserBass.getFloatFrequencyData(bassFreq);
 	analyserMain.getFloatTimeDomainData(timeData);
 
+	// Undo post-volume attenuation from HTMLAudioElement so quiet slider levels still clear the silence gate.
+	const vol = !audio.muted && audio.volume > 0 && audio.volume < 1 ? Math.max(audio.volume, 1e-3) : 1;
+	const volGainDb = vol < 1 ? -20 * Math.log10(vol) : 0;
+
 	let sumSq = 0;
 	for (let i = 0; i < timeData.length; i++) {
 		const s = timeData[i];
 		sumSq += s * s;
 	}
-	const rms = Math.sqrt(sumSq / timeData.length);
+	const rms = Math.sqrt(sumSq / timeData.length) / vol;
 
 	for (let b = 0; b < BANDS; b++) {
+		let db: number;
 		if (b <= 2) {
-			bandDbBuf[b] = bandMeanDb(bassFreq, bassBins, b);
+			db = bandMeanDb(bassFreq, bassBins, b);
 		} else if (b === 3) {
-			bandDbBuf[b] = Math.max(bandMeanDb(mainFreq, mainBins, b), bandMeanDb(bassFreq, bassBins, b));
+			db = Math.max(bandMeanDb(mainFreq, mainBins, b), bandMeanDb(bassFreq, bassBins, b));
 		} else {
-			bandDbBuf[b] = bandMeanDb(mainFreq, mainBins, b);
+			db = bandMeanDb(mainFreq, mainBins, b);
 		}
+		bandDbBuf[b] = db + volGainDb;
 	}
 
 	const out = analyzer.step(bandDbBuf, rms, hop);
-	desktopLast = { tLow: out.tLow, tMid: out.tMid, tHigh: out.tHigh, pace: out.pace };
+	desktopLast = { tLow: out.tLow, tMid: out.tMid, tHigh: out.tHigh, pace: out.pace, bands: out.bands };
 	return desktopLast;
 }
 
@@ -288,7 +305,7 @@ function readAndroid(positionMs: number, playing: boolean): SpectrumLevels | nul
 		if (positionMs - slice.startMs > 1500) continue;
 		const dt = 1024 / (slice.rate > 0 ? slice.rate : 44100);
 		const out = analyzer.step(slice.db, slice.rms, dt);
-		lastAndroidOutput = { tLow: out.tLow, tMid: out.tMid, tHigh: out.tHigh, pace: out.pace };
+		lastAndroidOutput = { tLow: out.tLow, tMid: out.tMid, tHigh: out.tHigh, pace: out.pace, bands: out.bands };
 		lastAndroidSliceMs = slice.startMs;
 	}
 	if (lastAndroidOutput && Math.abs(positionMs - lastAndroidSliceMs) <= ANDROID_READ_WINDOW_MS) {

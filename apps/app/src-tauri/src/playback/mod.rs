@@ -10,6 +10,7 @@ use spotibai_core::catalog::types::{Track, TrackSource};
 use spotibai_core::innertube::InnertubeClient;
 use spotibai_core::innertube::potoken::PoTokenPair;
 use spotibai_core::library::LibraryStore;
+use spotibai_core::local_audio::{AudioInfo, probe_audio_file};
 use spotibai_core::podcasts::PodcastEpisode;
 use spotibai_core::queue::state::{QueueSnapshot, QueueState, QueueStep, RepeatMode};
 use spotibai_core::radio::{RadioStation, is_radio_id};

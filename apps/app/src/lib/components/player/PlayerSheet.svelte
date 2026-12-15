@@ -38,6 +38,7 @@
 	import MeshBackdrop from './MeshBackdrop.svelte';
 	import MorphPlayButton from './MorphPlayButton.svelte';
 	import Scrubber from './Scrubber.svelte';
+	import SpectrumBackdrop from './SpectrumBackdrop.svelte';
 	import UpNext from './UpNext.svelte';
 
 	/*
@@ -368,6 +369,7 @@
 		onpointercancel={dragEnd}
 	>
 		<MeshBackdrop artworkUrl={track.thumbnail ?? null} playing={playing && !settings.reducedMotion} />
+		<SpectrumBackdrop />
 
 		<div
 			class="absolute inset-x-0 top-0 pt-[calc(var(--safe-top,env(safe-area-inset-top,0px))+14px)] transition-opacity duration-250 ease-out md:pt-12 {column
@@ -523,6 +525,17 @@
 				<div bind:this={controlsEl} class="flex min-w-0 flex-col {column ? 'row-start-3 md:row-start-auto' : ''}">
 					{#if player.error}
 						<p role="status" aria-live="polite" class="mt-2 truncate type-callout text-red">{player.error}</p>
+					{/if}
+					{#if player.audioBadge}
+						<div class="mt-2 flex justify-center" data-morph-fade>
+							<span
+								class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold tracking-wide {player.audioBadge.lossless
+									? 'bg-key/20 text-key ring-1 ring-key/40'
+									: 'bg-quinary text-secondary'}"
+							>
+								{player.audioBadge.lossless ? 'Lossless · ' : ''}{player.audioBadge.label}
+							</span>
+						</div>
 					{/if}
 
 					<Scrubber />

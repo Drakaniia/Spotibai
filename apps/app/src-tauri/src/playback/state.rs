@@ -19,6 +19,7 @@ pub struct PlayerStateSnapshot {
     pub autoplay: bool,
     pub volume: f64,
     pub muted: bool,
+    pub audio_info: Option<AudioInfo>,
     pub error: Option<String>,
 }
 
@@ -44,6 +45,7 @@ pub(super) struct PlaybackState {
     pub(super) autoplay_fetching: bool,
     pub(super) volume: f64,
     pub(super) muted: bool,
+    pub(super) audio_info: Option<AudioInfo>,
     pub(super) po_token: Option<PoTokenPair>,
     pub(super) active_episode: Option<PodcastEpisode>,
     pub(super) last_saved_progress_ms: i64,
@@ -67,6 +69,7 @@ impl Default for PlaybackState {
             autoplay_fetching: false,
             volume: 1.0,
             muted: false,
+            audio_info: None,
             po_token: None,
             active_episode: None,
             last_saved_progress_ms: 0,
@@ -116,6 +119,7 @@ impl PlaybackState {
             autoplay: self.autoplay,
             volume: self.volume,
             muted: self.muted,
+            audio_info: self.audio_info.clone(),
             error: self.error.clone(),
         }
     }

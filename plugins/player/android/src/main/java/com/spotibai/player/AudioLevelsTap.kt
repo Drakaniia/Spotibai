@@ -8,7 +8,6 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.log10
 import kotlin.math.sin
@@ -27,7 +26,6 @@ internal object AudioLevelsTap : TeeAudioProcessor.AudioBufferSink {
     private const val BANDS = 12
     private const val MAX_SLICES = 256
     private const val ACTIVE_TTL_NS = 1_200_000_000L
-    private const val CONTINUITY_US = 25_000.0
 
     private val EDGES = floatArrayOf(
         35f, 58f, 97f, 162f, 270f, 450f, 750f, 1250f, 2080f, 3470f, 5780f, 9630f, 16000f
@@ -54,6 +52,8 @@ internal object AudioLevelsTap : TeeAudioProcessor.AudioBufferSink {
     private var channels = 0
     private var encoding = C.ENCODING_INVALID
     private var sliceStartUs = 0.0
+    private var awaitingAnchor = true
+    private var skippedUs = 0.0
 
     private val sliceBuf = FloatArray(SLICE_FRAMES)
     private val ring = FloatArray(FFT_BASS)
@@ -70,9 +70,6 @@ internal object AudioLevelsTap : TeeAudioProcessor.AudioBufferSink {
     fun notePosition(positionMs: Long) {
         pendingPositionMs = positionMs.coerceAtLeast(0L)
         pendingAtNs = System.nanoTime()
-        synchronized(queueLock) {
-            queue.clear()
-        }
     }
 
     fun takeSlices(): List<Slice> {
@@ -102,33 +99,69 @@ internal object AudioLevelsTap : TeeAudioProcessor.AudioBufferSink {
         count = 0
         ringPos = 0
         ringFill = 0
+        sliceStartUs = 0.0
+        skippedUs = 0.0
+        awaitingAnchor = true
+        synchronized(queueLock) {
+            queue.clear()
+        }
 
         val pending = pendingPositionMs
         pendingPositionMs = null
         if (pending != null && System.nanoTime() - pendingAtNs <= 2_000_000_000L) {
             sliceStartUs = pending * 1_000.0
+            awaitingAnchor = false
         }
     }
 
+    private fun bytesPerSample(enc: Int): Int = when (enc) {
+        C.ENCODING_PCM_8BIT -> 1
+        C.ENCODING_PCM_16BIT -> 2
+        C.ENCODING_PCM_24BIT -> 3
+        C.ENCODING_PCM_32BIT, C.ENCODING_PCM_FLOAT -> 4
+        else -> 0
+    }
+
     override fun handleBuffer(buffer: ByteBuffer) {
-        if (!isActive() || rate <= 0 || channels <= 0) return
-        val pending = pendingPositionMs
-        if (pending != null) {
-            pendingPositionMs = null
-            if (System.nanoTime() - pendingAtNs <= 2_000_000_000L) {
-                val targetUs = pending * 1_000.0
-                if (abs(targetUs - sliceStartUs) > CONTINUITY_US) {
-                    sum = 0.0
-                    count = 0
-                    ringFill = 0
-                    ringPos = 0
-                    sliceStartUs = targetUs
+        if (rate <= 0 || channels <= 0) return
+        val sampleBytes = bytesPerSample(encoding)
+        if (sampleBytes == 0) return
+        val view = buffer.duplicate().order(ByteOrder.LITTLE_ENDIAN)
+        val ch = channels
+        val frames = view.remaining() / (sampleBytes * ch)
+        if (frames <= 0) return
+
+        // Only anchor once after flush so late main-thread callbacks cannot push sliceStartUs backwards.
+        if (awaitingAnchor) {
+            val pending = pendingPositionMs
+            if (pending != null) {
+                pendingPositionMs = null
+                if (System.nanoTime() - pendingAtNs <= 2_000_000_000L) {
+                    sliceStartUs = pending * 1_000.0 + skippedUs
+                    awaitingAnchor = false
                 }
+            } else if (skippedUs > 300_000.0) {
+                sliceStartUs = skippedUs
+                awaitingAnchor = false
             }
         }
 
-        val view = buffer.duplicate().order(ByteOrder.LITTLE_ENDIAN)
-        val ch = channels
+        val bufUs = frames * 1_000_000.0 / rate
+        if (awaitingAnchor) {
+            // Wait for the anchor note rather than stamping buffers against a stale position.
+            skippedUs += bufUs
+            return
+        }
+        if (!isActive()) {
+            // Keep sliceStartUs advancing while idle so resuming polling stays aligned with playback.
+            sliceStartUs += bufUs
+            sum = 0.0
+            count = 0
+            ringFill = 0
+            ringPos = 0
+            return
+        }
+
         when (encoding) {
             C.ENCODING_PCM_16BIT -> {
                 val frameBytes = 2 * ch

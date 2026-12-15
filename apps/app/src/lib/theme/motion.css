@@ -86,23 +86,47 @@
   display: none;
   overflow: visible;
   translate: 0 -50%;
-  --p: calc(var(--progress) * 100%);
-  -webkit-mask-image:
-    linear-gradient(to right, transparent 0px, #000 32px, #000 calc(100% - 32px), transparent 100%),
-    linear-gradient(to right, #000 calc(var(--p) - 28px), rgb(0 0 0 / 0.38) calc(var(--p) + 28px));
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(to right, transparent 0px, #000 32px, #000 calc(100% - 32px), transparent 100%),
-    linear-gradient(to right, #000 calc(var(--p) - 28px), rgb(0 0 0 / 0.38) calc(var(--p) + 28px));
-  mask-composite: intersect;
+  -webkit-mask-image: linear-gradient(to right, transparent 0px, #000 32px, #000 calc(100% - 32px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0px, #000 32px, #000 calc(100% - 32px), transparent 100%);
 }
 .ot-wave[data-spectrum] .ot-wave-spectrum { display: block; }
 .ot-wave[data-spectrum] .ot-wave-flat,
-.ot-wave[data-spectrum] .ot-wave-line { display: none; }
-.ot-wave-layer-1 { fill: color-mix(in srgb, var(--ot-seed) 55%, var(--systemPrimary)); opacity: 0.35; }
-.ot-wave-layer-2 { fill: color-mix(in srgb, var(--keyColor) 70%, var(--ot-seed)); opacity: 0.65; }
-.ot-wave-layer-3 { fill: var(--keyColor); opacity: 0.92; }
-[data-full-screen] .ot-wave-layer-3 { fill: var(--ot-key-on-dark); }
+.ot-wave[data-spectrum] .ot-wave-line,
+.ot-wave[data-spectrum] .ot-wave-rest { display: none; }
+.ot-wave-layer-1 { color: color-mix(in srgb, var(--ot-seed) 55%, var(--systemPrimary)); opacity: 0.35; }
+.ot-wave-layer-2 { color: color-mix(in srgb, var(--keyColor) 70%, var(--ot-seed)); opacity: 0.65; }
+.ot-wave-layer-3 { color: var(--keyColor); opacity: 0.92; }
+[data-full-screen] .ot-wave-layer-3 { color: var(--ot-key-on-dark); }
+.ot-wave-spectrum path { fill: currentColor; }
+/* Bars and dots are round-capped strokes: a zero-length cap is a dot. */
+.ot-wave-spectrum:is([data-style='bars'], [data-style='dots']) path { fill: none; stroke: currentColor; stroke-width: calc(var(--sw) * 1px); stroke-linecap: round; }
+.ot-wave-spectrum[data-style='dots'] .ot-wave-layer-1 { opacity: 0.22; }
+.ot-wave-spectrum[data-style='bars'] .ot-wave-layer-2 { opacity: 0.9; }
+.ot-wave-spectrum[data-style='mirror'] .ot-wave-layer-1 { opacity: 0.28; }
+/* With the spectrum spanning the whole bar, a playhead carries progress instead. */
+.ot-wave-head {
+  display: none;
+  right: auto;
+  left: calc(var(--progress) * 100%);
+  width: 4px;
+  height: 18px;
+  translate: -50% -50%;
+  border-radius: 999px;
+  background: var(--systemPrimary);
+  box-shadow: 0 0 0 1.5px rgb(0 0 0 / 0.35), 0 1px 6px rgb(0 0 0 / 0.35);
+  transition: height 0.16s var(--ot-ease-emph), width 0.16s var(--ot-ease-emph);
+}
+.ot-wave[data-spectrum] .ot-wave-head { display: block; }
+.ot-wave[data-dragging] .ot-wave-head { width: 6px; height: 22px; }
+/* The full-screen player's spectrum: faint, fading out toward the artwork. */
+.ot-spectrum-backdrop { -webkit-mask-image: linear-gradient(to top, #000 35%, transparent); mask-image: linear-gradient(to top, #000 35%, transparent); }
+.ot-spectrum-backdrop svg { overflow: visible; opacity: 0.32; }
+.ot-spectrum-backdrop path { fill: currentColor; }
+.ot-spectrum-backdrop svg:is([data-style='bars'], [data-style='dots']) path { fill: none; stroke: currentColor; stroke-width: calc(var(--sw) * 1px); stroke-linecap: round; }
+.ot-spectrum-back { color: var(--systemPrimary); opacity: 0.4; }
+.ot-spectrum-middle { color: color-mix(in srgb, var(--ot-key-on-dark) 70%, var(--systemPrimary)); opacity: 0.8; }
+.ot-spectrum-front { color: var(--ot-key-on-dark); }
+.ot-spectrum-backdrop svg[data-style='dots'] .ot-spectrum-back { opacity: 0.15; }
 .ot-wave[data-dragging] { --thick: 1; }
 @media (hover: hover) { .ot-wave:hover { --thick: 1; } }
 .ot-wave[data-dragging] > :not(.ot-wave-rest) { color: var(--systemPrimary); }

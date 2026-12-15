@@ -67,49 +67,104 @@ impl PlaybackController {
                 }
             }
 
-            let direct_source: Option<(String, std::collections::BTreeMap<String, String>, bool)> =
-                match &track.source {
-                    Some(TrackSource::Url { url, headers, live }) => {
-                        Some((url.clone(), headers.clone(), *live))
+            let direct_source: Option<(
+                String,
+                std::collections::BTreeMap<String, String>,
+                bool,
+                AudioInfo,
+            )> = match &track.source {
+                Some(TrackSource::Url { url, headers, live }) => Some((
+                    url.clone(),
+                    headers.clone(),
+                    *live,
+                    if *live {
+                        AudioInfo::radio()
+                    } else {
+                        AudioInfo {
+                            codec: None,
+                            kbps: None,
+                            sample_rate: None,
+                            bit_depth: None,
+                            lossless: false,
+                            source_label: "Stream".into(),
+                        }
+                    },
+                )),
+                Some(TrackSource::File { path }) => {
+                    let is_uri = path.starts_with("content://") || path.starts_with("file://");
+                    if !is_uri && !std::path::Path::new(path).is_file() {
+                        return ctrl
+                            .handle_track_failure(
+                                gen_id,
+                                &track.video_id,
+                                format!("local file not found: {path}"),
+                            )
+                            .await;
                     }
-                    _ if is_radio_id(&track.video_id) => ctrl
-                        .inner
-                        .library
-                        .find_radio_station(&track.video_id)
-                        .ok()
-                        .flatten()
-                        .map(|s| (s.stream_url, Default::default(), true)),
-                    _ => None,
-                };
+                    let info = probe_audio_file(std::path::Path::new(path), "Local file");
+                    let url = if is_uri {
+                        Some(path.clone())
+                    } else {
+                        url::Url::from_file_path(path).ok().map(|u| u.to_string())
+                    };
+                    match url {
+                        Some(u) => Some((u, Default::default(), false, info)),
+                        None => {
+                            return ctrl
+                                .handle_track_failure(
+                                    gen_id,
+                                    &track.video_id,
+                                    format!("invalid local file path: {path}"),
+                                )
+                                .await;
+                        }
+                    }
+                }
+                _ if is_radio_id(&track.video_id) => ctrl
+                    .inner
+                    .library
+                    .find_radio_station(&track.video_id)
+                    .ok()
+                    .flatten()
+                    .map(|s| (s.stream_url, Default::default(), true, AudioInfo::radio())),
+                _ => None,
+            };
 
-            let resolved = if let Some((url, headers, _live)) = direct_source {
-                Ok((url, headers, true))
+            let stream_quality = ctrl.inner.downloads.active_stream_quality();
+            let resolved = if let Some((url, headers, is_live, info)) = direct_source {
+                Ok((url, headers, is_live, info))
             } else if !is_retry {
-                if let Some(local_url) = ctrl.inner.downloads.resolve_local_audio(&track.video_id) {
-                    Ok((local_url, Default::default(), false))
+                if let Some((local_url, local_path, origin)) =
+                    ctrl.inner.downloads.resolve_local_audio_with_origin(&track.video_id)
+                {
+                    let info = probe_audio_file(std::path::Path::new(&local_path), origin);
+                    Ok((local_url, Default::default(), false, info))
                 } else {
                     let po_token = ctrl.inner.state.lock().unwrap().po_token.clone();
                     match ctrl
                         .inner
                         .innertube
-                        .resolve_stream(&track.video_id, po_token.as_ref())
+                        .resolve_stream_with(&track.video_id, po_token.as_ref(), stream_quality)
                         .await
                     {
                         Ok(s) => {
+                            let info = AudioInfo::from_stream(&s, "Stream");
                             ctrl.inner.downloads.cache_stream_background(
                                 track.video_id.clone(),
                                 s.url.clone(),
                                 s.headers.clone(),
                             );
-                            Ok((s.url, s.headers, false))
+                            Ok((s.url, s.headers, false, info))
                         }
                         Err(err) => {
-                            if let Some(fallback) = ctrl
+                            if let Some((fallback_url, fallback_path, origin)) = ctrl
                                 .inner
                                 .downloads
-                                .resolve_local_audio_unchecked(&track.video_id)
+                                .resolve_local_audio_unchecked_with_origin(&track.video_id)
                             {
-                                Ok((fallback, Default::default(), false))
+                                let info =
+                                    probe_audio_file(std::path::Path::new(&fallback_path), origin);
+                                Ok((fallback_url, Default::default(), false, info))
                             } else {
                                 Err(err)
                             }
@@ -120,9 +175,12 @@ impl PlaybackController {
                 let po_token = ctrl.inner.state.lock().unwrap().po_token.clone();
                 ctrl.inner
                     .innertube
-                    .resolve_stream(&track.video_id, po_token.as_ref())
+                    .resolve_stream_with(&track.video_id, po_token.as_ref(), stream_quality)
                     .await
-                    .map(|s| (s.url, s.headers, false))
+                    .map(|s| {
+                        let info = AudioInfo::from_stream(&s, "Stream");
+                        (s.url, s.headers, false, info)
+                    })
             };
 
             let (nav, still_current) = {
@@ -134,7 +192,13 @@ impl PlaybackController {
             }
 
             match resolved {
-                Ok((url, headers, is_direct)) => {
+                Ok((url, headers, is_direct, audio_info)) => {
+                    let snap = {
+                        let mut st = ctrl.inner.state.lock().unwrap();
+                        st.audio_info = Some(audio_info);
+                        st.snapshot()
+                    };
+                    ctrl.emit_state(snap);
                     let artist = track
                         .artists
                         .iter()

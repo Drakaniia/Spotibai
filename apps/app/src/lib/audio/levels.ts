@@ -37,6 +37,8 @@ export interface LevelsOutput {
 	tMid: number;
 	tHigh: number;
 	pace: number;
+	/** Per-band 0..1 levels (onset-led). Reused buffer: valid until the next step(). */
+	bands: Float32Array;
 }
 
 export function clamp01(x: number): number {
@@ -77,6 +79,7 @@ export class LevelsAnalyzer {
 	readonly #springV = new Float32Array(3);
 	readonly #targetSm = new Float32Array(3);
 	readonly #macroOut = new Float32Array(3);
+	readonly #bandOut = new Float32Array(BANDS);
 	#histSlot = 0;
 	#histCount = 0;
 	#timeSec = 0;
@@ -98,6 +101,7 @@ export class LevelsAnalyzer {
 		this.#springV.fill(0);
 		this.#targetSm.fill(0);
 		this.#macroOut.fill(0);
+		this.#bandOut.fill(0);
 		this.#histSlot = 0;
 		this.#histCount = 0;
 		this.#timeSec = 0;
@@ -209,6 +213,10 @@ export class LevelsAnalyzer {
 		const low = clamp01(this.#macroOut[0] * this.#sens);
 		const mid = clamp01(this.#macroOut[1] * this.#sens);
 		const high = clamp01(this.#macroOut[2] * this.#sens);
+		for (let b = 0; b < BANDS; b++) {
+			// Onsets drive the peaks; the loudness term keeps sustained bands from collapsing to zero.
+			this.#bandOut[b] = clamp01(0.85 * this.#onsetEnv[b] + 0.35 * this.#bandN[b]);
+		}
 
 		return {
 			level: rms,
@@ -220,7 +228,8 @@ export class LevelsAnalyzer {
 			tLow: this.#targetSm[0],
 			tMid: this.#targetSm[1],
 			tHigh: this.#targetSm[2],
-			pace
+			pace,
+			bands: this.#bandOut
 		};
 	}
 }

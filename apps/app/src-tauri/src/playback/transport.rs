@@ -68,6 +68,7 @@ impl PlaybackController {
             st.playing = false;
             st.buffering = false;
             st.position_ms = 0;
+            st.audio_info = None;
             let flushed = st.recorder.flush(now_millis());
             (st.snapshot(), flushed)
         };

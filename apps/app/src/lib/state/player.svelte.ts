@@ -10,6 +10,7 @@ import {
 import {
 	api,
 	artistLine,
+	type AudioInfo,
 	type PlayerStateSnapshot,
 	type PodcastEpisode,
 	type QueueEntry,
@@ -41,6 +42,7 @@ export class PlayerState {
 	muted = $state(false);
 	isPodcast = $state(false);
 	live = $state(false);
+	audioInfo = $state<AudioInfo | null>(null);
 	error = $state<string | null>(null);
 	#measuredTheme = $state<ArtworkTheme | null>(null);
 	#measuredUrl = '';
@@ -70,6 +72,28 @@ export class PlayerState {
 
 	get effectiveVolume(): number {
 		return this.muted ? 0 : this.volume;
+	}
+
+	get audioBadge(): { label: string; lossless: boolean } | null {
+		const info = this.audioInfo;
+		if (!info) return null;
+		const parts: string[] = [];
+		if (info.codec) parts.push(info.codec);
+		if (info.bitDepth && info.sampleRate) {
+			const khz = Number((info.sampleRate / 1000).toFixed(1));
+			parts.push(`${info.bitDepth}-bit/${khz} kHz`);
+		} else {
+			if (info.kbps) parts.push(`${info.kbps} kbps`);
+			if (info.sampleRate) {
+				const khz = Number((info.sampleRate / 1000).toFixed(1));
+				parts.push(`${khz} kHz`);
+			}
+		}
+		if (info.sourceLabel && info.sourceLabel !== 'Stream') {
+			parts.push(info.sourceLabel);
+		}
+		if (parts.length === 0) return null;
+		return { label: parts.join(' · '), lossless: info.lossless };
 	}
 
 	get theme(): ArtworkTheme {
@@ -147,6 +171,7 @@ export class PlayerState {
 		}
 		this.isPodcast = Boolean(snap.isPodcast);
 		this.live = Boolean(snap.live);
+		this.audioInfo = snap.audioInfo ?? null;
 		this.error = snap.error;
 	}
 
