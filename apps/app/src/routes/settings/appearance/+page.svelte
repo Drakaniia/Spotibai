@@ -67,10 +67,29 @@
 		/>
 		<Toggle
 			label="Seek bar visualizer"
-			detail="Three sound-reactive wave layers along the seek bar while playing. Off when animations are off."
+			detail="A sound-reactive spectrum along the seek bar while playing. Off when animations are off."
 			checked={settings.seekbarVisualizer}
 			onchange={(v) => settings.setSeekbarVisualizer(v)}
 		/>
+		{#if settings.seekbarVisualizer}
+			<Segmented
+				title="Visualizer style"
+				value={settings.spectrumStyle}
+				options={[
+					['waves', 'Waves'],
+					['bars', 'Bars'],
+					['mirror', 'Mirror'],
+					['dots', 'Dots']
+				]}
+				onchange={(v) => settings.setSpectrumStyle(v)}
+			/>
+			<Toggle
+				label="Full-screen spectrum"
+				detail="A large, faint spectrum behind the full-screen player."
+				checked={settings.spectrumBackdrop}
+				onchange={(v) => settings.setSpectrumBackdrop(v)}
+			/>
+		{/if}
 	</section>
 	<p class={settingsUi.footer}>Saved on this device.</p>
 </div>

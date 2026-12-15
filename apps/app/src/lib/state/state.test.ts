@@ -155,6 +155,29 @@ describe('PlayerState', () => {
 		expect(p.muted).toBe(false);
 		expect(p.volume).toBe(0.5);
 	});
+
+	it('formats audio quality badges for lossless FLAC and compressed streams', () => {
+		const p = new PlayerState();
+		p.audioInfo = {
+			codec: 'FLAC',
+			kbps: 1411,
+			sampleRate: 44100,
+			bitDepth: 24,
+			lossless: true,
+			sourceLabel: 'Local file'
+		};
+		expect(p.audioBadge).toEqual({ label: 'FLAC · 24-bit/44.1 kHz · Local file', lossless: true });
+
+		p.audioInfo = {
+			codec: 'OPUS',
+			kbps: 160,
+			sampleRate: 48000,
+			bitDepth: null,
+			lossless: false,
+			sourceLabel: 'Stream'
+		};
+		expect(p.audioBadge).toEqual({ label: 'OPUS · 160 kbps · 48 kHz', lossless: false });
+	});
 });
 
 describe('AuthStore', () => {

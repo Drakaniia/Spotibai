@@ -1,13 +1,23 @@
 <script lang="ts">
 	import PageTitle from '$lib/components/PageTitle.svelte';
+	import Segmented from '$lib/components/settings/Segmented.svelte';
 	import Toggle from '$lib/components/settings/Toggle.svelte';
 	import { settingsUi } from '$lib/components/settings/styles';
-	import { api } from '$lib/ipc';
+	import { api, type DownloadQuality } from '$lib/ipc';
+	import { downloads } from '$lib/state/downloads.svelte';
 	import { player } from '$lib/state/player.svelte';
 	import { settings } from '$lib/state/settings.svelte';
 
 	let status = $state<string | null>(null);
 	let busy = $state(false);
+
+	const dlSettings = $derived(downloads.snapshot.settings);
+	const qualityOptions: [DownloadQuality, string][] = [
+		['low', 'Low'],
+		['medium', 'Medium'],
+		['high', 'High'],
+		['highest', 'Highest']
+	];
 
 	async function runAction(label: string, fn: () => Promise<unknown>) {
 		busy = true;
@@ -32,6 +42,42 @@
 <PageTitle title="Playback & Storage" back={{ href: '/settings', label: 'Settings' }} />
 
 <div class={settingsUi.body}>
+	<h3 class={settingsUi.sectionHeader}>Audio quality</h3>
+	<section class={settingsUi.group} aria-label="Streaming audio quality">
+		<div class={settingsUi.row}>
+			<span class={settingsUi.rowText}>
+				<span>Wi-Fi streaming</span>
+				<span class={settingsUi.rowDetail}>Best available rendition on Wi-Fi (up to 256 kbps AAC / Opus)</span>
+			</span>
+			<Segmented
+				title="Wi-Fi streaming quality"
+				value={dlSettings.streamQualityWifi ?? 'highest'}
+				options={qualityOptions}
+				onchange={(v) => void downloads.updateSettings({ streamQualityWifi: v as DownloadQuality })}
+			/>
+		</div>
+		<div class={settingsUi.row}>
+			<span class={settingsUi.rowText}>
+				<span>Cellular streaming</span>
+				<span class={settingsUi.rowDetail}>Bitrate ceiling on mobile data</span>
+			</span>
+			<Segmented
+				title="Cellular streaming quality"
+				value={dlSettings.streamQualityCellular ?? 'medium'}
+				options={qualityOptions}
+				onchange={(v) => void downloads.updateSettings({ streamQualityCellular: v as DownloadQuality })}
+			/>
+		</div>
+		<div class={settingsUi.row}>
+			<span class={settingsUi.rowText}>
+				<span>Lossless audio</span>
+				<span class={settingsUi.rowDetail}>Local FLAC &amp; WAV files play bit-exact (up to 24-bit) from Library → Downloads</span>
+			</span>
+			<span class={settingsUi.value}>FLAC / WAV</span>
+		</div>
+	</section>
+
+	<h3 class={settingsUi.sectionHeader}>Queue behavior</h3>
 	<section class={settingsUi.group} aria-label="Queue behavior">
 		<Toggle
 			label="Autoplay"
@@ -43,7 +89,13 @@
 
 	<h3 class={settingsUi.sectionHeader}>Audio engine</h3>
 	<section class={settingsUi.group} aria-label="Audio engine">
-		{#each [['Player', 'Media3 / ExoPlayer'], ['Stream cache', '100 MB on device'], ['Expired streams', 'Resolved again once'], ['Queue', `${player.shuffle ? 'Shuffle' : 'In order'} · Repeat ${player.repeat}`]] as [name, value] (name)}
+		{#each [
+			['Player', 'Media3 / ExoPlayer'],
+			['Active stream', player.audioBadge?.label ?? 'Idle'],
+			['Stream cache', `${dlSettings.songCacheLimitMb} MB on device`],
+			['Expired streams', 'Resolved again once'],
+			['Queue', `${player.shuffle ? 'Shuffle' : 'In order'} · Repeat ${player.repeat}`]
+		] as [name, value] (name)}
 			<div class={settingsUi.row}>
 				<span>{name}</span>
 				<span class={settingsUi.value}>{value}</span>

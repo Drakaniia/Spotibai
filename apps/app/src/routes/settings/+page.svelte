@@ -10,6 +10,28 @@
 	import { downloads, formatBytes } from '$lib/state/downloads.svelte';
 	import { settings } from '$lib/state/settings.svelte';
 	import { formatRoomCode, together } from '$lib/state/together.svelte';
+	import { updater } from '$lib/platform/updater.svelte';
+
+	const updateStatusText = $derived.by(() => {
+		switch (updater.status) {
+			case 'checking':
+				return 'Checking for updates…';
+			case 'up-to-date':
+				return 'Up to date';
+			case 'available':
+				return `Update available: v${updater.availableVersion}`;
+			case 'downloading':
+				return `Downloading v${updater.availableVersion}…${updater.progress !== null ? ` ${updater.progress}%` : ''}`;
+			case 'ready':
+				return `v${updater.availableVersion} ready to install`;
+			case 'installing':
+				return 'Installing update…';
+			case 'error':
+				return 'Update check failed';
+			default:
+				return null;
+		}
+	});
 </script>
 
 <PageTitle title="Settings" />
@@ -71,4 +93,39 @@
 		<LinkRow href="/onboarding" label="Run setup again" detail="Pick artists and preview a new look" />
 		<LinkRow href="/settings/about" label="About" detail="Spotibai v{__APP_VERSION__} · GPL-3.0-or-later" />
 	</nav>
+
+	<h3 class={settingsUi.sectionHeader}>Updates</h3>
+	<section class={settingsUi.group} aria-label="App version and updates">
+		<div class="{settingsUi.row} gap-4">
+			<span class={settingsUi.rowText}>
+				<span>Version</span>
+				<span class={settingsUi.rowDetail} aria-live="polite">
+					v{__APP_VERSION__}{#if updateStatusText} · {updateStatusText}{/if}
+				</span>
+			</span>
+			{#if updater.supported}
+				{#if updater.status === 'available' || updater.status === 'ready'}
+					<button
+						class="flex-none rounded-[12px] bg-key-bg px-3 py-1 type-callout-emphasized text-white transition-opacity active:opacity-80"
+						onclick={() => void updater.install()}
+					>
+						Update
+					</button>
+				{:else if updater.status === 'downloading' || updater.status === 'installing'}
+					<button class="{settingsUi.inlineButton} flex-none" disabled>
+						{updater.status === 'downloading' ? 'Downloading…' : 'Installing…'}
+					</button>
+				{:else}
+					<button
+						class="{settingsUi.inlineButton} flex-none"
+						disabled={updater.status === 'checking'}
+						onclick={() => void updater.check()}
+					>
+						{updater.status === 'checking' ? 'Checking…' : 'Check for updates'}
+					</button>
+				{/if}
+			{/if}
+		</div>
+	</section>
+	{#if updater.error}<p role="alert" class={settingsUi.footer}>{updater.error}</p>{/if}
 </div>

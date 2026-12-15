@@ -22,7 +22,7 @@
 	import { settings } from '$lib/state/settings.svelte';
 	import { spotify } from '$lib/state/spotify.svelte';
 	import { together } from '$lib/state/together.svelte';
-	import { startUpdater } from '$lib/platform/updater';
+	import { startUpdater } from '$lib/platform/updater.svelte';
 
 	let { children } = $props();
 	let scroller: HTMLElement | undefined = $state();

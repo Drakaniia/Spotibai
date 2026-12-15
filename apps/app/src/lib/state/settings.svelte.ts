@@ -57,6 +57,9 @@ export const SEED_COLORS: readonly { name: string; hex: string }[] = [
 
 export type PageTone = 'auto' | 'dark' | 'light';
 
+export const SPECTRUM_STYLES = ['waves', 'bars', 'mirror', 'dots'] as const;
+export type SpectrumStyle = (typeof SPECTRUM_STYLES)[number];
+
 export type OnboardingAppearance = Pick<PersistedSettings, 'pureBlack' | 'liquidGlass' | 'artworkAccent' | 'seedColor'>;
 
 export interface PersistedSettings {
@@ -69,6 +72,9 @@ export interface PersistedSettings {
 	seedColor: string;
 	reducedMotion: boolean;
 	seekbarVisualizer: boolean;
+	spectrumStyle: SpectrumStyle;
+	/** A large, faint spectrum behind the full-screen player. */
+	spectrumBackdrop: boolean;
 	lyricsOrder: string[];
 	lyricsDisabled: string[];
 	wordHighlight: boolean;
@@ -89,6 +95,8 @@ export function defaultSettings(): PersistedSettings {
 		seedColor: '#e53935',
 		reducedMotion: false,
 		seekbarVisualizer: true,
+		spectrumStyle: 'waves',
+		spectrumBackdrop: true,
 		lyricsOrder: [...DEFAULT_ORDER],
 		lyricsDisabled: [],
 		wordHighlight: true,
@@ -139,6 +147,11 @@ function loadFromStorage(): PersistedSettings {
 				typeof parsed.seekbarVisualizer === 'boolean'
 					? parsed.seekbarVisualizer
 					: base.seekbarVisualizer,
+			spectrumStyle: SPECTRUM_STYLES.includes(parsed.spectrumStyle as SpectrumStyle)
+				? (parsed.spectrumStyle as SpectrumStyle)
+				: base.spectrumStyle,
+			spectrumBackdrop:
+				typeof parsed.spectrumBackdrop === 'boolean' ? parsed.spectrumBackdrop : base.spectrumBackdrop,
 			lyricsOrder: normalizeOrder(parsed.lyricsOrder),
 			lyricsDisabled: Array.isArray(parsed.lyricsDisabled)
 				? parsed.lyricsDisabled.filter((id): id is string => typeof id === 'string' && valid.has(id))
@@ -164,6 +177,8 @@ export class SettingsState {
 	seedColor = $state('#e53935');
 	reducedMotion = $state(false);
 	seekbarVisualizer = $state(true);
+	spectrumStyle = $state<SpectrumStyle>('waves');
+	spectrumBackdrop = $state(true);
 	lyricsOrder = $state<string[]>([...DEFAULT_ORDER]);
 	lyricsDisabled = $state<string[]>([]);
 	wordHighlight = $state(true);
@@ -183,6 +198,8 @@ export class SettingsState {
 		this.seedColor = s.seedColor;
 		this.reducedMotion = s.reducedMotion;
 		this.seekbarVisualizer = s.seekbarVisualizer;
+		this.spectrumStyle = s.spectrumStyle;
+		this.spectrumBackdrop = s.spectrumBackdrop;
 		this.lyricsOrder = s.lyricsOrder;
 		this.lyricsDisabled = s.lyricsDisabled;
 		this.wordHighlight = s.wordHighlight;
@@ -200,6 +217,8 @@ export class SettingsState {
 			seedColor: this.seedColor,
 			reducedMotion: this.reducedMotion,
 			seekbarVisualizer: this.seekbarVisualizer,
+			spectrumStyle: this.spectrumStyle,
+			spectrumBackdrop: this.spectrumBackdrop,
 			lyricsOrder: [...this.lyricsOrder],
 			lyricsDisabled: [...this.lyricsDisabled],
 			wordHighlight: this.wordHighlight,
@@ -253,6 +272,16 @@ export class SettingsState {
 
 	setSeekbarVisualizer(value: boolean) {
 		this.seekbarVisualizer = value;
+		this.#save();
+	}
+
+	setSpectrumStyle(value: SpectrumStyle) {
+		this.spectrumStyle = value;
+		this.#save();
+	}
+
+	setSpectrumBackdrop(value: boolean) {
+		this.spectrumBackdrop = value;
 		this.#save();
 	}
 
