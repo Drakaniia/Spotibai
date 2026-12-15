@@ -49,12 +49,29 @@ export async function startDesktopAudio(): Promise<void> {
 	let holdNext = false;
 
 	let currentVideoId: string | null = null;
+	let currentUrl: string | null = null;
+	let corsRetried = false;
+	let loadSeq = 0;
+	let erroredSeq = -1;
 	let fallbackDurationMs = 0;
 	let pendingSeekMs: number | null = null;
 	let lastTimeReport = 0;
 
 	const report = (event: Record<string, unknown>) => {
 		void invoke('desktop_player_event', { event }).catch(() => {});
+	};
+
+	const startPlay = (seq: number, videoId: string | null) => {
+		void audio.play().catch((err) => {
+			if (seq !== loadSeq || erroredSeq === seq || audio.error) return;
+			if ((err as { name?: string } | null)?.name === 'AbortError') return;
+			report({
+				type: 'error',
+				videoId,
+				code: 'PLAY_REJECTED',
+				message: String(err)
+			});
+		});
 	};
 
 	const durationMs = () => {
@@ -104,6 +121,19 @@ export async function startDesktopAudio(): Promise<void> {
 		report({ type: 'ended', videoId: currentVideoId });
 	});
 	audio.addEventListener('error', () => {
+		if (!currentUrl) return;
+		if (audio.crossOrigin === 'anonymous' && !corsRetried) {
+			// Fall back to non-CORS playback if WebView2 blocks loopback CORS/PNA.
+			corsRetried = true;
+			const seq = ++loadSeq;
+			const videoId = currentVideoId;
+			audio.crossOrigin = null;
+			audio.src = currentUrl;
+			audio.load();
+			startPlay(seq, videoId);
+			return;
+		}
+		erroredSeq = loadSeq;
 		const code = audio.error?.code ?? 0;
 		const message = audio.error?.message || `HTMLAudio error (code ${code})`;
 		report({
@@ -133,7 +163,11 @@ export async function startDesktopAudio(): Promise<void> {
 	await listen<DesktopCommand>('spotibai-player://desktop-cmd', ({ payload: cmd }) => {
 		switch (cmd.type) {
 			case 'load': {
+				const seq = ++loadSeq;
+				erroredSeq = -1;
 				currentVideoId = cmd.videoId ?? null;
+				currentUrl = cmd.url;
+				corsRetried = false;
 				fallbackDurationMs = Math.max(0, cmd.durationMs ?? 0);
 				pendingSeekMs = cmd.startPositionMs && cmd.startPositionMs > 0 ? cmd.startPositionMs : null;
 				audio.crossOrigin = cmd.url.startsWith('http://127.0.0.1:') ? 'anonymous' : null;
@@ -153,14 +187,7 @@ export async function startDesktopAudio(): Promise<void> {
 					audio.pause();
 					break;
 				}
-				void audio.play().catch((err) => {
-					report({
-						type: 'error',
-						videoId: currentVideoId,
-						code: 'PLAY_REJECTED',
-						message: String(err)
-					});
-				});
+				startPlay(seq, currentVideoId);
 				break;
 			}
 			case 'pause':
@@ -177,12 +204,15 @@ export async function startDesktopAudio(): Promise<void> {
 				}
 				break;
 			case 'stop':
+				loadSeq += 1;
+				currentVideoId = null;
+				currentUrl = null;
+				corsRetried = false;
+				fallbackDurationMs = 0;
+				pendingSeekMs = null;
 				audio.pause();
 				audio.removeAttribute('src');
 				audio.load();
-				currentVideoId = null;
-				fallbackDurationMs = 0;
-				pendingSeekMs = null;
 				break;
 			case 'setVolume': {
 				const clamped = Number.isFinite(cmd.volume) ? Math.min(1, Math.max(0, cmd.volume)) : 1;

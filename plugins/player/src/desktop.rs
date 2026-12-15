@@ -316,18 +316,43 @@ async fn handle_connection(mut stream: TcpStream, proxy: Arc<ProxyState>) -> std
     let method = parts.next().unwrap_or("");
     let path = parts.next().unwrap_or("");
 
+    let mut range_header = None;
+    let mut origin = None;
+    let mut req_headers = None;
+    for line in lines {
+        let Some((k, v)) = line.split_once(':') else {
+            continue;
+        };
+        let key = k.trim();
+        let val = v.trim();
+        if key.eq_ignore_ascii_case("range") {
+            range_header = Some(val.to_string());
+        } else if key.eq_ignore_ascii_case("origin") {
+            origin = Some(val.to_string());
+        } else if key.eq_ignore_ascii_case("access-control-request-headers") {
+            req_headers = Some(val.to_string());
+        }
+    }
+    let allow_origin = origin.as_deref().unwrap_or("*");
+
     if method == "OPTIONS" {
-        let resp = "HTTP/1.1 204 No Content\r\n\
-            Access-Control-Allow-Origin: *\r\n\
+        let allow_headers = req_headers.as_deref().unwrap_or("Range");
+        let resp = format!(
+            "HTTP/1.1 204 No Content\r\n\
+            Access-Control-Allow-Origin: {allow_origin}\r\n\
             Access-Control-Allow-Methods: GET, HEAD, OPTIONS\r\n\
-            Access-Control-Allow-Headers: Range\r\n\
-            Connection: close\r\n\r\n";
+            Access-Control-Allow-Headers: {allow_headers}\r\n\
+            Access-Control-Allow-Private-Network: true\r\n\
+            Access-Control-Max-Age: 86400\r\n\
+            Vary: Origin\r\n\
+            Connection: close\r\n\r\n"
+        );
         stream.write_all(resp.as_bytes()).await?;
         return Ok(());
     }
 
     if method != "GET" && method != "HEAD" {
-        write_simple_status(&mut stream, 405, "Method Not Allowed").await?;
+        write_simple_status(&mut stream, 405, "Method Not Allowed", allow_origin).await?;
         return Ok(());
     }
 
@@ -336,17 +361,19 @@ async fn handle_connection(mut stream: TcpStream, proxy: Arc<ProxyState>) -> std
         .and_then(|s| s.split('?').next())
         .and_then(|s| s.parse::<u64>().ok());
     let Some(entry) = id.and_then(|i| proxy.get(i)) else {
-        write_simple_status(&mut stream, 404, "Not Found").await?;
+        write_simple_status(&mut stream, 404, "Not Found", allow_origin).await?;
         return Ok(());
     };
 
-    let range_header = lines.find_map(|line| {
-        let (k, v) = line.split_once(':')?;
-        k.trim().eq_ignore_ascii_case("range").then(|| v.trim().to_string())
-    });
-
     if entry.url.starts_with("file://") {
-        serve_local_file(&mut stream, &entry.url, range_header.as_deref(), method == "HEAD").await
+        serve_local_file(
+            &mut stream,
+            &entry.url,
+            range_header.as_deref(),
+            method == "HEAD",
+            allow_origin,
+        )
+        .await
     } else {
         serve_upstream(
             &mut stream,
@@ -354,6 +381,7 @@ async fn handle_connection(mut stream: TcpStream, proxy: Arc<ProxyState>) -> std
             &entry,
             range_header.as_deref(),
             method == "HEAD",
+            allow_origin,
         )
         .await
     }
@@ -364,18 +392,19 @@ async fn serve_local_file(
     file_url: &str,
     range_header: Option<&str>,
     head_only: bool,
+    allow_origin: &str,
 ) -> std::io::Result<()> {
     let Some(path) = url::Url::parse(file_url)
         .ok()
         .and_then(|u| u.to_file_path().ok())
     else {
-        return write_simple_status(stream, 400, "Bad Request").await;
+        return write_simple_status(stream, 400, "Bad Request", allow_origin).await;
     };
     let Ok(mut file) = File::open(&path).await else {
-        return write_simple_status(stream, 404, "Not Found").await;
+        return write_simple_status(stream, 404, "Not Found", allow_origin).await;
     };
     let Ok(meta) = file.metadata().await else {
-        return write_simple_status(stream, 500, "Internal Server Error").await;
+        return write_simple_status(stream, 500, "Internal Server Error", allow_origin).await;
     };
     let total = meta.len();
     let content_type = mime_for_path(&path);
@@ -395,7 +424,10 @@ async fn serve_local_file(
         Content-Type: {content_type}\r\n\
         Content-Length: {len}\r\n\
         Accept-Ranges: bytes\r\n\
-        Access-Control-Allow-Origin: *\r\n\
+        Access-Control-Allow-Origin: {allow_origin}\r\n\
+        Access-Control-Allow-Private-Network: true\r\n\
+        Access-Control-Expose-Headers: Content-Length, Content-Range, Accept-Ranges, Content-Type\r\n\
+        Vary: Origin\r\n\
         Connection: close\r\n"
     );
     if let Some(cr) = content_range {
@@ -421,6 +453,7 @@ async fn serve_upstream(
     entry: &StreamEntry,
     range_header: Option<&str>,
     head_only: bool,
+    allow_origin: &str,
 ) -> std::io::Result<()> {
     let mut req = if head_only {
         client.head(&entry.url)
@@ -437,14 +470,17 @@ async fn serve_upstream(
     }
 
     let Ok(mut resp) = req.send().await else {
-        return write_simple_status(stream, 502, "Bad Gateway").await;
+        return write_simple_status(stream, 502, "Bad Gateway", allow_origin).await;
     };
 
     let status = resp.status();
     let reason = status.canonical_reason().unwrap_or("OK");
     let mut head = format!(
         "HTTP/1.1 {} {reason}\r\n\
-        Access-Control-Allow-Origin: *\r\n\
+        Access-Control-Allow-Origin: {allow_origin}\r\n\
+        Access-Control-Allow-Private-Network: true\r\n\
+        Access-Control-Expose-Headers: Content-Length, Content-Range, Accept-Ranges, Content-Type\r\n\
+        Vary: Origin\r\n\
         Connection: close\r\n",
         status.as_u16()
     );
@@ -472,11 +508,18 @@ async fn serve_upstream(
     Ok(())
 }
 
-async fn write_simple_status(stream: &mut TcpStream, code: u16, reason: &str) -> std::io::Result<()> {
+async fn write_simple_status(
+    stream: &mut TcpStream,
+    code: u16,
+    reason: &str,
+    allow_origin: &str,
+) -> std::io::Result<()> {
     let resp = format!(
         "HTTP/1.1 {code} {reason}\r\n\
         Content-Length: 0\r\n\
-        Access-Control-Allow-Origin: *\r\n\
+        Access-Control-Allow-Origin: {allow_origin}\r\n\
+        Access-Control-Allow-Private-Network: true\r\n\
+        Vary: Origin\r\n\
         Connection: close\r\n\r\n"
     );
     stream.write_all(resp.as_bytes()).await

@@ -147,6 +147,9 @@ impl PlaybackState {
         {
             return FailureRecovery::Ignore;
         }
+        if !self.playing && !self.buffering && self.error.is_some() {
+            return FailureRecovery::Ignore;
+        }
         if !self.retried_this_track {
             self.retried_this_track = true;
             self.playback_gen += 1;
@@ -179,6 +182,7 @@ impl PlaybackState {
                 }
             }
             _ => {
+                self.playback_gen += 1;
                 self.playing = false;
                 self.buffering = false;
                 self.error = Some(reason);
@@ -257,6 +261,12 @@ mod tests {
         assert_eq!(
             st.plan_failure_recovery(4, "b", "HTTP 403".into()),
             FailureRecovery::Stop
+        );
+        assert_eq!(st.error.as_deref(), Some("HTTP 403"));
+        // Late errors after stop never overwrite the root error.
+        assert_eq!(
+            st.plan_failure_recovery(st.playback_gen, "b", "PLAY_REJECTED: AbortError".into()),
+            FailureRecovery::Ignore
         );
         assert_eq!(st.error.as_deref(), Some("HTTP 403"));
     }
