@@ -1,7 +1,7 @@
 //! Daily Mixes: up to five playlists a day, each built around a group of
-//! artists this user plays in the same sessions. About half the songs are ones
-//! the user already knows; the rest are new picks from Deezer radio for those
-//! artists, matched to YouTube Music.
+//! artists this user plays in the same sessions. Songs the user already knows
+//! come first; new picks from Deezer radio for those artists, matched to
+//! YouTube Music, only fill a mix the user's own songs can't.
 
 use std::collections::{HashMap, HashSet};
 
@@ -100,10 +100,10 @@ impl RecsService {
         let plan = plans.swap_remove(n - 1);
         let mut known: HashSet<String> = liked.into_iter().map(|t| t.video_id).collect();
         known.extend(history.into_iter().map(|r| r.track.video_id));
-        let want = MIX_SIZE - plan.familiar.len().min(MIX_SIZE / 2);
-        let fresh = self.new_songs(yt, library, &plan.artists, known, want).await;
+        let want = MIX_SIZE.saturating_sub(plan.familiar.len());
+        let fresh = if want == 0 { Vec::new() } else { self.new_songs(yt, library, &plan.artists, known, want).await };
 
-        let tracks = interleave(&plan.familiar, &fresh);
+        let tracks = fill(&plan.familiar, &fresh);
         let page = PlaylistPage {
             id: id.to_owned(),
             header: HeaderInfo {
@@ -120,8 +120,8 @@ impl RecsService {
             continuation: None,
             is_local: false,
         };
-        // A mix with no new songs is likely a network failure: retry on next open.
-        if !fresh.is_empty()
+        // A mix that wanted new songs but got none is likely a network failure: retry on next open.
+        if (want == 0 || !fresh.is_empty())
             && let Ok(json) = serde_json::to_string(&page)
         {
             let _ = library.cache_set(&key, &json);
@@ -239,19 +239,9 @@ fn plan_mixes(history: &[PlayRecord], liked: &[Track], now_ms: i64) -> Vec<MixPl
         .collect()
 }
 
-/// Known and new songs taking turns, half each when both have enough; the
-/// other side fills any shortfall up to `MIX_SIZE`.
-fn interleave(familiar: &[Track], fresh: &[Track]) -> Vec<Track> {
-    let known = familiar.len().min(MIX_SIZE - fresh.len().min(MIX_SIZE / 2));
-    let new = fresh.len().min(MIX_SIZE - known);
-    let (mut a, mut b) = (familiar[..known].iter(), fresh[..new].iter());
-    let mut out = Vec::with_capacity(known + new);
-    loop {
-        match (a.next(), b.next()) {
-            (None, None) => return out,
-            (x, y) => out.extend(x.into_iter().chain(y).cloned()),
-        }
-    }
+/// Known songs first, then new ones only to fill up to `MIX_SIZE`.
+fn fill(familiar: &[Track], fresh: &[Track]) -> Vec<Track> {
+    familiar.iter().chain(fresh).take(MIX_SIZE).cloned().collect()
 }
 
 /// "A, B, C and more", the way the card subtitle reads.
@@ -306,17 +296,15 @@ mod tests {
     }
 
     #[test]
-    fn interleaves_half_and_half_and_fills_shortfalls() {
-        let mix = interleave(&tracks("k", 60), &tracks("n", 60));
-        assert_eq!(mix.len(), MIX_SIZE);
-        assert_eq!(&mix[..3].iter().map(|t| t.video_id.as_str()).collect::<Vec<_>>(), &["k0", "n0", "k1"]);
-        assert_eq!(mix.iter().filter(|t| t.video_id.starts_with('n')).count(), 25);
+    fn known_songs_first_and_new_only_fill_shortfalls() {
+        let full = fill(&tracks("k", 60), &tracks("n", 60));
+        assert_eq!((full.len(), full.iter().filter(|t| t.video_id.starts_with('n')).count()), (MIX_SIZE, 0));
 
-        let few_new = interleave(&tracks("k", 60), &tracks("n", 5));
-        assert_eq!((few_new.len(), few_new.iter().filter(|t| t.video_id.starts_with('n')).count()), (50, 5));
-        let few_known = interleave(&tracks("k", 3), &tracks("n", 60));
-        assert_eq!((few_known.len(), few_known.iter().filter(|t| t.video_id.starts_with('k')).count()), (50, 3));
-        assert!(interleave(&[], &[]).is_empty());
+        let few_known = fill(&tracks("k", 3), &tracks("n", 60));
+        assert_eq!(few_known.len(), MIX_SIZE);
+        assert_eq!(&few_known[..4].iter().map(|t| t.video_id.as_str()).collect::<Vec<_>>(), &["k0", "k1", "k2", "n0"]);
+        assert_eq!(fill(&tracks("k", 3), &tracks("n", 5)).len(), 8);
+        assert!(fill(&[], &[]).is_empty());
     }
 
     #[test]

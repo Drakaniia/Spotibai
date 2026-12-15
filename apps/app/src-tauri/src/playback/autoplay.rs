@@ -72,6 +72,6 @@ impl PlaybackController {
         };
         let now_ms = chrono::Utc::now().timestamp_millis();
         spotibai_core::recs::TasteProfile::build(&history, &snapshot.liked_songs, now_ms)
-            .rerank(seed, candidates, now_ms)
+            .rerank(seed, candidates)
     }
 }

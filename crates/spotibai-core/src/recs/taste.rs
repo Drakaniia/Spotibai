@@ -20,10 +20,6 @@ const SKIP_MS: i64 = 30_000;
 const SESSION_GAP_MS: i64 = 30 * 60 * 1000;
 /// Songs heard this recently are not offered again.
 const REPEAT_GAP_MS: i64 = 6 * HOUR_MS;
-/// Co-listened songs heard this recently are not brought back from history.
-const RECALL_GAP_MS: i64 = 3 * DAY_MS;
-/// Songs from history mixed into one autoplay batch, and where they go.
-const RECALL_SLOTS: [usize; 3] = [2, 5, 8];
 
 /// Score weights. The source's own order stays the strongest single signal.
 const W_ORDER: f64 = 1.0;
@@ -43,10 +39,12 @@ pub struct TasteProfile {
     disliked: HashSet<String>,
     /// Songs heard in the last few hours.
     recent: HashSet<String>,
+    /// Songs this user finished at least once or liked.
+    known: HashSet<String>,
     /// For each artist: other artists heard in the same sessions, with weight.
     colisten_artists: HashMap<String, HashMap<String, f64>>,
-    /// For each artist: songs heard in the same sessions, with weight, and last play time.
-    colisten_tracks: HashMap<String, HashMap<String, (f64, i64, Track)>>,
+    /// For each artist: songs heard in the same sessions (its own included), with weight.
+    colisten_tracks: HashMap<String, HashMap<String, (f64, Track)>>,
 }
 
 impl TasteProfile {
@@ -74,6 +72,7 @@ impl TasteProfile {
         }
         for track in liked {
             *profile.artist_affinity.entry(artist_key(track)).or_default() += 2.0;
+            profile.known.insert(track.video_id.clone());
         }
         normalize_max(&mut profile.artist_affinity);
         profile.artist_skip_rate = plays
@@ -81,6 +80,7 @@ impl TasteProfile {
             .filter(|(_, (total, _))| *total >= 3)
             .map(|(artist, (total, skips))| (artist, f64::from(skips) / f64::from(total)))
             .collect();
+        profile.known.extend(track_stats.iter().filter(|(_, (_, finished))| *finished).map(|(id, _)| (*id).to_owned()));
         profile.disliked = track_stats
             .into_iter()
             .filter(|(_, (skips, finished))| *skips >= 2 && !finished)
@@ -97,12 +97,11 @@ impl TasteProfile {
                     *co.entry(other.clone()).or_default() += weight;
                 }
                 let songs = profile.colisten_tracks.entry(artist.clone()).or_default();
-                for record in kept.iter().filter(|r| artist_key(&r.track) != *artist) {
+                for record in &kept {
                     let song = songs
                         .entry(record.track.video_id.clone())
-                        .or_insert_with(|| (0.0, 0, record.track.clone()));
+                        .or_insert_with(|| (0.0, record.track.clone()));
                     song.0 += weight;
-                    song.1 = song.1.max(record.played_at);
                 }
             }
         }
@@ -113,16 +112,17 @@ impl TasteProfile {
     }
 
     /// Orders `candidates` (best first, as the source ranked them) for a queue
-    /// that follows `seed`, drops songs this user skips or just heard, and mixes
-    /// in up to three songs from history that this user plays alongside the seed's artist.
-    pub fn rerank(&self, seed: &Track, candidates: Vec<Track>, now_ms: i64) -> Vec<Track> {
+    /// that follows `seed` and drops songs this user skips or just heard. Familiar
+    /// songs lead: candidates this user knows, then songs from history played in
+    /// the same sessions as the seed's artist. Unknown candidates only come after.
+    pub fn rerank(&self, seed: &Track, candidates: Vec<Track>) -> Vec<Track> {
         let seed_artist = artist_key(seed);
         let co = self.colisten_artists.get(&seed_artist);
         let total = candidates.len().max(1) as f64;
         let mut scored: Vec<(f64, Track)> = candidates
             .into_iter()
             .enumerate()
-            .filter(|(_, t)| !self.disliked.contains(&t.video_id) && !self.recent.contains(&t.video_id))
+            .filter(|(_, t)| self.is_eligible(&t.video_id))
             .map(|(i, track)| {
                 let artist = artist_key(&track);
                 let score = W_ORDER * (1.0 - i as f64 / total)
@@ -133,26 +133,24 @@ impl TasteProfile {
             })
             .collect();
         scored.sort_by(|a, b| b.0.total_cmp(&a.0));
-        let mut out: Vec<Track> = scored.into_iter().map(|(_, t)| t).collect();
+        let (known, unknown): (Vec<Track>, Vec<Track>) =
+            scored.into_iter().map(|(_, t)| t).partition(|t| self.known.contains(&t.video_id));
 
-        let mut taken: HashSet<String> = out.iter().map(|t| t.video_id.clone()).collect();
+        let mut taken: HashSet<String> = known.iter().chain(&unknown).map(|t| t.video_id.clone()).collect();
         taken.insert(seed.video_id.clone());
-        let mut recalls: Vec<&(f64, i64, Track)> = self
+        let mut recalls: Vec<&(f64, Track)> = self
             .colisten_tracks
             .get(&seed_artist)
             .into_iter()
             .flat_map(|songs| songs.values())
-            .filter(|(_, last, t)| {
-                now_ms - last >= RECALL_GAP_MS && !self.disliked.contains(&t.video_id) && !taken.contains(&t.video_id)
-            })
+            .filter(|(_, t)| self.is_eligible(&t.video_id) && !taken.contains(&t.video_id))
             .collect();
-        recalls.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.2.video_id.cmp(&b.2.video_id)));
-        for (slot, (_, _, track)) in RECALL_SLOTS.iter().zip(recalls) {
-            if taken.insert(track.video_id.clone()) {
-                out.insert((*slot).min(out.len()), track.clone());
-            }
-        }
-        out
+        recalls.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.video_id.cmp(&b.1.video_id)));
+        known.into_iter().chain(recalls.into_iter().map(|(_, t)| t.clone())).chain(unknown).collect()
+    }
+
+    fn is_eligible(&self, video_id: &str) -> bool {
+        !self.disliked.contains(video_id) && !self.recent.contains(video_id)
     }
 
     /// Up to `count` groups of artist keys (normalized names) for Daily Mixes. Each
@@ -280,9 +278,9 @@ mod tests {
         ];
         let profile = TasteProfile::build(&history, &[], NOW);
         let candidates = vec![track("k3", "Skippy"), track("x1", "Stranger"), track("f2", "Friend")];
-        let ranked = profile.rerank(&track("s2", "Seed"), candidates, NOW);
-        // f1 comes back from history: it was played in a session with Seed.
-        assert_eq!(ids(&ranked), ["f2", "x1", "f1", "k3"]);
+        let ranked = profile.rerank(&track("s2", "Seed"), candidates);
+        // History from Seed's sessions leads; new songs follow, loved artists before skipped ones.
+        assert_eq!(ids(&ranked), ["f1", "s1", "f2", "x1", "k3"]);
     }
 
     #[test]
@@ -293,12 +291,12 @@ mod tests {
             play("fresh", "B", NOW - HOUR_MS, 200_000),
         ];
         let profile = TasteProfile::build(&history, &[], NOW);
-        let ranked = profile.rerank(&track("seed", "C"), vec![track("bad", "A"), track("fresh", "B"), track("ok", "D")], NOW);
+        let ranked = profile.rerank(&track("seed", "C"), vec![track("bad", "A"), track("fresh", "B"), track("ok", "D")]);
         assert_eq!(ids(&ranked), ["ok"]);
     }
 
     #[test]
-    fn recalls_songs_played_alongside_the_seed_artist() {
+    fn recalls_songs_played_alongside_the_seed_artist_before_new_ones() {
         let day = 10 * DAY_MS;
         let history = vec![
             play("s1", "Seed", day, 200_000),
@@ -308,8 +306,17 @@ mod tests {
         ];
         let profile = TasteProfile::build(&history, &[], NOW);
         let candidates = vec![track("c1", "X"), track("c2", "Y"), track("c3", "Z")];
-        let ranked = profile.rerank(&track("s2", "Seed"), candidates, NOW);
-        assert_eq!(ids(&ranked), ["c1", "c2", "old", "c3"]);
+        let ranked = profile.rerank(&track("s2", "Seed"), candidates);
+        assert_eq!(ids(&ranked), ["old", "s1", "c1", "c2", "c3"]);
+    }
+
+    #[test]
+    fn known_candidates_jump_ahead_of_new_ones() {
+        let history = vec![play("heard", "Z", DAY_MS, 200_000)];
+        let profile = TasteProfile::build(&history, &[track("loved", "Y")], NOW);
+        let candidates = vec![track("new", "X"), track("loved", "Y"), track("heard", "Z")];
+        let ranked = profile.rerank(&track("seed", "S"), candidates);
+        assert_eq!(&ids(&ranked)[2..], ["new"]);
     }
 
     #[test]
@@ -332,7 +339,7 @@ mod tests {
     #[test]
     fn empty_history_keeps_source_order() {
         let profile = TasteProfile::build(&[], &[], NOW);
-        let ranked = profile.rerank(&track("s", "S"), vec![track("a", "A"), track("b", "B")], NOW);
+        let ranked = profile.rerank(&track("s", "S"), vec![track("a", "A"), track("b", "B")]);
         assert_eq!(ids(&ranked), ["a", "b"]);
     }
 }

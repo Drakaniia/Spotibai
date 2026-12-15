@@ -87,7 +87,7 @@ pub async fn build_dj_set(
             {
                 if let Ok(radio) = catalog.song_radio(&seed.video_id).await {
                     let taste = TasteProfile::build(&history, &snap.liked_songs, now_ms);
-                    let reranked = taste.rerank(seed, radio, now_ms);
+                    let reranked = taste.rerank(seed, radio);
                     remote_tracks.extend(
                         reranked
                             .into_iter()
@@ -100,8 +100,8 @@ pub async fn build_dj_set(
 
     let combined = match vibe {
         DjVibe::Discovery => merge_tracks(remote_tracks, local_tracks, SET_SIZE),
-        DjVibe::ForYou => interleave_tracks(local_tracks, remote_tracks, SET_SIZE),
-        DjVibe::Favorites | DjVibe::Throwback | DjVibe::Chill => {
+        // Familiar songs first; remote picks only fill what the library can't.
+        DjVibe::ForYou | DjVibe::Favorites | DjVibe::Throwback | DjVibe::Chill => {
             merge_tracks(local_tracks, remote_tracks, SET_SIZE)
         }
     };
@@ -227,31 +227,6 @@ fn merge_tracks(primary: Vec<Track>, secondary: Vec<Track>, limit: usize) -> Vec
     out
 }
 
-fn interleave_tracks(a: Vec<Track>, b: Vec<Track>, limit: usize) -> Vec<Track> {
-    let mut seen = HashSet::new();
-    let mut out = Vec::new();
-    let max_len = a.len().max(b.len());
-    for i in 0..max_len {
-        if out.len() >= limit {
-            break;
-        }
-        if let Some(t) = a.get(i) {
-            if seen.insert(t.video_id.clone()) {
-                out.push(t.clone());
-            }
-        }
-        if out.len() >= limit {
-            break;
-        }
-        if let Some(t) = b.get(i) {
-            if seen.insert(t.video_id.clone()) {
-                out.push(t.clone());
-            }
-        }
-    }
-    out
-}
-
 /// Reorders tracks greedily so the same primary artist does not repeat back-to-back when avoidable.
 fn spread_artists(mut tracks: Vec<Track>, limit: usize) -> Vec<Track> {
     let mut out: Vec<Track> = Vec::with_capacity(tracks.len().min(limit));
@@ -292,7 +267,7 @@ pub fn build_commentary(vibe: DjVibe, seeds: &[String], count: usize) -> String 
     };
     match vibe {
         DjVibe::ForYou => format!(
-            "Spinning up a personalized set around {artist_phrase} — {count} tracks mixing favorites with fresh picks."
+            "Spinning up a personalized set around {artist_phrase} — {count} tracks from your favorites."
         ),
         DjVibe::Favorites => format!(
             "Here is your Heavy Rotation — {count} tracks you keep coming back to, led by {artist_phrase}."
