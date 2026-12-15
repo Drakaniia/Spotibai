@@ -383,23 +383,52 @@ impl DownloadManager {
         self.inner.library.storage_stats().map_err(|e| e.to_string())
     }
 
+    /// Active streaming quality ceiling based on current Wi-Fi vs cellular conditions.
+    pub fn active_stream_quality(&self) -> spotibai_core::innertube::StreamQuality {
+        let settings = self
+            .inner
+            .library
+            .get_download_settings()
+            .unwrap_or_default();
+        let on_wifi = self
+            .inner
+            .conditions
+            .lock()
+            .map(|c| c.on_wifi)
+            .unwrap_or(true);
+        let q = if on_wifi {
+            settings.stream_quality_wifi
+        } else {
+            settings.stream_quality_cellular
+        };
+        q.to_stream_quality(false)
+    }
+
     /// Returns a `file://` URL if the track is available locally (download first, then audio cache).
     pub fn resolve_local_audio(&self, video_id: &str) -> Option<String> {
+        self.resolve_local_audio_with_origin(video_id).map(|(u, _, _)| u)
+    }
+
+    /// Returns `(file:// URL, filesystem path, origin label)` when available locally and allowed online.
+    pub fn resolve_local_audio_with_origin(&self, video_id: &str) -> Option<(String, String, &'static str)> {
         let settings = self.inner.library.get_download_settings().ok()?;
         if settings.stream_downloads_when_online {
             return None;
         }
-        self.resolve_local_audio_unchecked(video_id)
+        self.resolve_local_audio_unchecked_with_origin(video_id)
     }
 
     /// Fallback local resolution even if `stream_downloads_when_online` is enabled (used when offline).
-    pub fn resolve_local_audio_unchecked(&self, video_id: &str) -> Option<String> {
+    pub fn resolve_local_audio_unchecked_with_origin(
+        &self,
+        video_id: &str,
+    ) -> Option<(String, String, &'static str)> {
         if let Ok(Some(dl)) = self.inner.library.get_download(video_id) {
             if dl.state == DownloadState::Done {
                 if let Some(path) = dl.file_path {
                     if Path::new(&path).is_file() {
                         if let Ok(u) = url::Url::from_file_path(&path) {
-                            return Some(u.to_string());
+                            return Some((u.to_string(), path, "Downloaded"));
                         }
                     }
                 }
@@ -408,7 +437,7 @@ impl DownloadManager {
         if let Ok(Some(cached)) = self.inner.library.get_audio_cache(video_id) {
             if Path::new(&cached.file_path).is_file() {
                 if let Ok(u) = url::Url::from_file_path(&cached.file_path) {
-                    return Some(u.to_string());
+                    return Some((u.to_string(), cached.file_path, "Cached"));
                 }
             }
         }

@@ -9,6 +9,8 @@ import {
 
 const DEFAULT_SETTINGS: DownloadSettings = {
 	quality: 'high',
+	streamQualityWifi: 'highest',
+	streamQualityCellular: 'medium',
 	wifiOnly: false,
 	smartDownloads: false,
 	smartDownloadLimit: 50,

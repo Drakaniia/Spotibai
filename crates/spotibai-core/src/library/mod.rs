@@ -280,6 +280,17 @@ const MIGRATIONS: &[(i64, &str)] = &[(
     );
     CREATE INDEX idx_recognized_tracks_found ON recognized_tracks(found_at DESC);
     "#,
+), (
+    9,
+    r#"
+    CREATE TABLE local_audio_tracks (
+        video_id TEXT PRIMARY KEY,
+        file_path TEXT NOT NULL UNIQUE,
+        track_json TEXT NOT NULL,
+        added_at INTEGER NOT NULL
+    );
+    CREATE INDEX idx_local_audio_tracks_added ON local_audio_tracks(added_at DESC);
+    "#,
 )];
 
 fn now_secs() -> i64 {
@@ -1171,6 +1182,52 @@ impl LibraryStore {
             "INSERT INTO player_settings (id, volume, muted) VALUES (1, ?1, ?2)
              ON CONFLICT(id) DO UPDATE SET volume = excluded.volume, muted = excluded.muted",
             params![clamped, i64::from(muted)],
+        )?;
+        Ok(())
+    }
+
+    pub fn upsert_local_audio_tracks(&self, tracks: &[Track]) -> Result<Vec<Track>, LibraryError> {
+        let now = now_millis();
+        let mut conn = self.lock()?;
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        for track in tracks {
+            let Some(crate::catalog::types::TrackSource::File { ref path }) = track.source else {
+                continue;
+            };
+            let json = serde_json::to_string(track)?;
+            tx.execute(
+                "INSERT INTO local_audio_tracks (video_id, file_path, track_json, added_at)
+                 VALUES (?1, ?2, ?3, ?4)
+                 ON CONFLICT(video_id) DO UPDATE SET
+                   file_path = excluded.file_path,
+                   track_json = excluded.track_json,
+                   added_at = excluded.added_at",
+                params![&track.video_id, path, &json, now],
+            )?;
+        }
+        tx.commit()?;
+        drop(conn);
+        self.list_local_audio_tracks()
+    }
+
+    pub fn list_local_audio_tracks(&self) -> Result<Vec<Track>, LibraryError> {
+        let conn = self.lock()?;
+        let mut stmt =
+            conn.prepare("SELECT track_json FROM local_audio_tracks ORDER BY added_at DESC")?;
+        let rows = stmt
+            .query_map([], |r| r.get::<_, String>(0))?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows
+            .into_iter()
+            .filter_map(|raw| serde_json::from_str::<Track>(&raw).ok())
+            .collect())
+    }
+
+    pub fn remove_local_audio_track(&self, video_id: &str) -> Result<(), LibraryError> {
+        let conn = self.lock()?;
+        conn.execute(
+            "DELETE FROM local_audio_tracks WHERE video_id = ?1",
+            params![video_id],
         )?;
         Ok(())
     }

@@ -3,6 +3,8 @@ import { emit as emitMockEvent } from '../bus';
 
 let settings: DownloadSettings = {
 	quality: 'high',
+	streamQualityWifi: 'highest',
+	streamQualityCellular: 'medium',
 	wifiOnly: false,
 	smartDownloads: false,
 	smartDownloadLimit: 50,

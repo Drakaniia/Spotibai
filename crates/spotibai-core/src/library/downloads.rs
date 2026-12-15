@@ -65,6 +65,10 @@ impl DownloadQuality {
 pub struct DownloadSettings {
     #[serde(default)]
     pub quality: DownloadQuality,
+    #[serde(default = "default_stream_quality_wifi")]
+    pub stream_quality_wifi: DownloadQuality,
+    #[serde(default = "default_stream_quality_cellular")]
+    pub stream_quality_cellular: DownloadQuality,
     #[serde(default)]
     pub wifi_only: bool,
     #[serde(default)]
@@ -83,6 +87,14 @@ pub struct DownloadSettings {
     pub song_cache_limit_mb: u64,
 }
 
+fn default_stream_quality_wifi() -> DownloadQuality {
+    DownloadQuality::Highest
+}
+
+fn default_stream_quality_cellular() -> DownloadQuality {
+    DownloadQuality::Medium
+}
+
 fn default_smart_limit() -> u32 {
     50
 }
@@ -99,6 +111,8 @@ impl Default for DownloadSettings {
     fn default() -> Self {
         Self {
             quality: DownloadQuality::High,
+            stream_quality_wifi: default_stream_quality_wifi(),
+            stream_quality_cellular: default_stream_quality_cellular(),
             wifi_only: false,
             smart_downloads: false,
             smart_download_limit: default_smart_limit(),
@@ -159,6 +173,27 @@ pub struct StorageStats {
     pub downloads_count: usize,
     pub cache_bytes: u64,
     pub cache_count: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OfflineBackupTrack {
+    pub track: Track,
+    /// One of `"download"`, `"smart"`, `"cache"`, `"local"`.
+    pub origin: String,
+    pub bytes: u64,
+    pub added_at: i64,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OfflineBackup {
+    pub tracks: Vec<OfflineBackupTrack>,
+    pub total_bytes: u64,
+    pub downloaded_count: usize,
+    pub cached_count: usize,
+    pub local_count: usize,
+    pub artists: Vec<String>,
 }
 
 impl LibraryStore {
@@ -621,25 +656,204 @@ impl LibraryStore {
         let mut out = Vec::new();
 
         for sql in [
-            "SELECT track_json FROM liked_tracks ORDER BY liked_at DESC LIMIT ?1",
-            "SELECT track_json FROM play_history ORDER BY played_at DESC LIMIT ?1",
+            "SELECT video_id, title, artists_json, album_id, album_name, duration_sec, explicit, thumbnail_url
+             FROM liked_tracks ORDER BY liked_at DESC LIMIT ?1",
+            "SELECT video_id, title, artists_json, album_id, album_name, duration_sec, explicit, thumbnail_url
+             FROM play_history ORDER BY played_at DESC LIMIT ?1",
         ] {
             let mut stmt = conn.prepare(sql)?;
-            let rows = stmt.query_map(params![limit as i64 * 2], |r| r.get::<_, String>(0))?;
-            for raw in rows {
-                let raw = raw?;
-                if let Ok(track) = serde_json::from_str::<Track>(&raw) {
-                    if seen.insert(track.video_id.clone()) {
-                        out.push(track);
-                        if out.len() >= limit {
-                            return Ok(out);
-                        }
+            let rows = stmt.query_map(params![limit as i64 * 2], row_to_basic_track)?;
+            for row in rows {
+                let track = row?;
+                if seen.insert(track.video_id.clone()) {
+                    out.push(track);
+                    if out.len() >= limit {
+                        return Ok(out);
                     }
                 }
             }
         }
         Ok(out)
     }
+
+    /// Builds an automatic Offline Backup playlist from tracks already stored on disk
+    /// (completed downloads, cached streams with known metadata, and imported local files).
+    pub fn offline_backup(&self, verify_files: bool) -> Result<OfflineBackup, LibraryError> {
+        let conn = self.conn.lock().map_err(|_| LibraryError::LockPoisoned)?;
+        let mut seen = std::collections::HashSet::new();
+        let mut tracks = Vec::new();
+        let mut total_bytes = 0u64;
+        let mut downloaded_count = 0usize;
+        let mut cached_count = 0usize;
+        let mut local_count = 0usize;
+
+        // 1. Completed downloads (manual + smart).
+        {
+            let mut stmt = conn.prepare(
+                "SELECT video_id, state, bytes_downloaded, total_bytes, file_path, exported_path, mime_type, error, smart_download, added_at, updated_at, track_json
+                 FROM downloads WHERE state = 'done' ORDER BY updated_at DESC",
+            )?;
+            let rows = stmt.query_map([], row_to_download_entry)?;
+            for row in rows {
+                let entry = row?;
+                let ok_on_disk = !verify_files
+                    || entry
+                        .file_path
+                        .as_deref()
+                        .is_some_and(|p| std::path::Path::new(p).is_file());
+                if !ok_on_disk || !seen.insert(entry.video_id.clone()) {
+                    continue;
+                }
+                total_bytes = total_bytes.saturating_add(entry.bytes_downloaded);
+                downloaded_count += 1;
+                tracks.push(OfflineBackupTrack {
+                    track: entry.track,
+                    origin: if entry.smart_download {
+                        "smart".into()
+                    } else {
+                        "download".into()
+                    },
+                    bytes: entry.bytes_downloaded,
+                    added_at: entry.updated_at,
+                });
+            }
+        }
+
+        // 2. Cached streams matched against liked_tracks or play_history metadata.
+        {
+            let mut meta_by_id = std::collections::HashMap::<String, Track>::new();
+            for sql in [
+                "SELECT video_id, title, artists_json, album_id, album_name, duration_sec, explicit, thumbnail_url
+                 FROM liked_tracks",
+                "SELECT video_id, title, artists_json, album_id, album_name, duration_sec, explicit, thumbnail_url
+                 FROM play_history ORDER BY played_at DESC",
+            ] {
+                let mut stmt = conn.prepare(sql)?;
+                let rows = stmt.query_map([], row_to_basic_track)?;
+                for row in rows {
+                    let track = row?;
+                    meta_by_id.entry(track.video_id.clone()).or_insert(track);
+                }
+            }
+
+            let mut stmt = conn.prepare(
+                "SELECT video_id, file_path, bytes, last_accessed_at
+                 FROM audio_cache ORDER BY last_accessed_at DESC",
+            )?;
+            let rows = stmt.query_map([], |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, i64>(2)?.max(0) as u64,
+                    r.get::<_, i64>(3)?,
+                ))
+            })?;
+            for row in rows {
+                let (video_id, file_path, bytes, last_accessed_at) = row?;
+                if verify_files && !std::path::Path::new(&file_path).is_file() {
+                    continue;
+                }
+                let Some(track) = meta_by_id.get(&video_id) else {
+                    continue;
+                };
+                if !seen.insert(video_id) {
+                    continue;
+                }
+                total_bytes = total_bytes.saturating_add(bytes);
+                cached_count += 1;
+                tracks.push(OfflineBackupTrack {
+                    track: track.clone(),
+                    origin: "cache".into(),
+                    bytes,
+                    added_at: last_accessed_at,
+                });
+            }
+        }
+
+        // 3. Imported local audio files (FLAC, WAV, etc.).
+        {
+            let mut stmt = conn.prepare(
+                "SELECT video_id, file_path, track_json, added_at
+                 FROM local_audio_tracks ORDER BY added_at DESC",
+            )?;
+            let rows = stmt.query_map([], |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, String>(2)?,
+                    r.get::<_, i64>(3)?,
+                ))
+            })?;
+            for row in rows {
+                let (video_id, file_path, track_json, added_at) = row?;
+                if verify_files && !std::path::Path::new(&file_path).is_file() {
+                    continue;
+                }
+                let Ok(track) = serde_json::from_str::<Track>(&track_json) else {
+                    continue;
+                };
+                if !seen.insert(video_id) {
+                    continue;
+                }
+                let bytes = std::fs::metadata(&file_path).map(|m| m.len()).unwrap_or(0);
+                total_bytes = total_bytes.saturating_add(bytes);
+                local_count += 1;
+                tracks.push(OfflineBackupTrack {
+                    track,
+                    origin: "local".into(),
+                    bytes,
+                    added_at,
+                });
+            }
+        }
+
+        let mut artist_counts = std::collections::HashMap::<String, usize>::new();
+        for item in &tracks {
+            if let Some(name) = item
+                .track
+                .artists
+                .first()
+                .map(|a| a.name.trim())
+                .filter(|s| !s.is_empty())
+            {
+                *artist_counts.entry(name.to_string()).or_default() += 1;
+            }
+        }
+        let mut artists: Vec<(String, usize)> = artist_counts.into_iter().collect();
+        artists.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+
+        Ok(OfflineBackup {
+            tracks,
+            total_bytes,
+            downloaded_count,
+            cached_count,
+            local_count,
+            artists: artists.into_iter().take(16).map(|(n, _)| n).collect(),
+        })
+    }
+}
+
+fn row_to_basic_track(row: &rusqlite::Row<'_>) -> rusqlite::Result<Track> {
+    let artists_json: String = row.get(2)?;
+    let artists: Vec<crate::catalog::types::ArtistRef> =
+        serde_json::from_str(&artists_json).unwrap_or_default();
+    let album_id: Option<String> = row.get(3)?;
+    let album_name: Option<String> = row.get(4)?;
+    let duration_sec: Option<i64> = row.get(5)?;
+    let explicit: i64 = row.get(6)?;
+    Ok(Track {
+        video_id: row.get(0)?,
+        title: row.get(1)?,
+        artists,
+        album: album_name.map(|name| crate::catalog::types::AlbumRef { name, id: album_id }),
+        duration_sec: duration_sec.and_then(|d| u32::try_from(d).ok()),
+        explicit: explicit != 0,
+        thumbnail: row.get(7)?,
+        index: None,
+        plays: None,
+        set_video_id: None,
+        source: None,
+    })
 }
 
 fn row_to_download_entry(r: &rusqlite::Row<'_>) -> rusqlite::Result<DownloadEntry> {
@@ -759,5 +973,32 @@ mod tests {
         let got = store.get_downloaded_list("MPREb_123").unwrap().unwrap();
         assert_eq!(got.tracks.len(), 2);
         assert_eq!(store.list_downloaded_lists().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn offline_backup_combines_downloads_and_cached_history() {
+        let store = LibraryStore::open_in_memory().unwrap();
+        let dl_track = sample_track("dl1");
+        let cached_track = sample_track("cache1");
+
+        store.enqueue_download(&dl_track, false).unwrap();
+        store
+            .mark_download_done("dl1", "/tmp/dl1.m4a", None, 2000, Some("audio/mp4"))
+            .unwrap();
+        store.toggle_like(&cached_track).unwrap();
+        store
+            .upsert_audio_cache("cache1", "/tmp/cache1.webm", 1500, Some("audio/webm"))
+            .unwrap();
+
+        let candidates = store.smart_download_candidates(10).unwrap();
+        assert_eq!(candidates.len(), 1);
+        assert_eq!(candidates[0].video_id, "cache1");
+
+        let backup = store.offline_backup(false).unwrap();
+        assert_eq!(backup.downloaded_count, 1);
+        assert_eq!(backup.cached_count, 1);
+        assert_eq!(backup.total_bytes, 3500);
+        assert_eq!(backup.tracks.len(), 2);
+        assert_eq!(backup.artists, vec!["Artist".to_string()]);
     }
 }

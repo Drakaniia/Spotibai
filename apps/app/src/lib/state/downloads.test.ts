@@ -7,6 +7,8 @@ const mockState = vi.hoisted(() => ({
 		lists: [],
 		settings: {
 			quality: 'high',
+			streamQualityWifi: 'highest',
+			streamQualityCellular: 'medium',
 			wifiOnly: false,
 			smartDownloads: false,
 			smartDownloadLimit: 50,
