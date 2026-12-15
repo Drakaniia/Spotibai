@@ -59,6 +59,20 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      - name: Sync version from tag
+        shell: bash
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          node -e '
+            const fs = require("fs");
+            const v = process.argv[1];
+            for (const p of ["apps/app/package.json", "apps/app/src-tauri/tauri.conf.json"]) {
+              const j = JSON.parse(fs.readFileSync(p, "utf8"));
+              j.version = v;
+              fs.writeFileSync(p, JSON.stringify(j, null, 2) + "\n");
+            }
+          ' "$VER"
+
       # Unsigned: no signing secrets wired yet.
       - uses: tauri-apps/tauri-action@v0
         env:
@@ -90,6 +104,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+          cache: gradle
 
       # Runner image ships the Android SDK; setup-android@v3 fails on its 'tools' package.
       - name: Install NDK
@@ -105,6 +120,20 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - run: pnpm install --frozen-lockfile
+
+      - name: Sync version from tag
+        shell: bash
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          node -e '
+            const fs = require("fs");
+            const v = process.argv[1];
+            for (const p of ["apps/app/package.json", "apps/app/src-tauri/tauri.conf.json"]) {
+              const j = JSON.parse(fs.readFileSync(p, "utf8"));
+              j.version = v;
+              fs.writeFileSync(p, JSON.stringify(j, null, 2) + "\n");
+            }
+          ' "$VER"
 
       # Signs only when the keystore secrets exist; otherwise the APK is unsigned.
       - name: Restore keystore
