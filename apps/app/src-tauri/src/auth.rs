@@ -88,7 +88,7 @@ impl AuthController {
             let Ok(Some(cookie)) = this.app.secure_store().get(COOKIE_STORAGE_KEY).await else {
                 return;
             };
-            if sapisid_from(&cookie).is_none() {
+            if !has_complete_session_cookies(&cookie) {
                 let _ = this.app.secure_store().delete(COOKIE_STORAGE_KEY).await;
                 return;
             }
@@ -306,14 +306,14 @@ impl AuthController {
                     .map(|c| format!("{}={}", c.name(), c.value()))
                     .collect::<Vec<_>>()
                     .join("; ");
-                if sapisid_from(&header).is_some() {
+                if has_complete_session_cookies(&header) {
                     return Some(header);
                 }
             }
         }
         // Fallback to native CookieManager / WKHTTPCookieStore (SPEC §6) in case HttpOnly cookies are omitted.
         if let Ok(Some(native)) = self.app.secure_store().get_webview_cookie(url_str).await {
-            if sapisid_from(&native).is_some() {
+            if has_complete_session_cookies(&native) {
                 return Some(native);
             }
         }
@@ -750,12 +750,28 @@ fn same_item_id(a: &str, b: &str) -> bool {
     a == b || a.strip_prefix("VL").unwrap_or(a) == b.strip_prefix("VL").unwrap_or(b)
 }
 
+fn has_complete_session_cookies(cookie_header: &str) -> bool {
+    if sapisid_from(cookie_header).is_none() {
+        return false;
+    }
+    cookie_header.split(';').any(|part| {
+        let Some((k, v)) = part.trim().split_once('=') else {
+            return false;
+        };
+        !v.trim().is_empty()
+            && matches!(k.trim(), "SID" | "__Secure-1PSID" | "__Secure-3PSID")
+    })
+}
+
 fn is_youtube_return_url(url: &Url) -> bool {
     let Some(host) = url.host_str() else {
         return false;
     };
     let host = host.to_ascii_lowercase();
-    if host != "youtube.com" && !host.ends_with(".youtube.com") {
+    if !matches!(
+        host.as_str(),
+        "youtube.com" | "www.youtube.com" | "m.youtube.com" | "music.youtube.com"
+    ) {
         return false;
     }
     !url.path().starts_with("/signin")
@@ -771,10 +787,21 @@ mod tests {
             &Url::parse("https://accounts.google.com/ServiceLogin?ltmpl=music").unwrap()
         ));
         assert!(!is_youtube_return_url(
+            &Url::parse("https://accounts.youtube.com/accounts/SetSID?continue=https://music.youtube.com/").unwrap()
+        ));
+        assert!(!is_youtube_return_url(
             &Url::parse("https://www.youtube.com/signin?action_handle_signin=true").unwrap()
         ));
         assert!(is_youtube_return_url(&Url::parse("https://music.youtube.com/").unwrap()));
         assert!(is_youtube_return_url(&Url::parse("https://m.youtube.com/").unwrap()));
+    }
+
+    #[test]
+    fn session_cookies_require_sapisid_and_sid() {
+        assert!(!has_complete_session_cookies("SAPISID=abc"));
+        assert!(!has_complete_session_cookies("SID=xyz"));
+        assert!(has_complete_session_cookies("SAPISID=abc; SID=xyz"));
+        assert!(has_complete_session_cookies("__Secure-3PAPISID=abc; __Secure-3PSID=xyz"));
     }
 
     #[test]
