@@ -3,6 +3,7 @@
 
 mod deezer;
 mod matching;
+mod mixes;
 mod taste;
 
 use std::collections::{HashMap, HashSet};
@@ -15,6 +16,7 @@ use crate::library::{LibraryError, LibraryStore, SavedItem};
 use crate::stats::{PlayRecord, main_artist};
 
 pub use deezer::{DeezerClient, DeezerError, DeezerTrack};
+pub use mixes::MIX_PREFIX;
 pub use taste::TasteProfile;
 
 /// Seeds shown per day, rotated through the top `SEED_POOL` artists.
@@ -59,6 +61,7 @@ impl RecsService {
         let now_ms = chrono::Utc::now().timestamp_millis();
         let ranked = rank_artists(&snapshot.saved_artists, &snapshot.liked_songs, &history);
         let seeds = daily_seeds(ranked, now_ms.div_euclid(DAY_MS));
+        let mixes = self.mixes_shelf(library, &history, &snapshot.liked_songs, now_ms)?;
 
         let picks: Vec<(String, Vec<DeezerTrack>)> = if seeds.is_empty() {
             vec![("Top songs right now".to_owned(), self.deezer.chart().await?)]
@@ -95,7 +98,7 @@ impl RecsService {
                 .filter(|r| now_ms - r.played_at < RECENT_PLAY_MS)
                 .map(|r| r.track.video_id.clone()),
         );
-        let shelves = picks
+        let mut shelves: Vec<Shelf> = picks
             .into_iter()
             .filter_map(|(title, list)| {
                 let items: Vec<MusicItem> = list
@@ -117,6 +120,7 @@ impl RecsService {
                 see_all: None,
             })
             .collect();
+        shelves.splice(0..0, mixes);
         Ok(HomePage { shelves, continuation: None })
     }
 

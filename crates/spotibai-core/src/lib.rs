@@ -1,9 +1,12 @@
+pub mod blend;
 pub mod cast;
 pub mod catalog;
 pub mod credits;
+pub mod dj;
 pub mod downloads;
 pub mod innertube;
 pub mod library;
+pub mod local_audio;
 pub mod lyrics;
 pub mod podcasts;
 pub mod queue;

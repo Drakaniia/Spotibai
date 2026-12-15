@@ -30,6 +30,8 @@ const W_ORDER: f64 = 1.0;
 const W_ARTIST: f64 = 0.8;
 const W_COLISTEN: f64 = 0.6;
 const W_SKIPPY_ARTIST: f64 = 0.7;
+/// Co-listen weight (0..1 of an artist's strongest pairing) that joins two artists in one mix.
+const CLUSTER_MIN: f64 = 0.3;
 
 #[derive(Default)]
 pub struct TasteProfile {
@@ -152,14 +154,52 @@ impl TasteProfile {
         }
         out
     }
+
+    /// Up to `count` groups of artist keys (normalized names) for Daily Mixes. Each
+    /// group starts from the best-loved artist not yet grouped and takes up to
+    /// `size - 1` of its strongest co-listened artists that are also loved.
+    pub fn artist_clusters(&self, count: usize, size: usize) -> Vec<Vec<String>> {
+        let mut ranked: Vec<(&String, f64)> = self.artist_affinity.iter().map(|(a, w)| (a, *w)).collect();
+        ranked.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(b.0)));
+        let mut taken: HashSet<&String> = HashSet::new();
+        let mut out = Vec::new();
+        for (seed, _) in ranked {
+            if out.len() == count {
+                break;
+            }
+            if !taken.insert(seed) {
+                continue;
+            }
+            let mut near: Vec<(&String, f64)> = self
+                .colisten_artists
+                .get(seed)
+                .into_iter()
+                .flatten()
+                .filter(|(a, w)| **w >= CLUSTER_MIN && !taken.contains(a) && self.artist_affinity.contains_key(*a))
+                .map(|(a, w)| (a, *w))
+                .collect();
+            near.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(b.0)));
+            let mut group = vec![seed.clone()];
+            for (artist, _) in near.into_iter().take(size.saturating_sub(1)) {
+                taken.insert(artist);
+                group.push(artist.clone());
+            }
+            out.push(group);
+        }
+        out
+    }
+
+    pub fn is_disliked(&self, video_id: &str) -> bool {
+        self.disliked.contains(video_id)
+    }
 }
 
-fn artist_key(track: &Track) -> String {
+pub(super) fn artist_key(track: &Track) -> String {
     normalize(main_artist(track))
 }
 
 /// Old history (listened_ms 0) has no listen time, so it never counts as a skip.
-fn is_skip(record: &PlayRecord) -> bool {
+pub(super) fn is_skip(record: &PlayRecord) -> bool {
     !record.completed && record.listened_ms > 0 && record.listened_ms < SKIP_MS
 }
 
@@ -270,6 +310,23 @@ mod tests {
         let candidates = vec![track("c1", "X"), track("c2", "Y"), track("c3", "Z")];
         let ranked = profile.rerank(&track("s2", "Seed"), candidates, NOW);
         assert_eq!(ids(&ranked), ["c1", "c2", "old", "c3"]);
+    }
+
+    #[test]
+    fn clusters_group_artists_heard_together() {
+        let day = 10 * DAY_MS;
+        let history = vec![
+            // Session 1: A (twice) with B. Session 2, a day later: D then C, so C is the more recent.
+            play("a1", "A", day, 200_000),
+            play("a2", "A", day + 60_000, 200_000),
+            play("b1", "B", day + 120_000, 200_000),
+            play("d1", "D", day + DAY_MS, 200_000),
+            play("c1", "C", day + DAY_MS + 60_000, 200_000),
+        ];
+        let profile = TasteProfile::build(&history, &[], NOW);
+        assert_eq!(profile.artist_clusters(5, 5), [vec!["a", "b"], vec!["c", "d"]]);
+        assert_eq!(profile.artist_clusters(1, 5), [vec!["a", "b"]]);
+        assert_eq!(profile.artist_clusters(5, 1), [vec!["a"], vec!["c"], vec!["d"], vec!["b"]]);
     }
 
     #[test]
