@@ -13,6 +13,7 @@
 	import PageTitle from '$lib/components/PageTitle.svelte';
 	import TrackRow from '$lib/components/TrackRow.svelte';
 	import { api, type Track } from '$lib/ipc';
+	import { contextMenu } from '$lib/state/contextMenu.svelte';
 	import { downloads, formatBytes } from '$lib/state/downloads.svelte';
 	import { player } from '$lib/state/player.svelte';
 
@@ -217,7 +218,27 @@
 			<ul class="{seeAllGrid} ot-shelf">
 				{#each lists as list (list.id)}
 					{@const summary = downloads.listSummary(list.tracks)}
-					<li class="group/dlcard relative">
+					<li
+						class="group/dlcard relative"
+						oncontextmenu={(e) => {
+							e.preventDefault();
+							contextMenu.openItem(
+								{
+									kind: list.kind === 'album' ? 'album' : 'playlist',
+									id: list.id,
+									title: list.title,
+									subtitle: `${summary.done}/${summary.total} downloaded`,
+									artists: [],
+									album: null,
+									thumbnail: list.thumbnail,
+									wide: false,
+									durationSec: null,
+									explicit: false
+								},
+								e
+							);
+						}}
+					>
 						<a href={listHref(list.kind, list.id)} class="ot-lockup-art block min-w-0 rounded-artwork-md">
 							<Artwork src={list.thumbnail} width={180} radius="var(--radius-artwork-medium)" />
 						</a>

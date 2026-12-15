@@ -39,20 +39,20 @@
 <footer
 	class="hidden h-[84px] flex-none grid-cols-[minmax(220px,1fr)_minmax(340px,1.5fr)_minmax(200px,1fr)] items-center gap-4 border-t border-[var(--labelDivider)] bg-[var(--pageBG)] px-4 select-none md:grid"
 	aria-label="Player bar"
+	oncontextmenu={(e) => {
+		if (!track) return;
+		e.preventDefault();
+		contextMenu.openTrack(track, e, { key: `player-bar:${track.videoId}`, nowPlaying: true });
+	}}
 >
 	<!-- Left: artwork, title/artist, like -->
 	<div
 		class="flex min-w-0 items-center gap-3"
 		role={track ? 'group' : undefined}
-		oncontextmenu={(e) => {
-			if (!track) return;
-			e.preventDefault();
-			contextMenu.openTrack(track, e, { key: `player-bar:${track.videoId}`, nowPlaying: true });
-		}}
 	>
 		{#if track}
 			<button
-				class="group relative flex-none overflow-hidden rounded-[10px] transition-transform active:scale-95"
+				class="group relative size-12 flex-none overflow-hidden rounded-[10px] transition-transform active:scale-95"
 				aria-label="Open Now Playing"
 				onclick={() => (player.expanded = true)}
 			>

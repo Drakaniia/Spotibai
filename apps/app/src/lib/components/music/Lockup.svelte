@@ -127,9 +127,9 @@
 		<div class="flex min-w-0 flex-col gap-px px-1">
 			<div class="flex min-w-0 items-center type-body">
 				{#if href && !playable}
-					<a {href} class="min-w-0 truncate" title={item.title}>{item.title}</a>
+					<a {href} class="min-w-0 truncate">{item.title}</a>
 				{:else}
-					<button class="min-w-0 truncate text-left" title={item.title} onclick={onplay}>{item.title}</button>
+					<button class="min-w-0 truncate text-left" onclick={onplay}>{item.title}</button>
 				{/if}
 				{#if item.explicit}<ExplicitBadge />{/if}
 			</div>
@@ -156,7 +156,7 @@
 	>
 		<a href={href ?? '#'} class="ot-circle-lockup flex w-full min-w-0 flex-col items-center gap-2.5">
 			<Artwork src={item.thumbnail} width={width ?? 118} radius="50%" />
-			<span class="ot-circle-name max-w-full truncate text-center type-body" title={item.title}>{item.title}</span>
+			<span class="ot-circle-name max-w-full truncate text-center type-body">{item.title}</span>
 		</a>
 		{#if hasMenu}
 			<MoreButton
@@ -181,9 +181,9 @@
 		<div class={caption}>
 			<div class={title}>
 				{#if href}
-					<a {href} class="ot-link" title={item.title}>{item.title}</a>
+					<a {href} class="ot-link">{item.title}</a>
 				{:else}
-					<span title={item.title}>{item.title}</span>
+					<span>{item.title}</span>
 				{/if}
 				{#if item.explicit}<ExplicitBadge />{/if}
 			</div>

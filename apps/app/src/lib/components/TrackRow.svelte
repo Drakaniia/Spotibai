@@ -93,11 +93,11 @@
 		</div>
 		<button class="flex min-w-0 flex-1 flex-col text-left" onclick={play} tabindex="-1">
 			<span class="flex min-w-0 items-center">
-				<span class="truncate type-body text-primary" title={name}>{name}</span>
+				<span class="truncate type-body text-primary">{name}</span>
 				{#if track.explicit}<ExplicitBadge />{/if}
 			</span>
 			{#if track.artists.length > 0 || track.plays}
-				<span class="truncate type-callout text-secondary" title={track.artists.map((a) => a.name).join(', ')}>
+				<span class="truncate type-callout text-secondary">
 					{#each track.artists as artist, i (`${artist.name}-${i}`)}
 						{#if i > 0}, {/if}
 						{#if artist.id}
