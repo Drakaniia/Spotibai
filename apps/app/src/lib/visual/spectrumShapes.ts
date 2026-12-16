@@ -244,3 +244,98 @@ export function spectrumShapes(style: SpectrumStyle, box: SpectrumBox, m: Spectr
 			return [mirrorPath(box, m.peaks), '', mirrorPath(box, m.cols)];
 	}
 }
+
+/** A square SVG of `size`, with columns rising outward from a circle of `radius` by up to `room`. */
+export interface RingBox {
+	size: number;
+	radius: number;
+	room: number;
+	scale: number;
+}
+
+// Back, middle, front ring waves: [lobes, period s, phase offset]. Whole lobes close the loop.
+const RING_WAVES = [
+	[5, 2.4, 2.2],
+	[7, 1.8, 1.2],
+	[9, 1.3, 0]
+] as const;
+const RING_WAVE_STEPS = 120;
+
+/** Columns for half the ring; the other half mirrors it, so the bass meets at the top. */
+export function ringColumns(style: SpectrumStyle, box: RingBox): number {
+	return columnCount(style, { width: Math.PI * box.radius, scale: box.scale });
+}
+
+/** The same styles as spectrumShapes, wrapped around a circle. */
+export function ringShapes(style: SpectrumStyle, box: RingBox, m: SpectrumMotion): [string, string, string] {
+	const c = box.size / 2;
+	const xy = (a: number, r: number): [number, number] => [c + Math.cos(a) * r, c + Math.sin(a) * r];
+	const pt = (a: number, r: number) => xy(a, r).map((v) => v.toFixed(1)).join(' ');
+	// Filled styles cut the base circle out (fill-rule evenodd) so the art shows through.
+	const r = box.radius.toFixed(1);
+	const hole = `M${pt(0, box.radius)}A${r} ${r} 0 1 0 ${pt(Math.PI, box.radius)}A${r} ${r} 0 1 0 ${pt(0, box.radius)}Z`;
+
+	if (style === 'waves') {
+		const levels = [m.low[0], m.mid[0], m.high[0]];
+		const layer = (i: number) => {
+			const [lobes, period, offset] = RING_WAVES[i];
+			const amp = box.room * 0.5 * Math.min(1, 0.18 + levels[i] * 1.2);
+			const phase = wavePhase(m.clock, period) + offset;
+			let d = '';
+			for (let s = 0; s < RING_WAVE_STEPS; s++) {
+				const a = (s / RING_WAVE_STEPS) * 2 * Math.PI;
+				d += `${s ? 'L' : 'M'}${pt(a, box.radius + (0.5 + 0.5 * Math.sin(lobes * a - phase)) * amp)}`;
+			}
+			return `${d}Z${hole}`;
+		};
+		return [layer(0), layer(1), layer(2)];
+	}
+
+	const n = m.cols.length;
+	const slots = n * 2;
+	if (n === 0) return ['', '', ''];
+	const angle = (j: number) => -Math.PI / 2 + ((j + 0.5) / slots) * 2 * Math.PI;
+	const col = (j: number) => (j < n ? j : slots - 1 - j);
+
+	if (style === 'mirror') {
+		// Quadratic curves through midpoints, as mirrorPath, closed around the circle.
+		const outline = (values: Float32Array) => {
+			const p = (j: number) => xy(angle(j % slots), box.radius + values[col(j % slots)] * box.room);
+			const [px, py] = p(slots - 1);
+			const [qx, qy] = p(0);
+			let d = `M${((px + qx) / 2).toFixed(1)} ${((py + qy) / 2).toFixed(1)}`;
+			for (let j = 0; j < slots; j++) {
+				const [x, y] = p(j);
+				const [nx, ny] = p(j + 1);
+				d += `Q${x.toFixed(1)} ${y.toFixed(1)} ${((x + nx) / 2).toFixed(1)} ${((y + ny) / 2).toFixed(1)}`;
+			}
+			return `${d}Z${hole}`;
+		};
+		return [outline(m.peaks), '', outline(m.cols)];
+	}
+
+	const sw = strokeWidth(style, box.scale);
+	const r0 = box.radius + sw / 2;
+	let back = '';
+	let middle = '';
+	let front = '';
+	for (let j = 0; j < slots; j++) {
+		const a = angle(j);
+		const v = m.cols[col(j)];
+		if (style === 'bars') {
+			const len = Math.max(0.01, v * box.room);
+			front += `M${pt(a, r0)}L${pt(a, r0 + len)}`;
+			middle += `M${pt(a, r0 + Math.max(len, m.peaks[col(j)] * box.room) + sw * 1.5)}h0.01`;
+		} else {
+			const pitch = sw * 1.5;
+			const rows = Math.max(1, Math.floor(box.room / pitch) + 1);
+			const on = Math.max(1, Math.round(v * rows));
+			for (let row = 0; row < rows; row++) {
+				const d = `M${pt(a, r0 + row * pitch)}h0.01`;
+				if (row < on) front += d;
+				else back += d;
+			}
+		}
+	}
+	return [back, middle, front];
+}

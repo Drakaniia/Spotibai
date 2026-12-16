@@ -5,7 +5,7 @@
 	import Toggle from '$lib/components/settings/Toggle.svelte';
 	import { settingsUi } from '$lib/components/settings/styles';
 	import { liquidGlassSupported } from '$lib/visual/liquidGlass';
-	import { SEED_COLORS, settings } from '$lib/state/settings.svelte';
+	import { SEED_COLORS, SPECTRUM_LEADS_MS, settings } from '$lib/state/settings.svelte';
 
 	const glass = liquidGlassSupported();
 </script>
@@ -66,8 +66,8 @@
 			onchange={(v) => settings.setReducedMotion(!v)}
 		/>
 		<Toggle
-			label="Seek bar visualizer"
-			detail="A sound-reactive spectrum along the seek bar while playing. Off when animations are off."
+			label="Spectrum"
+			detail="Sound-reactive visuals while playing. Off when animations are off."
 			checked={settings.seekbarVisualizer}
 			onchange={(v) => settings.setSeekbarVisualizer(v)}
 		/>
@@ -85,9 +85,34 @@
 			/>
 			<Toggle
 				label="Full-screen spectrum"
-				detail="A large, faint spectrum behind the full-screen player."
+				detail="A large, faint spectrum behind the full-screen player on wide screens."
 				checked={settings.spectrumBackdrop}
 				onchange={(v) => settings.setSpectrumBackdrop(v)}
+			/>
+			<Toggle
+				label="Artwork ring"
+				detail="A circular spectrum on the full-screen album art."
+				checked={settings.artworkRing}
+				onchange={(v) => settings.setArtworkRing(v)}
+			/>
+			{#if settings.artworkRing}
+				<Segmented
+					title="Ring style"
+					value={settings.ringStyle}
+					options={[
+						['waves', 'Waves'],
+						['bars', 'Bars'],
+						['mirror', 'Mirror'],
+						['dots', 'Dots']
+					]}
+					onchange={(v) => settings.setRingStyle(v)}
+				/>
+			{/if}
+			<Segmented
+				title="Sync (Android)"
+				value={String(settings.spectrumLeadMs)}
+				options={SPECTRUM_LEADS_MS.map((ms): [string, string] => [String(ms), ms ? `+${ms} ms` : 'Off'])}
+				onchange={(v) => settings.setSpectrumLeadMs(Number(v))}
 			/>
 		{/if}
 	</section>

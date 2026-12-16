@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AudioLines from '@lucide/svelte/icons/audio-lines';
 	import Cast from '@lucide/svelte/icons/cast';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
@@ -34,6 +35,7 @@
 	import RepeatOneIcon from '../icons/RepeatOneIcon.svelte';
 	import ShuffleIcon from '../icons/ShuffleIcon.svelte';
 	import UpNextIcon from '../icons/UpNextIcon.svelte';
+	import ArtworkRing from './ArtworkRing.svelte';
 	import LyricsPane from './LyricsPane.svelte';
 	import MeshBackdrop from './MeshBackdrop.svelte';
 	import MorphPlayButton from './MorphPlayButton.svelte';
@@ -380,7 +382,15 @@
 			<button class="{corner} top-[calc(var(--safe-top,env(safe-area-inset-top,0px))+14px)] left-5 md:hidden" aria-label="Close" onclick={() => (player.expanded = false)}>
 				<ChevronDown size={24} strokeWidth={2.4} />
 			</button>
-			<div class="ot-playing-from">Playing from<br /><strong class="max-w-[60vw] truncate">{player.sourceTitle || track.album?.name || 'Spotibai'}</strong></div>
+			<div class="ot-playing-from">Playing from<br /><strong class="max-w-[min(60vw,calc(100vw-216px))] truncate">{player.sourceTitle || track.album?.name || 'Spotibai'}</strong></div>
+			<button
+				class="{corner} ot-toggle top-[calc(var(--safe-top,env(safe-area-inset-top,0px))+14px)] right-16 aria-pressed:text-primary md:top-12"
+				aria-label="Spectrum"
+				aria-pressed={settings.seekbarVisualizer}
+				onclick={() => settings.setSeekbarVisualizer(!settings.seekbarVisualizer)}
+			>
+				<AudioLines size={18} />
+			</button>
 			<a
 				href="/together"
 				class="{corner} top-[calc(var(--safe-top,env(safe-area-inset-top,0px))+14px)] right-5 md:top-12 {together.active ? '!w-auto gap-1.5 px-3 text-key' : ''}"
@@ -442,6 +452,7 @@
 								</div>
 							{/key}
 						{/if}
+						{#if !column && !player.isPodcast}<ArtworkRing />{/if}
 						{#if column}
 							<button
 								type="button"

@@ -59,6 +59,8 @@ export type PageTone = 'auto' | 'dark' | 'light';
 
 export const SPECTRUM_STYLES = ['waves', 'bars', 'mirror', 'dots'] as const;
 export type SpectrumStyle = (typeof SPECTRUM_STYLES)[number];
+/** How far ahead of the reported position the Android spectrum reads, to cover output latency. */
+export const SPECTRUM_LEADS_MS = [0, 150, 300, 450] as const;
 
 export type OnboardingAppearance = Pick<PersistedSettings, 'pureBlack' | 'liquidGlass' | 'artworkAccent' | 'seedColor'>;
 
@@ -75,6 +77,10 @@ export interface PersistedSettings {
 	spectrumStyle: SpectrumStyle;
 	/** A large, faint spectrum behind the full-screen player. */
 	spectrumBackdrop: boolean;
+	/** A radial spectrum behind the full-screen artwork. */
+	artworkRing: boolean;
+	ringStyle: SpectrumStyle;
+	spectrumLeadMs: number;
 	lyricsOrder: string[];
 	lyricsDisabled: string[];
 	wordHighlight: boolean;
@@ -97,6 +103,9 @@ export function defaultSettings(): PersistedSettings {
 		seekbarVisualizer: true,
 		spectrumStyle: 'waves',
 		spectrumBackdrop: true,
+		artworkRing: true,
+		ringStyle: 'bars',
+		spectrumLeadMs: 300,
 		lyricsOrder: [...DEFAULT_ORDER],
 		lyricsDisabled: [],
 		wordHighlight: true,
@@ -152,6 +161,13 @@ function loadFromStorage(): PersistedSettings {
 				: base.spectrumStyle,
 			spectrumBackdrop:
 				typeof parsed.spectrumBackdrop === 'boolean' ? parsed.spectrumBackdrop : base.spectrumBackdrop,
+			artworkRing: typeof parsed.artworkRing === 'boolean' ? parsed.artworkRing : base.artworkRing,
+			ringStyle: SPECTRUM_STYLES.includes(parsed.ringStyle as SpectrumStyle)
+				? (parsed.ringStyle as SpectrumStyle)
+				: base.ringStyle,
+			spectrumLeadMs: SPECTRUM_LEADS_MS.includes(parsed.spectrumLeadMs as (typeof SPECTRUM_LEADS_MS)[number])
+				? (parsed.spectrumLeadMs as number)
+				: base.spectrumLeadMs,
 			lyricsOrder: normalizeOrder(parsed.lyricsOrder),
 			lyricsDisabled: Array.isArray(parsed.lyricsDisabled)
 				? parsed.lyricsDisabled.filter((id): id is string => typeof id === 'string' && valid.has(id))
@@ -179,6 +195,9 @@ export class SettingsState {
 	seekbarVisualizer = $state(true);
 	spectrumStyle = $state<SpectrumStyle>('waves');
 	spectrumBackdrop = $state(true);
+	artworkRing = $state(true);
+	ringStyle = $state<SpectrumStyle>('bars');
+	spectrumLeadMs = $state(300);
 	lyricsOrder = $state<string[]>([...DEFAULT_ORDER]);
 	lyricsDisabled = $state<string[]>([]);
 	wordHighlight = $state(true);
@@ -200,6 +219,9 @@ export class SettingsState {
 		this.seekbarVisualizer = s.seekbarVisualizer;
 		this.spectrumStyle = s.spectrumStyle;
 		this.spectrumBackdrop = s.spectrumBackdrop;
+		this.artworkRing = s.artworkRing;
+		this.ringStyle = s.ringStyle;
+		this.spectrumLeadMs = s.spectrumLeadMs;
 		this.lyricsOrder = s.lyricsOrder;
 		this.lyricsDisabled = s.lyricsDisabled;
 		this.wordHighlight = s.wordHighlight;
@@ -219,6 +241,9 @@ export class SettingsState {
 			seekbarVisualizer: this.seekbarVisualizer,
 			spectrumStyle: this.spectrumStyle,
 			spectrumBackdrop: this.spectrumBackdrop,
+			artworkRing: this.artworkRing,
+			ringStyle: this.ringStyle,
+			spectrumLeadMs: this.spectrumLeadMs,
 			lyricsOrder: [...this.lyricsOrder],
 			lyricsDisabled: [...this.lyricsDisabled],
 			wordHighlight: this.wordHighlight,
@@ -282,6 +307,21 @@ export class SettingsState {
 
 	setSpectrumBackdrop(value: boolean) {
 		this.spectrumBackdrop = value;
+		this.#save();
+	}
+
+	setArtworkRing(value: boolean) {
+		this.artworkRing = value;
+		this.#save();
+	}
+
+	setRingStyle(value: SpectrumStyle) {
+		this.ringStyle = value;
+		this.#save();
+	}
+
+	setSpectrumLeadMs(value: number) {
+		this.spectrumLeadMs = value;
 		this.#save();
 	}
 

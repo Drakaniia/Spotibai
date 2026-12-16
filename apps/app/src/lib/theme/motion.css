@@ -127,6 +127,11 @@
 .ot-spectrum-middle { color: color-mix(in srgb, var(--ot-key-on-dark) 70%, var(--systemPrimary)); opacity: 0.8; }
 .ot-spectrum-front { color: var(--ot-key-on-dark); }
 .ot-spectrum-backdrop svg[data-style='dots'] .ot-spectrum-back { opacity: 0.15; }
+/* The artwork ring sits on the cover, so a soft shadow keeps it readable on light art. */
+.ot-spectrum-ring svg { overflow: visible; opacity: 0.85; filter: drop-shadow(0 0 3px rgb(0 0 0 / 0.45)); }
+.ot-spectrum-ring path { fill: currentColor; fill-rule: evenodd; }
+.ot-spectrum-ring svg:is([data-style='bars'], [data-style='dots']) path { fill: none; stroke: currentColor; stroke-width: calc(var(--sw) * 1px); stroke-linecap: round; }
+.ot-spectrum-ring svg[data-style='dots'] .ot-spectrum-back { opacity: 0.2; }
 .ot-wave[data-dragging] { --thick: 1; }
 @media (hover: hover) { .ot-wave:hover { --thick: 1; } }
 .ot-wave[data-dragging] > :not(.ot-wave-rest) { color: var(--systemPrimary); }

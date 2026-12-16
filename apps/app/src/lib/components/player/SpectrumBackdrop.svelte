@@ -16,6 +16,8 @@
 
 	const motion = new SpectrumMotion();
 	const reducedMotion = new MediaQuery('(prefers-reduced-motion: reduce)');
+	// On a phone the seek-bar spectrum already sits along the bottom; two read as a duplicate.
+	const wide = new MediaQuery('(min-width: 768px)');
 	const width = $derived(rect?.width ?? 0);
 	const height = $derived(rect?.height ?? 0);
 	const on = $derived(
@@ -23,6 +25,7 @@
 			player.expanded &&
 			settings.seekbarVisualizer &&
 			settings.spectrumBackdrop &&
+			wide.current &&
 			!settings.reducedMotion &&
 			!reducedMotion.current &&
 			width > 0

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BANDS } from '$lib/audio/levels';
 import { SPECTRUM_STYLES } from '$lib/state/settings.svelte';
-import { SpectrumMotion, columnCount, spectrumShapes, type SpectrumBox } from './spectrumShapes';
+import { SpectrumMotion, columnCount, ringColumns, ringShapes, spectrumShapes, type SpectrumBox } from './spectrumShapes';
 
 const loud = { tLow: 1, tMid: 1, tHigh: 1, pace: 1, bands: new Float32Array(BANDS).fill(1) };
 const seek: SpectrumBox = { width: 300, height: 14, anchor: 'center', scale: 1, gain: 1, trackH: 4 };
@@ -47,5 +47,15 @@ describe('spectrumShapes', () => {
 		const [dimLoud, , litLoud] = spectrumShapes('dots', box, run(loud, n));
 		expect(count(litLoud)).toBeGreaterThan(count(litQuiet));
 		expect(count(litLoud) + count(dimLoud)).toBe(count(litQuiet) + count(dimQuiet));
+	});
+
+	it('every ring style draws a finite front layer inside the cover', () => {
+		const box = { size: 300, radius: 102, room: 42, scale: 1.2 };
+		for (const style of SPECTRUM_STYLES) {
+			const front = ringShapes(style, box, run(loud, ringColumns(style, box)))[2];
+			expect(front, style).not.toBe('');
+			const nums = front.replace(/A[^A-Z]*?(?=[A-Z]|$)/g, '').match(/-?\d+(\.\d+)?/g)!.map(Number);
+			expect(nums.every((n) => Number.isFinite(n) && n >= -5 && n <= 305), style).toBe(true);
+		}
 	});
 });

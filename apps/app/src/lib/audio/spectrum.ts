@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { settings } from '$lib/state/settings.svelte';
 import { getDesktopAudioElement } from './desktopAudio';
 import { BANDS, EDGES, LevelsAnalyzer } from './levels';
 
@@ -25,7 +26,8 @@ const FFT_BASS = 4096;
 // Web Audio AnalyserNode uses a Blackman window (a0 = 0.42) normalized by N,
 // so a full-scale sine reads 20 * log10(0.21) ≈ -13.55 dB vs OpenTune's 0 dBFS.
 const BLACKMAN_GAIN_DB = 13.55;
-const ANDROID_POLL_MS = 100;
+// Slices must reach JS before their (lead-shifted) play time, so poll often.
+const ANDROID_POLL_MS = 50;
 const ANDROID_READ_WINDOW_MS = 700;
 const MAX_SLICE_QUEUE = 256;
 
@@ -376,7 +378,8 @@ export function readSpectrum(
 	if (isTauriDesktop()) {
 		lastFrameResult = readDesktop(dtSec);
 	} else if (isTauriAndroid()) {
-		lastFrameResult = readAndroid(positionSec * 1000, playing);
+		// Smoothing and output latency leave the visuals behind the beat; read slices that far ahead.
+		lastFrameResult = readAndroid(positionSec * 1000 + settings.spectrumLeadMs, playing);
 	} else {
 		lastFrameResult = null;
 	}
