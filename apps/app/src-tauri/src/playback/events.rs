@@ -4,9 +4,27 @@ use super::*;
 
 impl PlaybackController {
     pub(super) async fn advance_queue(&self, auto_advance: bool) -> Result<(), String> {
-        let action = {
+        let (action, steer_seed) = {
             let mut st = self.inner.state.lock().unwrap();
-            match st.queue.next(auto_advance) {
+            if let Some(cur_entry) = st.queue.current().cloned() {
+                let played_through = auto_advance || st.position_ms >= 30_000;
+                if played_through {
+                    st.autoplay_skip_streak = 0;
+                    if !is_radio_id(&cur_entry.track.video_id)
+                        && !matches!(cur_entry.track.source, Some(TrackSource::Url { live: true, .. }))
+                    {
+                        st.last_played_through = Some(cur_entry.track.clone());
+                    }
+                } else if cur_entry.tier == spotibai_core::queue::state::QueueTier::Autoplay {
+                    st.autoplay_skip_streak = st.autoplay_skip_streak.saturating_add(1);
+                } else {
+                    st.autoplay_skip_streak = 0;
+                }
+            }
+            let steer_seed = (!auto_advance)
+                .then(|| st.last_played_through.clone())
+                .flatten();
+            let step = match st.queue.next(auto_advance) {
                 QueueStep::RestartCurrent => Ok(None),
                 QueueStep::Play { track, .. } => {
                     st.playback_gen += 1;
@@ -24,11 +42,15 @@ impl PlaybackController {
                     st.buffering = false;
                     Err(())
                 }
-            }
+            };
+            (step, steer_seed)
         };
 
         match action {
             Ok(Some((track, gen_id))) => {
+                if let Some(seed) = steer_seed.as_ref() {
+                    self.steer_autoplay_on_skip(seed);
+                }
                 self.emit_both();
                 self.spawn_resolve_and_play(gen_id, track, None, false);
                 self.maybe_fill_autoplay();

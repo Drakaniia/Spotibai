@@ -4,9 +4,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 use crate::catalog::types::Track;
-use crate::queue::timeline::{
-    BACK_RESTARTS_AFTER_SEC, avoid_identity_shuffle, compute_jump_order, sectioned_order,
-};
+use crate::queue::shuffle::dithered_order;
+use crate::queue::timeline::{BACK_RESTARTS_AFTER_SEC, compute_jump_order, sectioned_order};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -452,22 +451,18 @@ impl QueueState {
         if ctx_positions.len() <= 1 {
             return;
         }
-        let orig: Vec<f64> = (0..ctx_positions.len()).map(|i| i as f64).collect();
-        let mut perm = orig.clone();
-        let mut rng = SplitMix64(seed);
-        for i in (1..perm.len()).rev() {
-            let j = (rng.next_u64() as usize) % (i + 1);
-            perm.swap(i, j);
-        }
-        let non_id = avoid_identity_shuffle(orig, perm).unwrap_or_default();
+        let ctx_tracks: Vec<&Track> = ctx_positions
+            .iter()
+            .map(|&p| &self.entries[p].track)
+            .collect();
+        let before_tracks: Vec<&Track> = self.entries[..=cur].iter().map(|e| &e.track).collect();
+        let order = dithered_order(&ctx_tracks, &before_tracks, seed);
         let snapshot_ctx: Vec<QueueEntry> = ctx_positions
             .iter()
             .map(|&p| self.entries[p].clone())
             .collect();
-        for (slot, val) in ctx_positions.iter().zip(non_id.iter()) {
-            if let Some(src_idx) = val.as_f64() {
-                self.entries[*slot] = snapshot_ctx[src_idx as usize].clone();
-            }
+        for (slot, src_idx) in ctx_positions.iter().zip(order.into_iter()) {
+            self.entries[*slot] = snapshot_ctx[src_idx].clone();
         }
     }
 
@@ -506,17 +501,54 @@ impl QueueState {
         }
         self.unshuffled_order.clear();
     }
-}
+    /// Recent tracks up to and including `current_index` for spacing/dithering context.
+    pub fn before_tail(&self, n: usize) -> Vec<Track> {
+        let Some(cur) = self.current_index else {
+            return Vec::new();
+        };
+        let start = (cur + 1).saturating_sub(n);
+        self.entries[start..=cur]
+            .iter()
+            .map(|e| e.track.clone())
+            .collect()
+    }
 
-struct SplitMix64(u64);
+    /// Upcoming `Autoplay` tracks after `current_index` (when at least 2 remain) plus `before_tail`.
+    pub fn upcoming_autoplay(&self) -> Option<(Vec<Track>, Vec<Track>)> {
+        let cur = self.current_index?;
+        let auto: Vec<Track> = self.entries[cur + 1..]
+            .iter()
+            .filter(|e| e.tier == QueueTier::Autoplay)
+            .map(|e| e.track.clone())
+            .collect();
+        if auto.len() < 2 {
+            return None;
+        }
+        Some((self.before_tail(4), auto))
+    }
 
-impl SplitMix64 {
-    fn next_u64(&mut self) -> u64 {
-        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
-        let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-        z ^ (z >> 31)
+    /// Replaces upcoming `Autoplay` tracks in-place, preserving `Context` and `User` slots.
+    pub fn replace_upcoming_autoplay(&mut self, ordered: Vec<Track>) -> bool {
+        let Some(cur) = self.current_index else {
+            return false;
+        };
+        let slots: Vec<usize> = (cur + 1..self.entries.len())
+            .filter(|&i| self.entries[i].tier == QueueTier::Autoplay)
+            .collect();
+        if slots.len() != ordered.len() || slots.len() < 2 {
+            return false;
+        }
+        let changed = slots
+            .iter()
+            .zip(&ordered)
+            .any(|(&slot, t)| self.entries[slot].track.video_id != t.video_id);
+        if !changed {
+            return false;
+        }
+        for (slot, track) in slots.into_iter().zip(ordered) {
+            self.entries[slot].track = track;
+        }
+        true
     }
 }
 

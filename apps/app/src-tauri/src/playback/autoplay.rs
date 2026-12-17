@@ -19,24 +19,38 @@ impl PlaybackController {
             if !is_music || st.queue.remaining_after_current() > 2 {
                 return;
             }
-            let Some((seed_id, existing)) = st.queue.autoplay_seed_and_existing() else {
+            let Some((mut seed_id, existing)) = st.queue.autoplay_seed_and_existing() else {
                 return;
             };
+            let mut seed_track = existing
+                .iter()
+                .rfind(|t| t.video_id == seed_id)
+                .cloned();
+            if st.autoplay_skip_streak >= 2
+                && let Some(played) = st.last_played_through.as_ref()
+                && !is_radio_id(&played.video_id)
+                && Some(played.video_id.as_str())
+                    != st.queue.current_track().map(|t| t.video_id.as_str())
+            {
+                seed_id = played.video_id.clone();
+                seed_track = Some(played.clone());
+            }
             if is_radio_id(&seed_id) {
                 return;
             }
+            let before = st.queue.before_tail(4);
             st.autoplay_fetching = true;
-            (st.queue_gen, seed_id, existing)
+            (st.queue_gen, seed_id, seed_track, existing, before)
         };
 
         let ctrl = self.clone();
-        let (queue_gen, seed_id, existing) = params;
+        let (queue_gen, seed_id, seed_track, existing, before) = params;
         tauri::async_runtime::spawn(async move {
             let picked = match ctrl.inner.innertube.next(&seed_id).await {
                 Ok(resp) => {
                     let mut candidates = spotibai_core::innertube::parser::parse_watch_queue(&resp);
-                    if let Some(seed) = existing.iter().rfind(|t| t.video_id == seed_id) {
-                        candidates = ctrl.personalize(seed, candidates);
+                    if let Some(seed) = seed_track.as_ref() {
+                        candidates = ctrl.personalize(seed, candidates, &before);
                     }
                     spotibai_core::queue::builder::extend_station_tracks(&existing, candidates, 15)
                 }
@@ -65,13 +79,45 @@ impl PlaybackController {
     }
 
     /// Re-ranks autoplay picks by this user's listening; unchanged if the library can't be read.
-    pub(super) fn personalize(&self, seed: &Track, candidates: Vec<Track>) -> Vec<Track> {
+    pub(super) fn personalize(
+        &self,
+        seed: &Track,
+        candidates: Vec<Track>,
+        before: &[Track],
+    ) -> Vec<Track> {
         let library = &self.inner.library;
         let (Ok(history), Ok(snapshot)) = (library.list_play_records(), library.snapshot()) else {
             return candidates;
         };
         let now_ms = chrono::Utc::now().timestamp_millis();
         spotibai_core::recs::TasteProfile::build(&history, &snapshot.liked_songs, now_ms)
-            .rerank(seed, candidates)
+            .rerank_after(seed, candidates, before)
+    }
+
+    /// Reorders upcoming autoplay tracks after a manual skip using the latest taste profile.
+    pub(super) fn steer_autoplay_on_skip(&self, seed: &Track) {
+        let Some((before, upcoming)) = ({
+            let st = self.inner.state.lock().unwrap();
+            st.queue.upcoming_autoplay()
+        }) else {
+            return;
+        };
+        let library = &self.inner.library;
+        let (Ok(history), Ok(snapshot)) = (library.list_play_records(), library.snapshot()) else {
+            return;
+        };
+        let now_ms = chrono::Utc::now().timestamp_millis();
+        let steered =
+            spotibai_core::recs::TasteProfile::build(&history, &snapshot.liked_songs, now_ms)
+                .steer_upcoming(seed, upcoming, &before);
+        let snap = {
+            let mut st = self.inner.state.lock().unwrap();
+            st.queue
+                .replace_upcoming_autoplay(steered)
+                .then(|| st.queue.snapshot())
+        };
+        if let Some(snap) = snap {
+            self.emit_queue(snap);
+        }
     }
 }
