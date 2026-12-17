@@ -4,3 +4,6 @@
 [submodule "reference/ShadeTube"]
 	path = reference/ShadeTube
 	url = https://github.com/shadesofdeath/ShadeTube.git
+[submodule "reference/ytm-rs"]
+	path = reference/ytm-rs
+	url = https://github.com/grapedjuice/ytm-rs.git
