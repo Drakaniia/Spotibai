@@ -12,6 +12,7 @@
 	import Sidebar from '$lib/components/shell/Sidebar.svelte';
 	import TitleBar from '$lib/components/shell/TitleBar.svelte';
 	import ItemContextMenu from '$lib/components/music/ItemContextMenu.svelte';
+	import UpdateModal from '$lib/components/shell/UpdateModal.svelte';
 	import { installKeyboardFocus } from '$lib/platform/keyboardFocus';
 	import { api } from '$lib/ipc';
 	import { auth } from '$lib/state/auth.svelte';
@@ -235,6 +236,7 @@
 	>
 		{#if !isOnboarding}<PlayerSheet bind:panel={sheetPanel} />{/if}
 		<CastSheet />
+		<UpdateModal />
 		<ItemContextMenu />
 	</div>
 </div>

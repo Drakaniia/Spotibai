@@ -1,3 +1,5 @@
+#[cfg(target_os = "android")]
+mod apk_installer;
 mod auth;
 mod downloads;
 mod playback;
@@ -1148,6 +1150,8 @@ pub fn run() {
     );
     #[cfg(mobile)]
     let builder = builder.plugin(tauri_plugin_deep_link::init());
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(apk_installer::init());
     builder
         .plugin(tauri_plugin_spotibai_player::init())
         .plugin(tauri_plugin_spotibai_secure_store::init())

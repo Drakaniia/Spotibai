@@ -16,10 +16,47 @@ export type UpdateStatus =
 	| 'installing'
 	| 'error';
 
-const isDesktop = () =>
-	typeof window !== 'undefined' &&
-	'__TAURI_INTERNALS__' in window &&
-	!/android|iphone|ipad/i.test(navigator.userAgent);
+const LATEST_RELEASE_URL = 'https://api.github.com/repos/Drakaniia/Spotibai/releases/latest';
+const APK_PROGRESS_EVENT = 'apk-installer://progress';
+// Must match InstallerPlugin.NEEDS_PERMISSION in the Android shell.
+const NEEDS_INSTALL_PERMISSION = 'needs_install_permission';
+
+const inTauri = () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+const isDesktop = () => inTauri() && !/android|iphone|ipad/i.test(navigator.userAgent);
+const isAndroid = () => inTauri() && /android/i.test(navigator.userAgent);
+
+interface AndroidRelease {
+	version: string;
+	notes: string | null;
+	url: string;
+}
+
+/** True when dotted version `a` is newer than `b` (pre-release suffixes ignored). */
+function isNewer(a: string, b: string): boolean {
+	const parse = (v: string) => v.replace(/^v/i, '').split('-')[0].split('.').map((n) => parseInt(n, 10) || 0);
+	const [pa, pb] = [parse(a), parse(b)];
+	for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+		const diff = (pa[i] ?? 0) - (pb[i] ?? 0);
+		if (diff !== 0) return diff > 0;
+	}
+	return false;
+}
+
+/** The newest published release that ships an APK and is newer than this build, if any. */
+async function findAndroidRelease(): Promise<AndroidRelease | null> {
+	const res = await fetch(LATEST_RELEASE_URL, { headers: { Accept: 'application/vnd.github+json' } });
+	if (!res.ok) throw new Error(`Update check failed (HTTP ${res.status})`);
+	const rel = (await res.json()) as {
+		tag_name?: string;
+		body?: string;
+		assets?: Array<{ name?: string; browser_download_url?: string }>;
+	};
+	const version = (rel.tag_name ?? '').replace(/^v/i, '');
+	const apks = (rel.assets ?? []).filter((a) => a.name?.endsWith('.apk') && a.browser_download_url);
+	const apk = apks.find((a) => /universal/i.test(a.name ?? '')) ?? apks[0];
+	if (!version || !apk?.browser_download_url || !isNewer(version, __APP_VERSION__)) return null;
+	return { version, notes: rel.body?.trim() || null, url: apk.browser_download_url };
+}
 
 /** Resolves once the player has been paused/stopped for IDLE_BEFORE_INSTALL_MS. */
 function whenIdle(): Promise<void> {
@@ -41,7 +78,11 @@ let availableVersion = $state<string | null>(null);
 let progress = $state<number | null>(null);
 let error = $state<string | null>(null);
 
+let notes = $state<string | null>(null);
+let promptOpen = $state(false);
+
 let pendingUpdate: Update | null = null;
+let androidRelease: AndroidRelease | null = null;
 let downloaded = false;
 let busy = false;
 
@@ -73,11 +114,18 @@ async function applyPending(): Promise<void> {
 }
 
 async function checkForUpdate(silent = false): Promise<boolean> {
-	if (!isDesktop() || busy) return false;
+	if (!(isDesktop() || isAndroid()) || busy) return false;
 	busy = true;
 	status = 'checking';
 	error = null;
 	try {
+		if (isAndroid()) {
+			androidRelease = await findAndroidRelease();
+			availableVersion = androidRelease?.version ?? null;
+			notes = androidRelease?.notes ?? null;
+			status = androidRelease ? 'available' : silent ? 'idle' : 'up-to-date';
+			return androidRelease !== null;
+		}
 		const { check } = await import('@tauri-apps/plugin-updater');
 		const update = await check();
 		if (!update) {
@@ -98,7 +146,7 @@ async function checkForUpdate(silent = false): Promise<boolean> {
 	} catch (e) {
 		if (silent) {
 			console.warn('updater:', e);
-			status = pendingUpdate ? (downloaded ? 'ready' : 'available') : 'idle';
+			status = pendingUpdate || androidRelease ? (downloaded ? 'ready' : 'available') : 'idle';
 		} else {
 			status = 'error';
 			error = e instanceof Error ? e.message : String(e);
@@ -109,8 +157,43 @@ async function checkForUpdate(silent = false): Promise<boolean> {
 	}
 }
 
+/** Downloads the APK in Rust, then opens the system installer on it. */
+async function installAndroid(release: AndroidRelease): Promise<void> {
+	busy = true;
+	error = null;
+	status = 'downloading';
+	progress = 0;
+	let unlisten = () => {};
+	try {
+		const [{ invoke }, { listen }] = await Promise.all([
+			import('@tauri-apps/api/core'),
+			import('@tauri-apps/api/event')
+		]);
+		unlisten = await listen<number>(APK_PROGRESS_EVENT, ({ payload }) => {
+			progress = payload;
+			if (payload >= 100) status = 'installing';
+		});
+		await invoke('plugin:apk-installer|download_and_install', { url: release.url });
+		status = 'ready'; // the system installer is open; this app is replaced when the user confirms
+	} catch (e) {
+		const msg = e instanceof Error ? e.message : String(e);
+		status = 'error';
+		error = msg.includes(NEEDS_INSTALL_PERMISSION)
+			? 'Allow Spotibai to install apps on the settings screen that just opened, then tap Update again.'
+			: msg;
+	} finally {
+		unlisten();
+		busy = false;
+	}
+}
+
 async function installUpdate(): Promise<void> {
-	if (!isDesktop() || !pendingUpdate || busy) return;
+	if (busy) return;
+	if (isAndroid()) {
+		if (androidRelease) await installAndroid(androidRelease);
+		return;
+	}
+	if (!isDesktop() || !pendingUpdate) return;
 	busy = true;
 	error = null;
 	try {
@@ -152,7 +235,17 @@ async function backgroundRun(): Promise<void> {
 
 export const updater = {
 	get supported() {
-		return isDesktop();
+		return isDesktop() || isAndroid();
+	},
+	get notes() {
+		return notes;
+	},
+	/** Android: the launch-time "update available" modal. */
+	get promptOpen() {
+		return promptOpen;
+	},
+	dismissPrompt: () => {
+		promptOpen = false;
 	},
 	get status() {
 		return status;
@@ -172,7 +265,15 @@ export const updater = {
 
 /** Starts the background update loop. Returns a stop function. */
 export function startUpdater(): () => void {
-	if (!isDesktop() || import.meta.env.DEV) return () => {};
+	if (import.meta.env.DEV) return () => {};
+	if (isAndroid()) {
+		// One check per launch; the user decides in the modal, nothing installs by itself.
+		const first = setTimeout(() => {
+			void checkForUpdate(true).then((found) => (promptOpen = found));
+		}, FIRST_CHECK_MS);
+		return () => clearTimeout(first);
+	}
+	if (!isDesktop()) return () => {};
 	const first = setTimeout(() => void backgroundRun(), FIRST_CHECK_MS);
 	const loop = setInterval(() => void backgroundRun(), CHECK_EVERY_MS);
 	return () => {
