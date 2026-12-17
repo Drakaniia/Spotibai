@@ -157,7 +157,7 @@
 		<MoreButton
 			label="More options for {track.title}"
 			open={menuOpen}
-			class="group-hover/row:opacity-100"
+			always
 			onclick={openMenu}
 		/>
 	</div>
