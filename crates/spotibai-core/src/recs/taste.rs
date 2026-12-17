@@ -3,7 +3,7 @@
 //! candidates so the next song follows what this user finishes, skips and
 //! plays together.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 
 use crate::catalog::types::Track;
 use crate::stats::{PlayRecord, main_artist};
@@ -28,6 +28,10 @@ const W_COLISTEN: f64 = 0.6;
 const W_SKIPPY_ARTIST: f64 = 0.7;
 /// Co-listen weight (0..1 of an artist's strongest pairing) that joins two artists in one mix.
 const CLUSTER_MIN: f64 = 0.3;
+/// Minimum songs between repeats of the same artist when avoidable (Opentune `ARTIST_GAP`).
+const ARTIST_GAP: usize = 3;
+/// Maximum score below the top candidate a spaced pick may sit (Opentune `SLACK`).
+const SPACING_SLACK: f64 = 0.45;
 
 #[derive(Default)]
 pub struct TasteProfile {
@@ -116,37 +120,83 @@ impl TasteProfile {
     /// songs lead: candidates this user knows, then songs from history played in
     /// the same sessions as the seed's artist. Unknown candidates only come after.
     pub fn rerank(&self, seed: &Track, candidates: Vec<Track>) -> Vec<Track> {
+        self.rerank_after(seed, candidates, &[])
+    }
+
+    /// Like `rerank`, also spacing artists (`ARTIST_GAP`) and albums against `before`.
+    pub fn rerank_after(&self, seed: &Track, candidates: Vec<Track>, before: &[Track]) -> Vec<Track> {
         let seed_artist = artist_key(seed);
         let co = self.colisten_artists.get(&seed_artist);
         let total = candidates.len().max(1) as f64;
-        let mut scored: Vec<(f64, Track)> = candidates
+        let mut pool: Vec<(f64, Track)> = candidates
             .into_iter()
             .enumerate()
             .filter(|(_, t)| self.is_eligible(&t.video_id))
             .map(|(i, track)| {
-                let artist = artist_key(&track);
-                let score = W_ORDER * (1.0 - i as f64 / total)
-                    + W_ARTIST * self.artist_affinity.get(&artist).copied().unwrap_or(0.0)
-                    + W_COLISTEN * co.and_then(|c| c.get(&artist)).copied().unwrap_or(0.0)
-                    - W_SKIPPY_ARTIST * self.artist_skip_rate.get(&artist).copied().unwrap_or(0.0);
+                let tier_bonus = if self.known.contains(&track.video_id) {
+                    2.0
+                } else {
+                    0.0
+                };
+                let score = tier_bonus + self.score_track(&track, 1.0 - i as f64 / total, co);
                 (score, track)
             })
             .collect();
-        scored.sort_by(|a, b| b.0.total_cmp(&a.0));
-        let (known, unknown): (Vec<Track>, Vec<Track>) =
-            scored.into_iter().map(|(_, t)| t).partition(|t| self.known.contains(&t.video_id));
 
-        let mut taken: HashSet<String> = known.iter().chain(&unknown).map(|t| t.video_id.clone()).collect();
+        let mut taken: HashSet<String> = pool.iter().map(|(_, t)| t.video_id.clone()).collect();
         taken.insert(seed.video_id.clone());
-        let mut recalls: Vec<&(f64, Track)> = self
+        let recalls: Vec<(f64, Track)> = self
             .colisten_tracks
             .get(&seed_artist)
             .into_iter()
             .flat_map(|songs| songs.values())
             .filter(|(_, t)| self.is_eligible(&t.video_id) && !taken.contains(&t.video_id))
+            .map(|(w, t)| {
+                let score = 1.0 + w + self.score_track(t, 0.5, co);
+                (score, t.clone())
+            })
             .collect();
-        recalls.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.video_id.cmp(&b.1.video_id)));
-        known.into_iter().chain(recalls.into_iter().map(|(_, t)| t.clone())).chain(unknown).collect()
+        pool.extend(recalls);
+        sequence_spaced(pool, before)
+    }
+
+    /// Reorders already-queued `upcoming` autoplay tracks after a skip (preserving count).
+    pub fn steer_upcoming(&self, seed: &Track, upcoming: Vec<Track>, before: &[Track]) -> Vec<Track> {
+        if upcoming.len() < 2 {
+            return upcoming;
+        }
+        let seed_artist = artist_key(seed);
+        let co = self.colisten_artists.get(&seed_artist);
+        let total = upcoming.len() as f64;
+        let pool: Vec<(f64, Track)> = upcoming
+            .into_iter()
+            .enumerate()
+            .map(|(i, track)| {
+                let tier_bonus = if self.disliked.contains(&track.video_id) {
+                    -2.0
+                } else if self.known.contains(&track.video_id) {
+                    1.0
+                } else {
+                    0.0
+                };
+                let score = tier_bonus + self.score_track(&track, 1.0 - i as f64 / total, co);
+                (score, track)
+            })
+            .collect();
+        sequence_spaced(pool, before)
+    }
+
+    fn score_track(
+        &self,
+        track: &Track,
+        order_prior: f64,
+        co: Option<&HashMap<String, f64>>,
+    ) -> f64 {
+        let artist = artist_key(track);
+        W_ORDER * order_prior
+            + W_ARTIST * self.artist_affinity.get(&artist).copied().unwrap_or(0.0)
+            + W_COLISTEN * co.and_then(|c| c.get(&artist)).copied().unwrap_or(0.0)
+            - W_SKIPPY_ARTIST * self.artist_skip_rate.get(&artist).copied().unwrap_or(0.0)
     }
 
     fn is_eligible(&self, video_id: &str) -> bool {
@@ -190,6 +240,56 @@ impl TasteProfile {
     pub fn is_disliked(&self, video_id: &str) -> bool {
         self.disliked.contains(video_id)
     }
+}
+
+fn sequence_spaced(mut pool: Vec<(f64, Track)>, before: &[Track]) -> Vec<Track> {
+    pool.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.video_id.cmp(&b.1.video_id)));
+    let mut recent: VecDeque<String> = before
+        .iter()
+        .rev()
+        .take(ARTIST_GAP - 1)
+        .map(artist_key)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
+        .collect();
+    let mut last_album = before.last().and_then(album_key);
+    let mut out = Vec::with_capacity(pool.len());
+
+    while !pool.is_empty() {
+        let best_score = pool[0].0;
+        let keeps = |t: &Track, gap: usize| {
+            let artist = artist_key(t);
+            let artist_ok = recent.iter().rev().take(gap).all(|r| r != &artist);
+            let album_ok = album_key(t).is_none_or(|a| last_album.as_ref() != Some(&a));
+            artist_ok && album_ok
+        };
+        let pick_idx = pool
+            .iter()
+            .take_while(|(s, _)| *s >= best_score - SPACING_SLACK)
+            .position(|(_, t)| keeps(t, ARTIST_GAP - 1))
+            .or_else(|| {
+                pool.iter()
+                    .take_while(|(s, _)| *s >= best_score - SPACING_SLACK)
+                    .position(|(_, t)| keeps(t, 1))
+            })
+            .unwrap_or(0);
+        let (_, song) = pool.remove(pick_idx);
+        let artist = artist_key(&song);
+        if recent.len() == ARTIST_GAP - 1 {
+            recent.pop_front();
+        }
+        recent.push_back(artist);
+        last_album = album_key(&song);
+        out.push(song);
+    }
+    out
+}
+
+fn album_key(track: &Track) -> Option<String> {
+    let name = track.album.as_ref()?.name.as_str();
+    let norm = normalize(name);
+    (!norm.is_empty()).then_some(norm)
 }
 
 pub(super) fn artist_key(track: &Track) -> String {
