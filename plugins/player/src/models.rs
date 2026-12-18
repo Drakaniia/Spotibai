@@ -26,6 +26,9 @@ pub struct LoadAndPlayRequest {
     pub has_previous: bool,
     #[serde(default)]
     pub evict_cache: bool,
+    /// Fade the playing track out and this one in over this many ms (an automatic advance).
+    #[serde(default)]
+    pub crossfade_ms: Option<i64>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]

@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
@@ -27,6 +28,10 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.TeeAudioProcessor
+import java.nio.ByteBuffer
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -142,10 +147,36 @@ private class SpotibaiForwardingPlayer(
 class SpotibaiPlaybackService : MediaSessionService() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var mediaSession: MediaSession? = null
+    // Two players so a crossfade can fade the old song out while the next fades in.
+    // `exoPlayer` is the active one: it owns the session, audio focus and the levels tap.
+    private val players = ArrayList<ExoPlayer>(2)
+    private val forwarders = ArrayList<SpotibaiForwardingPlayer>(2)
     private lateinit var exoPlayer: ExoPlayer
     private lateinit var forwardingPlayer: SpotibaiForwardingPlayer
     private lateinit var httpFactory: DefaultHttpDataSource.Factory
     private lateinit var audioCache: SimpleCache
+    private lateinit var audioAttrs: AudioAttributes
+
+    @Volatile
+    private var activeIndex = 0
+    private var fadeFrom: ExoPlayer? = null
+    private var fadeStartMs = 0L
+    private var fadeMs = 0L
+
+    private val fadeTicker = object : Runnable {
+        override fun run() {
+            val from = fadeFrom ?: return
+            val t = ((SystemClock.uptimeMillis() - fadeStartMs).toFloat() / fadeMs).coerceIn(0f, 1f)
+            if (t >= 1f) {
+                finishCrossfade()
+                return
+            }
+            // Equal-power curves keep loudness steady through the blend.
+            from.volume = cos(t * PI / 2).toFloat()
+            exoPlayer.volume = sin(t * PI / 2).toFloat()
+            mainHandler.postDelayed(this, 50L)
+        }
+    }
 
     @Volatile
     var lastError: String? = null
@@ -176,11 +207,44 @@ class SpotibaiPlaybackService : MediaSessionService() {
             .setUpstreamDataSourceFactory(httpFactory)
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
 
-        val audioAttrs = AudioAttributes.Builder()
+        audioAttrs = AudioAttributes.Builder()
             .setUsage(C.USAGE_MEDIA)
             .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
             .build()
 
+        for (index in 0..1) {
+            val player = buildPlayer(index, cacheDataSourceFactory)
+            players.add(player)
+            forwarders.add(
+                SpotibaiForwardingPlayer(player) { cmd ->
+                    Log.i(TAG, "Remote media command: $cmd")
+                    emitEvent(
+                        JSObject().apply {
+                            put("type", "remoteCommand")
+                            put("command", cmd)
+                        }
+                    )
+                }
+            )
+        }
+        exoPlayer = players[0]
+        forwardingPlayer = forwarders[0]
+
+        val sessionBuilder = MediaSession.Builder(this, forwardingPlayer)
+        packageManager.getLaunchIntentForPackage(packageName)?.let { launchIntent ->
+            launchIntent.flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            val pi = PendingIntent.getActivity(
+                this,
+                0,
+                launchIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            sessionBuilder.setSessionActivity(pi)
+        }
+        mediaSession = sessionBuilder.build()
+    }
+
+    private fun buildPlayer(index: Int, cacheDataSourceFactory: CacheDataSource.Factory): ExoPlayer {
         val renderersFactory = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(
                 context: Context,
@@ -188,22 +252,23 @@ class SpotibaiPlaybackService : MediaSessionService() {
                 enableAudioTrackPlaybackParams: Boolean,
             ): AudioSink {
                 return DefaultAudioSink.Builder(context)
-                    .setAudioProcessors(arrayOf(TeeAudioProcessor(AudioLevelsTap)))
+                    .setAudioProcessors(arrayOf(TeeAudioProcessor(GatedLevelsTap { activeIndex == index })))
                     .setEnableFloatOutput(enableFloatOutput)
                     .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
                     .build()
             }
         }
 
-        exoPlayer = ExoPlayer.Builder(this, renderersFactory)
+        val player = ExoPlayer.Builder(this, renderersFactory)
             .setMediaSourceFactory(DefaultMediaSourceFactory(cacheDataSourceFactory))
-            .setAudioAttributes(audioAttrs, true)
+            .setAudioAttributes(audioAttrs, index == 0)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
 
-        exoPlayer.addListener(object : Player.Listener {
+        player.addListener(object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
+                if (player !== exoPlayer) return
                 var httpStatus: Int? = null
                 var cause: Throwable? = error.cause
                 while (cause != null) {
@@ -229,6 +294,7 @@ class SpotibaiPlaybackService : MediaSessionService() {
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
+                if (player !== exoPlayer) return
                 if (playbackState == Player.STATE_READY) {
                     lastError = null
                 }
@@ -245,6 +311,7 @@ class SpotibaiPlaybackService : MediaSessionService() {
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (player !== exoPlayer) return
                 emitState()
                 mainHandler.removeCallbacks(positionTicker)
                 if (isPlaying) {
@@ -257,37 +324,17 @@ class SpotibaiPlaybackService : MediaSessionService() {
                 newPosition: Player.PositionInfo,
                 reason: Int,
             ) {
+                if (player !== exoPlayer) return
                 AudioLevelsTap.notePosition(newPosition.positionMs)
                 emitState()
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                if (player !== exoPlayer) return
                 AudioLevelsTap.notePosition(exoPlayer.currentPosition.coerceAtLeast(0L))
             }
         })
-
-        forwardingPlayer = SpotibaiForwardingPlayer(exoPlayer) { cmd ->
-            Log.i(TAG, "Remote media command: $cmd")
-            emitEvent(
-                JSObject().apply {
-                    put("type", "remoteCommand")
-                    put("command", cmd)
-                }
-            )
-        }
-
-        val sessionBuilder = MediaSession.Builder(this, forwardingPlayer)
-        packageManager.getLaunchIntentForPackage(packageName)?.let { launchIntent ->
-            launchIntent.flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            val pi = PendingIntent.getActivity(
-                this,
-                0,
-                launchIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
-            sessionBuilder.setSessionActivity(pi)
-        }
-        mediaSession = sessionBuilder.build()
+        return player
     }
 
     fun loadAndPlay(
@@ -302,8 +349,22 @@ class SpotibaiPlaybackService : MediaSessionService() {
         hasNext: Boolean,
         hasPrevious: Boolean,
         evictCache: Boolean,
+        crossfadeMs: Long?,
     ) {
         if (mediaSession == null) return
+        // Stream lookup may have eaten into the window, so fade over what is left of the old song.
+        val old = exoPlayer
+        val left = if (old.duration == C.TIME_UNSET) 0L else old.duration - old.currentPosition
+        val fade = if (crossfadeMs != null && crossfadeMs > 0 && old.isPlaying) minOf(crossfadeMs, left) else 0L
+        finishCrossfade()
+        if (fade > 0) {
+            swapTo(1 - activeIndex)
+            fadeFrom = old
+            fadeStartMs = SystemClock.uptimeMillis()
+            fadeMs = fade
+            exoPlayer.volume = 0f
+            mainHandler.post(fadeTicker)
+        }
         lastError = null
         currentVideoId = videoId
 
@@ -353,8 +414,31 @@ class SpotibaiPlaybackService : MediaSessionService() {
         emitState()
     }
 
+    /** Makes the other player active; the old one keeps playing without audio focus until the fade ends. */
+    private fun swapTo(index: Int) {
+        exoPlayer.setAudioAttributes(audioAttrs, false)
+        mainHandler.removeCallbacks(positionTicker)
+        activeIndex = index
+        exoPlayer = players[index]
+        forwardingPlayer = forwarders[index]
+        exoPlayer.setAudioAttributes(audioAttrs, true)
+        mediaSession?.setPlayer(forwardingPlayer)
+    }
+
+    /** Ends any running crossfade at once: the old song stops, the new one gets full volume. */
+    fun finishCrossfade() {
+        mainHandler.removeCallbacks(fadeTicker)
+        val from = fadeFrom ?: return
+        fadeFrom = null
+        from.stop()
+        from.clearMediaItems()
+        from.volume = 1f
+        exoPlayer.volume = 1f
+    }
+
     fun seekTo(positionMs: Long) {
         if (!::exoPlayer.isInitialized) return
+        finishCrossfade()
         val target = positionMs.coerceAtLeast(0L)
         AudioLevelsTap.notePosition(target)
         exoPlayer.seekTo(target)
@@ -409,8 +493,9 @@ class SpotibaiPlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         mainHandler.removeCallbacks(positionTicker)
+        mainHandler.removeCallbacks(fadeTicker)
         mediaSession?.run {
-            exoPlayer.release()
+            players.forEach { it.release() }
             release()
         }
         mediaSession = null
@@ -426,5 +511,17 @@ class SpotibaiPlaybackService : MediaSessionService() {
 
         @Volatile
         var eventChannel: Channel? = null
+    }
+}
+
+/** Feeds the shared levels tap only while its player is the active one, so a crossfade's outgoing song is not mixed in. */
+@OptIn(UnstableApi::class)
+private class GatedLevelsTap(private val active: () -> Boolean) : TeeAudioProcessor.AudioBufferSink {
+    override fun flush(sampleRateHz: Int, channelCount: Int, encoding: Int) {
+        if (active()) AudioLevelsTap.flush(sampleRateHz, channelCount, encoding)
+    }
+
+    override fun handleBuffer(buffer: ByteBuffer) {
+        if (active()) AudioLevelsTap.handleBuffer(buffer)
     }
 }

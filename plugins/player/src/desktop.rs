@@ -62,6 +62,7 @@ enum DesktopCommand {
         artist: Option<String>,
         album: Option<String>,
         artwork_url: Option<String>,
+        crossfade_ms: Option<i64>,
     },
     Pause,
     Resume,
@@ -220,6 +221,7 @@ impl<R: Runtime> Player<R> {
             artist: req.artist,
             album: req.album,
             artwork_url: req.artwork_url,
+            crossfade_ms: req.crossfade_ms,
         });
         self.emit_state(&st);
         Ok(st)

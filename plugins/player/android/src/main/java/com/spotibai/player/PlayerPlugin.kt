@@ -41,6 +41,7 @@ class LoadAndPlayArgs {
     var hasNext: Boolean = false
     var hasPrevious: Boolean = false
     var evictCache: Boolean = false
+    var crossfadeMs: Long? = null
 }
 
 @InvokeArg
@@ -152,6 +153,7 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
                         hasNext = args.hasNext,
                         hasPrevious = args.hasPrevious,
                         evictCache = args.evictCache,
+                        crossfadeMs = args.crossfadeMs,
                     )
                     invoke.resolve(statusObject())
                 },
@@ -165,6 +167,7 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun pause(invoke: Invoke) {
         mainHandler.post {
+            SpotibaiPlaybackService.instance?.finishCrossfade()
             (SpotibaiPlaybackService.instance?.player() ?: controller)?.pause()
             invoke.resolve(statusObject())
         }
@@ -173,6 +176,7 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun resume(invoke: Invoke) {
         mainHandler.post {
+            SpotibaiPlaybackService.instance?.finishCrossfade()
             (SpotibaiPlaybackService.instance?.player() ?: controller)?.play()
             invoke.resolve(statusObject())
         }
@@ -195,6 +199,7 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun stop(invoke: Invoke) {
         mainHandler.post {
+            SpotibaiPlaybackService.instance?.finishCrossfade()
             (SpotibaiPlaybackService.instance?.player() ?: controller)?.stop()
             invoke.resolve(statusObject())
         }
