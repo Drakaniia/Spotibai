@@ -686,6 +686,7 @@ export const api = {
 	playerToggleShuffle: () => invoke<void>('player_toggle_shuffle'),
 	playerCycleRepeat: () => invoke<void>('player_cycle_repeat'),
 	playerSetAutoplay: (enabled: boolean) => invoke<void>('player_set_autoplay', { enabled }),
+	playerSetCrossfade: (ms: number) => invoke<void>('player_set_crossfade', { ms }),
 	playerSetVolume: (volume: number, muted?: boolean, persist?: boolean) =>
 		invoke<void>('player_set_volume', { volume, muted, persist }),
 	playerToggleMute: () => invoke<void>('player_toggle_mute'),

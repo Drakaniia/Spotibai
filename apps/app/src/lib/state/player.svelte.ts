@@ -48,6 +48,7 @@ export class PlayerState {
 	#measuredUrl = '';
 
 	#initialized = false;
+	#crossfadeHeld = false;
 
 	get queue(): Track[] {
 		return this.queueEntries.map((e) => e.track);
@@ -136,6 +137,7 @@ export class PlayerState {
 			if (hydrated.state.autoplay !== settings.autoplay) {
 				void api.playerSetAutoplay(settings.autoplay).catch(() => {});
 			}
+			this.#syncCrossfade();
 			void warmPoToken();
 		} catch (e) {
 			this.#initialized = false;
@@ -312,6 +314,22 @@ export class PlayerState {
 		this.autoplay = enabled;
 		settings.setAutoplay(enabled);
 		void api.playerSetAutoplay(enabled).catch((e) => (this.error = String(e)));
+	}
+
+	setCrossfade(enabled: boolean, sec?: number) {
+		settings.setCrossfade(enabled, sec);
+		this.#syncCrossfade();
+	}
+
+	/** The sleep timer's "end of song" needs the song to finish, so it holds crossfade off. */
+	holdCrossfade(held: boolean) {
+		this.#crossfadeHeld = held;
+		this.#syncCrossfade();
+	}
+
+	#syncCrossfade() {
+		const ms = this.#crossfadeHeld ? 0 : settings.crossfadeMs;
+		void api.playerSetCrossfade(ms).catch((e) => (this.error = String(e)));
 	}
 
 	toggleAutoplay() {

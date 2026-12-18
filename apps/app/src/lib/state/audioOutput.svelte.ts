@@ -6,15 +6,15 @@ class AudioOutput {
 	devices = $state<{ id: string; label: string }[]>([]);
 	selected = $state('default');
 	error = $state<string | null>(null);
-	#el: SinkAudio | null = null;
+	#els: SinkAudio[] = [];
 
 	get supported() {
 		return typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype;
 	}
 
-	/** Called once by the desktop audio layer with its element. */
-	register(el: HTMLAudioElement) {
-		this.#el = el;
+	/** Called once by the desktop audio layer with its elements (two, for crossfade). */
+	register(...els: HTMLAudioElement[]) {
+		this.#els = els;
 		const saved = localStorage.getItem(KEY);
 		if (saved && saved !== 'default') void this.select(saved);
 	}
@@ -37,7 +37,7 @@ class AudioOutput {
 	async select(id: string) {
 		this.error = null;
 		try {
-			await this.#el?.setSinkId?.(id);
+			await Promise.all(this.#els.map((el) => el.setSinkId?.(id)));
 			this.selected = id;
 			localStorage.setItem(KEY, id);
 		} catch (e) {

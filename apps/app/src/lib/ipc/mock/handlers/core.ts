@@ -564,6 +564,7 @@ export const handlers: Record<string, (args: any) => unknown> = {
 		}
 		emitBoth();
 	},
+	player_set_crossfade: () => {},
 	player_set_volume: ({
 		volume: nextVol,
 		muted: nextMuted

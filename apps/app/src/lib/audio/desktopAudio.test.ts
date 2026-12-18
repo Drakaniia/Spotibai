@@ -27,6 +27,8 @@ class FakeAudio {
 	duration = 120;
 	readyState = 0;
 	error: { code: number; message: string } | null = null;
+	volume = 1;
+	muted = false;
 	listeners = new Map<string, Array<() => void>>();
 	playImpl: () => Promise<void> = () => Promise.resolve();
 
@@ -53,18 +55,22 @@ class FakeAudio {
 
 describe('desktopAudio error and AbortError handling', () => {
 	let audio: FakeAudio;
+	let pair: FakeAudio[];
 
 	beforeEach(async () => {
 		vi.resetModules();
 		invokeMock.mockClear();
 		cmdListener = null;
-		audio = new FakeAudio();
+		pair = [];
 		vi.stubGlobal('window', { __TAURI_INTERNALS__: {} });
 		vi.stubGlobal('Audio', function () {
-			return audio;
+			const el = new FakeAudio();
+			pair.push(el);
+			return el;
 		});
 		const { startDesktopAudio } = await import('./desktopAudio');
 		await startDesktopAudio();
+		audio = pair[0];
 	});
 
 	afterEach(() => {
@@ -114,5 +120,31 @@ describe('desktopAudio error and AbortError handling', () => {
 		expect(reportedErrors()).toEqual([
 			{ type: 'error', videoId: 'v1', code: 'HTML_AUDIO_4', message: 'bad source' }
 		]);
+	});
+
+	it('crossfades into the other element and ignores the old one', async () => {
+		vi.useFakeTimers();
+		cmdListener!({ payload: { type: 'setVolume', volume: 1, muted: false } });
+		cmdListener!({ payload: { type: 'load', url: 'https://example.com/a.mp3', videoId: 'a' } });
+		audio.currentTime = 116;
+		cmdListener!({ payload: { type: 'load', url: 'https://example.com/b.mp3', videoId: 'b', crossfadeMs: 4000 } });
+		const [old, next] = pair;
+		expect(next.src).toBe('https://example.com/b.mp3');
+		expect(next.paused).toBe(false);
+		expect(next.volume).toBe(0);
+
+		vi.advanceTimersByTime(2000);
+		expect(old.volume).toBeGreaterThan(0);
+		expect(next.volume).toBeGreaterThan(0);
+
+		invokeMock.mockClear();
+		old.emit('ended');
+		expect(invokeMock).not.toHaveBeenCalled();
+
+		vi.advanceTimersByTime(2500);
+		expect(old.src).toBe('');
+		expect(old.paused).toBe(true);
+		expect(next.volume).toBe(1);
+		vi.useRealTimers();
 	});
 });

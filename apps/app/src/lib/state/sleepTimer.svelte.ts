@@ -24,12 +24,9 @@ class SleepTimer {
 		clearTimeout(this.#timeout);
 		clearInterval(this.#tick);
 		this.endsAt = null;
-		this.endOfSong = false;
-		if (choice === null) return;
-		if (choice === 'end') {
-			this.endOfSong = true;
-			return;
-		}
+		this.endOfSong = choice === 'end';
+		player.holdCrossfade(this.endOfSong);
+		if (choice === null || choice === 'end') return;
 		this.endsAt = Date.now() + choice * 60_000;
 		this.now = Date.now();
 		this.#tick = window.setInterval(() => (this.now = Date.now()), 15_000);

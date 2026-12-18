@@ -55,7 +55,8 @@ let mediaStreamSource: MediaStreamAudioSourceNode | null = null;
 let capturedTrack: MediaStreamTrack | null = null;
 let capturedSrc: string | null = null;
 let failedCaptureSrc: string | null = null;
-let mediaElementAttached = false;
+// Crossfade swaps between two elements; WebKit can route each one only once.
+const mediaElementAttached = new WeakSet<HTMLMediaElement>();
 let resumePending = false;
 let desktopFailed = false;
 let desktopHopAcc = 0;
@@ -176,17 +177,17 @@ function ensureDesktopTap(audio: CapturableAudio): boolean {
 	}
 
 	// WebKit (macOS / Linux) lacks captureStream; route via MediaElementSource only once running.
-	if (!mediaElementAttached) {
+	if (!mediaElementAttached.has(audio)) {
 		if (audio.paused || audio.readyState < 1) return false;
 		if (!resumePending) {
 			resumePending = true;
 			void ctx
 				.resume()
 				.then(() => {
-					if (!ctx || ctx.state !== 'running' || mediaElementAttached || !analyserMain || !analyserBass) {
+					if (!ctx || ctx.state !== 'running' || mediaElementAttached.has(audio) || !analyserMain || !analyserBass) {
 						return;
 					}
-					mediaElementAttached = true;
+					mediaElementAttached.add(audio);
 					const src = ctx.createMediaElementSource(audio);
 					src.connect(analyserMain);
 					src.connect(analyserBass);

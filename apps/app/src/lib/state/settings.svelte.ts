@@ -86,6 +86,8 @@ export interface PersistedSettings {
 	wordHighlight: boolean;
 	lyricsLargeText: boolean;
 	autoplay: boolean;
+	crossfade: boolean;
+	crossfadeSec: number;
 }
 
 const STORAGE_KEY = 'spotibai.settings.v1';
@@ -110,8 +112,14 @@ export function defaultSettings(): PersistedSettings {
 		lyricsDisabled: [],
 		wordHighlight: true,
 		lyricsLargeText: false,
-		autoplay: true
+		autoplay: true,
+		crossfade: false,
+		crossfadeSec: 6
 	};
+}
+
+export function clampCrossfadeSec(value: unknown): number {
+	return typeof value === 'number' && Number.isFinite(value) ? Math.min(12, Math.max(1, Math.round(value))) : 6;
 }
 
 function normalizeOrder(saved: unknown): string[] {
@@ -178,7 +186,9 @@ function loadFromStorage(): PersistedSettings {
 				typeof parsed.lyricsLargeText === 'boolean'
 					? parsed.lyricsLargeText
 					: base.lyricsLargeText,
-			autoplay: typeof parsed.autoplay === 'boolean' ? parsed.autoplay : base.autoplay
+			autoplay: typeof parsed.autoplay === 'boolean' ? parsed.autoplay : base.autoplay,
+			crossfade: typeof parsed.crossfade === 'boolean' ? parsed.crossfade : base.crossfade,
+			crossfadeSec: clampCrossfadeSec(parsed.crossfadeSec)
 		};
 	} catch {
 		return base;
@@ -203,6 +213,8 @@ export class SettingsState {
 	wordHighlight = $state(true);
 	lyricsLargeText = $state(false);
 	autoplay = $state(true);
+	crossfade = $state(false);
+	crossfadeSec = $state(6);
 
 	constructor() {
 		this.hydrate();
@@ -227,6 +239,8 @@ export class SettingsState {
 		this.wordHighlight = s.wordHighlight;
 		this.lyricsLargeText = s.lyricsLargeText;
 		this.autoplay = s.autoplay;
+		this.crossfade = s.crossfade;
+		this.crossfadeSec = s.crossfadeSec;
 	}
 
 	#save() {
@@ -248,7 +262,9 @@ export class SettingsState {
 			lyricsDisabled: [...this.lyricsDisabled],
 			wordHighlight: this.wordHighlight,
 			lyricsLargeText: this.lyricsLargeText,
-			autoplay: this.autoplay
+			autoplay: this.autoplay,
+			crossfade: this.crossfade,
+			crossfadeSec: this.crossfadeSec
 		};
 		try {
 			localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
@@ -338,6 +354,17 @@ export class SettingsState {
 	setAutoplay(value: boolean) {
 		this.autoplay = value;
 		this.#save();
+	}
+
+	setCrossfade(enabled: boolean, sec = this.crossfadeSec) {
+		this.crossfade = enabled;
+		this.crossfadeSec = clampCrossfadeSec(sec);
+		this.#save();
+	}
+
+	/** Fade length sent to the player; 0 turns crossfade off. */
+	get crossfadeMs(): number {
+		return this.crossfade ? this.crossfadeSec * 1000 : 0;
 	}
 
 	isLyricsSourceEnabled(id: string): boolean {

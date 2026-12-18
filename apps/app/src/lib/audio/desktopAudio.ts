@@ -17,6 +17,7 @@ type DesktopCommand =
 			artist?: string | null;
 			album?: string | null;
 			artworkUrl?: string | null;
+			crossfadeMs?: number | null;
 	  }
 	| { type: 'pause' }
 	| { type: 'resume' }
@@ -42,11 +43,17 @@ export async function startDesktopAudio(): Promise<void> {
 	}
 	started = true;
 
-	const audio = new Audio();
-	audio.preload = 'auto';
+	// Two elements so a crossfade can fade the old song out while the next fades in;
+	// `audio` is the active one and only its events reach Rust.
+	const pair = [new Audio(), new Audio()];
+	for (const el of pair) el.preload = 'auto';
+	let audio = pair[0];
 	desktopAudioEl = audio;
-	audioOutput.register(audio);
+	audioOutput.register(...pair);
 	let holdNext = false;
+	let gain = 1;
+	let muted = false;
+	let fade: { from: HTMLAudioElement; start: number; ms: number; timer: ReturnType<typeof setInterval> } | null = null;
 
 	let currentVideoId: string | null = null;
 	let currentUrl: string | null = null;
@@ -59,6 +66,35 @@ export async function startDesktopAudio(): Promise<void> {
 
 	const report = (event: Record<string, unknown>) => {
 		void invoke('desktop_player_event', { event }).catch(() => {});
+	};
+
+	const silence = (el: HTMLAudioElement) => {
+		el.pause();
+		el.removeAttribute('src');
+		el.load();
+	};
+
+	/** Ends any running crossfade at once: the old song stops, the new one gets full volume. */
+	const finishFade = () => {
+		if (!fade) return;
+		clearInterval(fade.timer);
+		silence(fade.from);
+		fade = null;
+		audio.volume = gain;
+	};
+
+	const startFade = (from: HTMLAudioElement, ms: number) => {
+		finishFade();
+		audio.volume = 0;
+		// Equal-power curves keep loudness steady through the blend; setInterval keeps running when the window is hidden.
+		const step = () => {
+			if (!fade) return;
+			const t = Math.min(1, (performance.now() - fade.start) / fade.ms);
+			if (t >= 1) return finishFade();
+			from.volume = gain * Math.cos((t * Math.PI) / 2);
+			audio.volume = gain * Math.sin((t * Math.PI) / 2);
+		};
+		fade = { from, start: performance.now(), ms, timer: setInterval(step, 50) };
 	};
 
 	const startPlay = (seq: number, videoId: string | null) => {
@@ -92,57 +128,65 @@ export async function startDesktopAudio(): Promise<void> {
 		});
 	};
 
-	audio.addEventListener('loadedmetadata', () => {
-		if (pendingSeekMs !== null && pendingSeekMs > 0) {
-			audio.currentTime = pendingSeekMs / 1000;
-			pendingSeekMs = null;
-		}
-		reportState(audio.paused ? 'READY' : 'READY');
-	});
-
-	audio.addEventListener('waiting', () => reportState('BUFFERING'));
-	audio.addEventListener('playing', () => {
-		lastTimeReport = performance.now();
-		reportState('READY');
-	});
-	audio.addEventListener('pause', () => {
-		if (!audio.ended) reportState('READY');
-	});
-	audio.addEventListener('seeked', () => reportState('READY'));
-	audio.addEventListener('timeupdate', () => {
-		const now = performance.now();
-		if (now - lastTimeReport < 450) return;
-		lastTimeReport = now;
-		reportState('READY');
-	});
-	audio.addEventListener('ended', () => {
-		reportState('ENDED');
-		holdNext = sleepTimer.consumeEndOfSong();
-		report({ type: 'ended', videoId: currentVideoId });
-	});
-	audio.addEventListener('error', () => {
-		if (!currentUrl) return;
-		if (audio.crossOrigin === 'anonymous' && !corsRetried) {
-			// Fall back to non-CORS playback if WebView2 blocks loopback CORS/PNA.
-			corsRetried = true;
-			const seq = ++loadSeq;
-			const videoId = currentVideoId;
-			audio.crossOrigin = null;
-			audio.src = currentUrl;
-			audio.load();
-			startPlay(seq, videoId);
-			return;
-		}
-		erroredSeq = loadSeq;
-		const code = audio.error?.code ?? 0;
-		const message = audio.error?.message || `HTMLAudio error (code ${code})`;
-		report({
-			type: 'error',
-			videoId: currentVideoId,
-			code: `HTML_AUDIO_${code}`,
-			message
+	for (const el of pair) {
+		el.addEventListener('loadedmetadata', () => {
+			if (el !== audio) return;
+			if (pendingSeekMs !== null && pendingSeekMs > 0) {
+				audio.currentTime = pendingSeekMs / 1000;
+				pendingSeekMs = null;
+			}
+			reportState(audio.paused ? 'READY' : 'READY');
 		});
-	});
+
+		el.addEventListener('waiting', () => el === audio && reportState('BUFFERING'));
+		el.addEventListener('playing', () => {
+			if (el !== audio) return;
+			lastTimeReport = performance.now();
+			reportState('READY');
+		});
+		el.addEventListener('pause', () => {
+			if (el !== audio) return;
+			if (!audio.ended) reportState('READY');
+		});
+		el.addEventListener('seeked', () => el === audio && reportState('READY'));
+		el.addEventListener('timeupdate', () => {
+			if (el !== audio) return;
+			const now = performance.now();
+			if (now - lastTimeReport < 450) return;
+			lastTimeReport = now;
+			reportState('READY');
+		});
+		el.addEventListener('ended', () => {
+			if (el !== audio) return;
+			reportState('ENDED');
+			holdNext = sleepTimer.consumeEndOfSong();
+			report({ type: 'ended', videoId: currentVideoId });
+		});
+		el.addEventListener('error', () => {
+			if (el !== audio) return;
+			if (!currentUrl) return;
+			if (audio.crossOrigin === 'anonymous' && !corsRetried) {
+				// Fall back to non-CORS playback if WebView2 blocks loopback CORS/PNA.
+				corsRetried = true;
+				const seq = ++loadSeq;
+				const videoId = currentVideoId;
+				audio.crossOrigin = null;
+				audio.src = currentUrl;
+				audio.load();
+				startPlay(seq, videoId);
+				return;
+			}
+			erroredSeq = loadSeq;
+			const code = audio.error?.code ?? 0;
+			const message = audio.error?.message || `HTMLAudio error (code ${code})`;
+			report({
+				type: 'error',
+				videoId: currentVideoId,
+				code: `HTML_AUDIO_${code}`,
+				message
+			});
+		});
+	}
 
 	if ('mediaSession' in navigator) {
 		const bind = (action: MediaSessionAction, command: string) => {
@@ -164,6 +208,17 @@ export async function startDesktopAudio(): Promise<void> {
 		switch (cmd.type) {
 			case 'load': {
 				const seq = ++loadSeq;
+				// Stream lookup may have eaten into the window, so fade over what is left of the old song.
+				const left = (audio.duration - audio.currentTime) * 1000;
+				const fadeMs = cmd.crossfadeMs && !audio.paused && !holdNext ? Math.min(cmd.crossfadeMs, Number.isFinite(left) ? left : cmd.crossfadeMs) : 0;
+				if (fadeMs > 0) {
+					const from = audio;
+					audio = pair[0] === from ? pair[1] : pair[0];
+					desktopAudioEl = audio;
+					startFade(from, fadeMs);
+				} else {
+					finishFade();
+				}
 				erroredSeq = -1;
 				currentVideoId = cmd.videoId ?? null;
 				currentUrl = cmd.url;
@@ -191,12 +246,15 @@ export async function startDesktopAudio(): Promise<void> {
 				break;
 			}
 			case 'pause':
+				finishFade();
 				audio.pause();
 				break;
 			case 'resume':
+				finishFade();
 				void audio.play().catch(() => {});
 				break;
 			case 'seek':
+				finishFade();
 				if (audio.readyState >= 1) {
 					audio.currentTime = Math.max(0, cmd.positionMs / 1000);
 				} else {
@@ -204,20 +262,21 @@ export async function startDesktopAudio(): Promise<void> {
 				}
 				break;
 			case 'stop':
+				finishFade();
 				loadSeq += 1;
 				currentVideoId = null;
 				currentUrl = null;
 				corsRetried = false;
 				fallbackDurationMs = 0;
 				pendingSeekMs = null;
-				audio.pause();
-				audio.removeAttribute('src');
-				audio.load();
+				silence(audio);
 				break;
 			case 'setVolume': {
 				const clamped = Number.isFinite(cmd.volume) ? Math.min(1, Math.max(0, cmd.volume)) : 1;
-				audio.volume = clamped * clamped;
-				audio.muted = Boolean(cmd.muted);
+				gain = clamped * clamped;
+				muted = Boolean(cmd.muted);
+				for (const el of pair) el.muted = muted;
+				if (!fade) audio.volume = gain;
 				break;
 			}
 		}

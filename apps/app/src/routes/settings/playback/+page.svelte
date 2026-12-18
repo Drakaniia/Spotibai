@@ -85,6 +85,28 @@
 			checked={settings.autoplay}
 			onchange={(v) => player.setAutoplay(v)}
 		/>
+		<Toggle
+			label="Crossfade"
+			detail="Blend the end of a song into the next one when it plays on its own."
+			checked={settings.crossfade}
+			onchange={(v) => player.setCrossfade(v)}
+		/>
+		{#if settings.crossfade}
+			<label class={settingsUi.controlRow}>
+				<span>Crossfade length</span>
+				<input
+					type="range"
+					min="1"
+					max="12"
+					step="1"
+					value={settings.crossfadeSec}
+					aria-valuetext="{settings.crossfadeSec} seconds"
+					class="h-1.5 min-w-0 flex-1 accent-[var(--ot-seed)]"
+					oninput={(e) => player.setCrossfade(true, Number(e.currentTarget.value))}
+				/>
+				<span class="{settingsUi.value} w-8 tabular-nums">{settings.crossfadeSec}s</span>
+			</label>
+		{/if}
 	</section>
 
 	<h3 class={settingsUi.sectionHeader}>Audio engine</h3>
