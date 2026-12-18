@@ -21,6 +21,12 @@
 /* Tailwind's hover: is (hover: hover)-gated; the design's hovers aren't. */
 @custom-variant hover (@media (hover: hover) { &:hover });
 
+/* Row menus hide until hover or focus for mouse and TV remote (D-pad) users; touch keeps them shown. */
+@custom-variant conceal {
+  @media (hover: hover), (pointer: none) { @slot; }
+  &:where(:root[data-keyboard] *) { @slot; }
+}
+
 @theme {
   /* The design is measured in px (web/docs/apple-music-dom.md): p-4 is 16px at any root font size. */
   --spacing: 4px;

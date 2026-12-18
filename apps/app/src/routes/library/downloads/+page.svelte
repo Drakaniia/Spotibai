@@ -8,6 +8,7 @@
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import Artwork from '$lib/components/Artwork.svelte';
 	import PlayIcon from '$lib/components/icons/PlayIcon.svelte';
+	import MoreButton from '$lib/components/music/MoreButton.svelte';
 	import PageState from '$lib/components/music/PageState.svelte';
 	import { seeAllGrid } from '$lib/components/music/shelf';
 	import PageTitle from '$lib/components/PageTitle.svelte';
@@ -70,6 +71,27 @@
 
 	const listHref = (kind: string, id: string) =>
 		kind === 'album' ? `/album/${encodeURIComponent(id)}` : `/playlist/${encodeURIComponent(id)}`;
+
+	function openListMenu(list: (typeof lists)[number], summary: { done: number; total: number }, e: MouseEvent) {
+		const key = `dl:${list.id}`;
+		if (contextMenu.isOpen(key) && e.type !== 'contextmenu') return contextMenu.close();
+		contextMenu.openItem(
+			{
+				kind: list.kind === 'album' ? 'album' : 'playlist',
+				id: list.id,
+				title: list.title,
+				subtitle: `${summary.done}/${summary.total} downloaded`,
+				artists: [],
+				album: null,
+				thumbnail: list.thumbnail,
+				wide: false,
+				durationSec: null,
+				explicit: false
+			},
+			e,
+			key
+		);
+	}
 </script>
 
 <header class="flex items-end justify-between pe-(--body-gutter)">
@@ -222,21 +244,7 @@
 						class="group/dlcard relative"
 						oncontextmenu={(e) => {
 							e.preventDefault();
-							contextMenu.openItem(
-								{
-									kind: list.kind === 'album' ? 'album' : 'playlist',
-									id: list.id,
-									title: list.title,
-									subtitle: `${summary.done}/${summary.total} downloaded`,
-									artists: [],
-									album: null,
-									thumbnail: list.thumbnail,
-									wide: false,
-									durationSec: null,
-									explicit: false
-								},
-								e
-							);
+							openListMenu(list, summary, e);
 						}}
 					>
 						<a href={listHref(list.kind, list.id)} class="ot-lockup-art block min-w-0 rounded-artwork-md">
@@ -250,6 +258,12 @@
 						>
 							<Trash2 size={14} />
 						</button>
+						<MoreButton
+							label="More options for {list.title}"
+							open={contextMenu.isOpen(`dl:${list.id}`)}
+							class="absolute top-2 left-2 bg-media-chip text-white hover:bg-media-chip-hover hover:text-white group-hover/dlcard:opacity-100 group-has-focus-visible/dlcard:opacity-100"
+							onclick={(e) => openListMenu(list, summary, e)}
+						/>
 						<a href={listHref(list.kind, list.id)} class="mt-2 flex min-w-0 flex-col gap-px">
 							<span class="truncate type-callout">{list.title}</span>
 							<span class="truncate type-callout text-secondary">

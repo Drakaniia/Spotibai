@@ -4,23 +4,35 @@
 	import { flip } from 'svelte/animate';
 	import { cubicOut } from 'svelte/easing';
 	import type { TransitionConfig } from 'svelte/transition';
-	import { artistLine } from '$lib/ipc';
+	import { artistLine, type QueueEntry } from '$lib/ipc';
 	import { contextMenu } from '$lib/state/contextMenu.svelte';
 	import { motionAllowed } from '$lib/visual/playerMorph';
 	import { formatTime, player } from '$lib/state/player.svelte';
 	import Artwork from '../Artwork.svelte';
+	import MoreButton from '../music/MoreButton.svelte';
 	import RepeatIcon from '../icons/RepeatIcon.svelte';
 	import RepeatOneIcon from '../icons/RepeatOneIcon.svelte';
 	import ShuffleIcon from '../icons/ShuffleIcon.svelte';
 
 	const square = 'grid size-8 place-items-center rounded-[8px] text-secondary transition-colors duration-150 active:bg-quinary aria-pressed:text-key';
-	const row = 'group/row relative z-1 grid h-[58px] shrink-0 grid-cols-[40px_minmax(0,1fr)_36px] items-center gap-x-3 overflow-hidden rounded-row ps-1 pe-1 transition-[background-color] duration-200 data-current:bg-quinary';
+	const row = 'group/row relative z-1 grid h-[58px] shrink-0 grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-3 overflow-hidden rounded-row ps-1 pe-1 transition-[background-color] duration-200 data-current:bg-quinary';
 	const upcoming = $derived(
 		player.index < 0
 			? []
 			: player.queueEntries.map((entry, i) => ({ entry, i })).filter(({ i }) => i >= player.index)
 	);
 	const rowMotion = () => ({ duration: motionAllowed() ? 240 : 0, easing: cubicOut });
+
+	function openRowMenu(entry: QueueEntry, i: number, e: MouseEvent) {
+		const key = `queue:${entry.entryId}`;
+		if (contextMenu.isOpen(key) && e.type !== 'contextmenu') return contextMenu.close();
+		contextMenu.openTrack(entry.track, e, {
+			removable: i !== player.index,
+			onremove: () => player.removeFromQueue(i),
+			nowPlaying: i === player.index,
+			key
+		});
+	}
 
 	function queueRow(node: Element, { direction }: { direction: 'in' | 'out' }): TransitionConfig {
 		if (node instanceof HTMLElement) {
@@ -84,12 +96,7 @@
 				animate:flip={rowMotion()}
 				oncontextmenu={(e) => {
 					e.preventDefault();
-					contextMenu.openTrack(entry.track, e, {
-						removable: i !== player.index,
-						onremove: () => player.removeFromQueue(i),
-						nowPlaying: i === player.index,
-						key: `queue:${entry.entryId}`
-					});
+					openRowMenu(entry, i, e);
 				}}
 			>
 				<button class="contents" onclick={() => player.jump(i)} aria-label="Play {entry.track.title}">
@@ -99,13 +106,21 @@
 						<span class="truncate type-callout text-secondary">{artistLine(entry.track.artists, 'Unknown artist')}</span>
 					</span>
 				</button>
-				{#if i === player.index}
-					<span class="justify-self-end type-callout tabular-nums text-secondary">{entry.track.durationSec ? formatTime(entry.track.durationSec) : ''}</span>
-				{:else}
-					<button class="grid size-9 place-items-center justify-self-end rounded-full text-tertiary active:bg-quaternary" aria-label="Remove {entry.track.title} from Up Next" onclick={() => player.removeFromQueue(i)}>
-						<X size={17} />
-					</button>
-				{/if}
+				<div class="flex items-center justify-self-end">
+					<MoreButton
+						label="More options for {entry.track.title}"
+						open={contextMenu.isOpen(`queue:${entry.entryId}`)}
+						class="group-hover/row:opacity-100 group-has-focus-visible/row:opacity-100"
+						onclick={(e) => openRowMenu(entry, i, e)}
+					/>
+					{#if i === player.index}
+						<span class="type-callout tabular-nums text-secondary">{entry.track.durationSec ? formatTime(entry.track.durationSec) : ''}</span>
+					{:else}
+						<button class="grid size-9 place-items-center rounded-full text-tertiary active:bg-quaternary" aria-label="Remove {entry.track.title} from Up Next" onclick={() => player.removeFromQueue(i)}>
+							<X size={17} />
+						</button>
+					{/if}
+				</div>
 			</li>
 		{/each}
 	</ol>

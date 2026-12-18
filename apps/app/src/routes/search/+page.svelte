@@ -225,7 +225,7 @@
 							<MoreButton
 								label="More options for {item.title}"
 								open={contextMenu.isOpen(key)}
-								class="absolute top-1/2 right-2 -translate-y-1/2 group-hover/top:opacity-100"
+								class="absolute top-1/2 right-2 -translate-y-1/2 group-hover/top:opacity-100 group-has-focus-visible/top:opacity-100"
 								onclick={(e) => openItemMenu(item, key, e)}
 							/>
 						{/if}
@@ -277,7 +277,7 @@
 					<MoreButton
 						label="More options for {item.title}"
 						open={contextMenu.isOpen(key)}
-						class="group-hover/sug:opacity-100"
+						class="group-hover/sug:opacity-100 group-has-focus-visible/sug:opacity-100"
 						onclick={(e) => openItemMenu(item, key, e)}
 					/>
 				{/if}

@@ -77,7 +77,7 @@
 				<MoreButton
 					label="More options for {item.title}"
 					open={menuOpen}
-					class="pointer-events-auto absolute top-2 right-2 bg-media-chip text-white hover:bg-media-chip-hover hover:text-white group-hover/card:opacity-100"
+					class="pointer-events-auto absolute top-2 right-2 bg-media-chip text-white hover:bg-media-chip-hover hover:text-white group-hover/card:opacity-100 group-has-focus-visible/card:opacity-100"
 					onclick={openMenu}
 				/>
 			{/if}
@@ -139,7 +139,7 @@
 			<MoreButton
 				label="More options for {item.title}"
 				open={menuOpen}
-				class="group-hover/track:opacity-100"
+				class="group-hover/track:opacity-100 group-has-focus-visible/track:opacity-100"
 				onclick={openMenu}
 			/>
 		{/if}
@@ -162,7 +162,7 @@
 			<MoreButton
 				label="More options for {item.title}"
 				open={menuOpen}
-				class="absolute top-1.5 right-1.5 z-2 bg-media-chip text-white hover:bg-media-chip-hover hover:text-white group-hover/circle:opacity-100"
+				class="absolute top-1.5 right-1.5 z-2 bg-media-chip text-white hover:bg-media-chip-hover hover:text-white group-hover/circle:opacity-100 group-has-focus-visible/circle:opacity-100"
 				onclick={openMenu}
 			/>
 		{/if}

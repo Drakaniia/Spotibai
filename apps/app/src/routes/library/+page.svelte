@@ -7,6 +7,7 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import Artwork from '$lib/components/Artwork.svelte';
+	import MoreButton from '$lib/components/music/MoreButton.svelte';
 	import PageState from '$lib/components/music/PageState.svelte';
 	import SpotifyImport from '$lib/components/music/SpotifyImport.svelte';
 	import { seeAllGrid } from '$lib/components/music/shelf';
@@ -112,6 +113,16 @@
 		});
 	});
 	const circle = 'ot-circle-button disabled:opacity-50';
+
+	function openCardMenu(c: (typeof collections)[number], e: MouseEvent) {
+		const key = `item:${c.kind}:${c.id}`;
+		if (contextMenu.isOpen(key) && e.type !== 'contextmenu') return contextMenu.close();
+		contextMenu.openItem(
+			{ kind: c.kind, id: c.id, title: c.title, subtitle: c.subtitle, artists: [], album: null, thumbnail: c.thumbnail, wide: false, durationSec: null, explicit: false },
+			e,
+			key
+		);
+	}
 </script>
 
 <header class="flex items-end justify-between pe-(--body-gutter)">
@@ -219,12 +230,10 @@
 		<ul class="{seeAllGrid} ot-shelf">
 			{#each collections as c (c.href)}
 				<li
+					class="group/libcard relative"
 					oncontextmenu={(e) => {
 						e.preventDefault();
-						contextMenu.openItem(
-							{ kind: c.kind, id: c.id, title: c.title, subtitle: c.subtitle, artists: [], album: null, thumbnail: c.thumbnail, wide: false, durationSec: null, explicit: false },
-							e
-						);
+						openCardMenu(c, e);
 					}}
 				>
 					<a href={c.href} class="ot-lockup-art group/card relative block min-w-0 {c.round ? 'rounded-full' : 'rounded-artwork-md'}">
@@ -238,6 +247,12 @@
 							</span>
 						{/if}
 					</a>
+					<MoreButton
+						label="More options for {c.title}"
+						open={contextMenu.isOpen(`item:${c.kind}:${c.id}`)}
+						class="absolute top-2 left-2 bg-media-chip text-white hover:bg-media-chip-hover hover:text-white group-hover/libcard:opacity-100 group-has-focus-visible/libcard:opacity-100"
+						onclick={(e) => openCardMenu(c, e)}
+					/>
 					<a href={c.href} class="mt-2 flex min-w-0 flex-col gap-px {c.round ? 'items-center text-center' : ''}">
 						<span class="truncate type-callout">{c.title}</span>
 						<span class="truncate type-callout text-secondary">{c.subtitle}</span>
