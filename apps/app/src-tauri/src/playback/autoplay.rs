@@ -2,6 +2,9 @@
 
 use super::*;
 
+/// Candidates checked for popularity per fill; the fill keeps 15, so rank the front of the list.
+const RANK_LOOKUPS: usize = 20;
+
 impl PlaybackController {
     pub(super) fn maybe_fill_autoplay(&self) {
         let params = {
@@ -50,7 +53,7 @@ impl PlaybackController {
                 Ok(resp) => {
                     let mut candidates = spotibai_core::innertube::parser::parse_watch_queue(&resp);
                     if let Some(seed) = seed_track.as_ref() {
-                        candidates = ctrl.personalize(seed, candidates, &before);
+                        candidates = ctrl.personalize(seed, candidates, &before).await;
                     }
                     spotibai_core::queue::builder::extend_station_tracks(&existing, candidates, 15)
                 }
@@ -78,8 +81,9 @@ impl PlaybackController {
         });
     }
 
-    /// Re-ranks autoplay picks by this user's listening; unchanged if the library can't be read.
-    pub(super) fn personalize(
+    /// Keeps autoplay picks on artists this user plays, ranks them by taste, then moves
+    /// songs Deezer shows to be obscure last. Unchanged if the library can't be read.
+    pub(super) async fn personalize(
         &self,
         seed: &Track,
         candidates: Vec<Track>,
@@ -90,8 +94,14 @@ impl PlaybackController {
             return candidates;
         };
         let now_ms = chrono::Utc::now().timestamp_millis();
-        spotibai_core::recs::TasteProfile::build(&history, &snapshot.liked_songs, now_ms)
-            .rerank_after(seed, candidates, before)
+        let taste = spotibai_core::recs::TasteProfile::build(&history, &snapshot.liked_songs, now_ms);
+        let ranked = taste.rerank_after(seed, taste.keep_familiar(seed, candidates), before);
+
+        // Without a rank (Deezer down, no exact match) a song keeps its place.
+        let ranks = spotibai_core::recs::DeezerClient::new()
+            .track_ranks(&ranked[..ranked.len().min(RANK_LOOKUPS)])
+            .await;
+        taste.favour_popular(ranked, &ranks)
     }
 
     /// Reorders upcoming autoplay tracks after a manual skip using the latest taste profile.

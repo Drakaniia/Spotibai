@@ -98,10 +98,11 @@ impl RecsService {
             return Ok(None);
         }
         let plan = plans.swap_remove(n - 1);
+        let taste = TasteProfile::build(&history, &liked, now_ms);
         let mut known: HashSet<String> = liked.into_iter().map(|t| t.video_id).collect();
         known.extend(history.into_iter().map(|r| r.track.video_id));
         let want = MIX_SIZE.saturating_sub(plan.familiar.len());
-        let fresh = if want == 0 { Vec::new() } else { self.new_songs(yt, library, &plan.artists, known, want).await };
+        let fresh = if want == 0 { Vec::new() } else { self.new_songs(yt, library, &taste, &plan.artists, known, want).await };
 
         let tracks = fill(&plan.familiar, &fresh);
         let page = PlaylistPage {
@@ -129,11 +130,13 @@ impl RecsService {
         Ok(Some(page))
     }
 
-    /// Up to `want` songs not in `known`, from the radios of the first seed artists.
+    /// Up to `want` songs not in `known`, from the radios of the first seed artists,
+    /// by artists `taste` shows the user plays (radio also returns unrelated global acts).
     async fn new_songs(
         &self,
         yt: &InnertubeClient,
         library: &LibraryStore,
+        taste: &TasteProfile,
         artists: &[String],
         mut known: HashSet<String>,
         want: usize,
@@ -145,7 +148,7 @@ impl RecsService {
         // Round-robin so every seed artist's radio is heard early; extra for misses and known songs.
         let candidates: Vec<DeezerTrack> = (0..longest)
             .flat_map(|i| lists.iter().filter_map(move |list| list.get(i)))
-            .filter(|t| ids.insert(t.id))
+            .filter(|t| taste.plays_artist(&t.artist.name) && ids.insert(t.id))
             .take(want * 2)
             .cloned()
             .collect();

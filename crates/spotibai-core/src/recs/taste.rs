@@ -32,6 +32,12 @@ const CLUSTER_MIN: f64 = 0.3;
 const ARTIST_GAP: usize = 3;
 /// Maximum score below the top candidate a spaced pick may sit (Opentune `SLACK`).
 const SPACING_SLACK: f64 = 0.45;
+/// Fewer familiar candidates than this and the familiarity filter is skipped.
+const MIN_FAMILIAR: usize = 5;
+/// Affinity (0..1 of the favourite artist) an artist needs to count as the user's taste.
+const MIN_AFFINITY: f64 = 0.15;
+/// Deezer rank under which a song counts as obscure.
+const MIN_POPULAR_RANK: u64 = 200_000;
 
 #[derive(Default)]
 pub struct TasteProfile {
@@ -113,6 +119,40 @@ impl TasteProfile {
             normalize_max(co);
         }
         profile
+    }
+
+    /// Whether the artist named `name` is a real part of this user's taste: at least
+    /// `MIN_AFFINITY` of the favourite's weight, so one stray play does not count.
+    pub fn plays_artist(&self, name: &str) -> bool {
+        self.artist_affinity.get(&normalize(name)).is_some_and(|a| *a >= MIN_AFFINITY)
+    }
+
+    /// Keeps candidates this user knows, by an artist they play, or by an artist heard
+    /// alongside the seed's. Returns all of them when fewer than `MIN_FAMILIAR` qualify.
+    pub fn keep_familiar(&self, seed: &Track, candidates: Vec<Track>) -> Vec<Track> {
+        let seed_artist = artist_key(seed);
+        let co = self.colisten_artists.get(&seed_artist);
+        let is_familiar = |t: &Track| {
+            let artist = artist_key(t);
+            artist == seed_artist
+                || self.known.contains(&t.video_id)
+                || self.artist_affinity.contains_key(&artist)
+                || co.is_some_and(|c| c.contains_key(&artist))
+        };
+        let familiar = candidates.iter().filter(|t| is_familiar(t)).count();
+        if familiar < MIN_FAMILIAR {
+            return candidates;
+        }
+        candidates.into_iter().filter(is_familiar).collect()
+    }
+
+    /// Moves songs `ranks` shows to be obscure (under `MIN_POPULAR_RANK`) behind the rest,
+    /// keeping order otherwise. Songs without a rank, and songs this user knows, stay put.
+    pub fn favour_popular(&self, tracks: Vec<Track>, ranks: &HashMap<String, u64>) -> Vec<Track> {
+        let (obscure, rest): (Vec<Track>, Vec<Track>) = tracks.into_iter().partition(|t| {
+            !self.known.contains(&t.video_id) && ranks.get(&t.video_id).is_some_and(|r| *r < MIN_POPULAR_RANK)
+        });
+        rest.into_iter().chain(obscure).collect()
     }
 
     /// Orders `candidates` (best first, as the source ranked them) for a queue
@@ -408,6 +448,38 @@ mod tests {
         let candidates = vec![track("c1", "X"), track("c2", "Y"), track("c3", "Z")];
         let ranked = profile.rerank(&track("s2", "Seed"), candidates);
         assert_eq!(ids(&ranked), ["old", "s1", "c1", "c2", "c3"]);
+    }
+
+    #[test]
+    fn keeps_only_familiar_artists_when_enough_qualify() {
+        let liked: Vec<Track> = (0..5).map(|i| track(&format!("l{i}"), &format!("Fav{i}"))).collect();
+        let profile = TasteProfile::build(&[], &liked, NOW);
+        let mut candidates: Vec<Track> = (0..5).map(|i| track(&format!("n{i}"), &format!("Fav{i}"))).collect();
+        candidates.push(track("stranger", "Nobody"));
+        let kept = profile.keep_familiar(&track("seed", "S"), candidates.clone());
+        assert_eq!(kept.len(), 5);
+        assert!(!ids(&kept).contains(&"stranger"));
+
+        let few = vec![candidates[0].clone(), track("stranger", "Nobody")];
+        assert_eq!(profile.keep_familiar(&track("seed", "S"), few).len(), 2);
+    }
+
+    #[test]
+    fn plays_artist_matches_liked_artists_ignoring_case_and_accents() {
+        let liked: Vec<Track> = (0..5).map(|i| track(&format!("l{i}"), "Moira Dela Torre")).collect();
+        let history = vec![play("p", "Taylor Swift", NOW, 200_000)];
+        let profile = TasteProfile::build(&history, &liked, NOW);
+        assert!(profile.plays_artist("moira dela torre"));
+        assert!(!profile.plays_artist("Taylor Swift"), "one stray play is not taste");
+        assert!(!profile.plays_artist("Nobody"));
+    }
+
+    #[test]
+    fn obscure_songs_move_behind_popular_and_unranked_ones() {
+        let profile = TasteProfile::build(&[], &[track("mine", "M")], NOW);
+        let ranks = HashMap::from([("deep".to_owned(), 5_000), ("hit".to_owned(), 900_000), ("mine".to_owned(), 10)]);
+        let tracks = vec![track("deep", "A"), track("hit", "B"), track("mine", "M"), track("unranked", "C")];
+        assert_eq!(ids(&profile.favour_popular(tracks, &ranks)), ["hit", "mine", "unranked", "deep"]);
     }
 
     #[test]

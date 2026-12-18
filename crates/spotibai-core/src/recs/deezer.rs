@@ -1,5 +1,6 @@
 //! Deezer's public API (no key, no account): artist lookup, artist radio and charts.
 
+use std::collections::HashMap;
 use std::time::Duration;
 
 use reqwest::Client;
@@ -8,6 +9,7 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use super::matching::normalize;
+use crate::catalog::types::Track;
 
 const API: &str = "https://api.deezer.com";
 
@@ -38,6 +40,9 @@ pub struct DeezerTrack {
     pub artist: DeezerArtist,
     #[serde(default)]
     pub album: DeezerAlbum,
+    /// Deezer's popularity score; about 900k and up for chart hits, under 200k for obscure songs.
+    #[serde(default)]
+    pub rank: u64,
 }
 
 #[derive(Deserialize)]
@@ -109,8 +114,51 @@ impl DeezerClient {
         self.list(&format!("/artist/{artist_id}/radio"), &[]).await
     }
 
+    /// Popularity rank of the song, or `None` when Deezer has no exact title and artist match.
+    pub async fn track_rank(&self, artist: &str, title: &str) -> Option<u64> {
+        let query = format!("artist:\"{}\" track:\"{}\"", artist.replace('"', ""), title.replace('"', ""));
+        let found: Vec<DeezerTrack> = self.list("/search/track", &[("q", &query), ("limit", "3")]).await.ok()?;
+        let (artist, title) = (normalize(artist), normalize(title));
+        found
+            .into_iter()
+            .find(|t| normalize(&t.artist.name) == artist && normalize(&t.title) == title)
+            .map(|t| t.rank)
+    }
+
+    /// Popularity ranks by video id for the `tracks` Deezer matches; the rest are left out.
+    pub async fn track_ranks(&self, tracks: &[Track]) -> HashMap<String, u64> {
+        let lookups = tracks.iter().map(|t| async {
+            let artist = t.artists.first()?.name.as_str();
+            Some((t.video_id.clone(), self.track_rank(artist, &t.title).await?))
+        });
+        futures_util::future::join_all(lookups).await.into_iter().flatten().collect()
+    }
+
     pub async fn chart(&self) -> Result<Vec<DeezerTrack>, DeezerError> {
         self.list("/chart/0/tracks", &[("limit", "30")]).await
+    }
+
+    /// Deezer Charts' "Top <country>" playlist, in rank order. Empty when Deezer has none.
+    pub async fn country_top(&self, country: &str, limit: usize) -> Result<Vec<DeezerTrack>, DeezerError> {
+        #[derive(Deserialize)]
+        struct Playlist {
+            id: i64,
+            title: String,
+            user: Option<DeezerUser>,
+        }
+        #[derive(Deserialize)]
+        struct DeezerUser {
+            name: String,
+        }
+        let want = format!("Top {country}");
+        let found: Vec<Playlist> = self.list("/search/playlist", &[("q", &want), ("limit", "10")]).await?;
+        // Search also returns user playlists; only Deezer's own chart account counts.
+        let Some(playlist) = found.into_iter().find(|p| {
+            p.title.eq_ignore_ascii_case(&want) && p.user.as_ref().is_some_and(|u| u.name == "Deezer Charts")
+        }) else {
+            return Ok(Vec::new());
+        };
+        self.list(&format!("/playlist/{}/tracks", playlist.id), &[("limit", &limit.to_string())]).await
     }
 }
 
