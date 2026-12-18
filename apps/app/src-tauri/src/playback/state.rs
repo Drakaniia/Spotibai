@@ -42,6 +42,10 @@ pub(super) struct PlaybackState {
     pub(super) ended_gen: Option<u64>,
     pub(super) retried_this_track: bool,
     pub(super) autoplay: bool,
+    /// Crossfade length in ms; 0 is off.
+    pub(super) crossfade_ms: i64,
+    /// The playback generation that should fade in over the previous track.
+    pub(super) crossfade_gen: Option<u64>,
     pub(super) autoplay_fetching: bool,
     pub(super) autoplay_skip_streak: u32,
     pub(super) last_played_through: Option<Track>,
@@ -68,6 +72,8 @@ impl Default for PlaybackState {
             ended_gen: None,
             retried_this_track: false,
             autoplay: true,
+            crossfade_ms: 0,
+            crossfade_gen: None,
             autoplay_fetching: false,
             autoplay_skip_streak: 0,
             last_played_through: None,
@@ -98,16 +104,39 @@ pub(super) enum FailureRecovery {
 }
 
 impl PlaybackState {
-    pub(super) fn snapshot(&self) -> PlayerStateSnapshot {
-        let current_track = self.queue.current_track().cloned();
-        let is_podcast = current_track
-            .as_ref()
+    fn is_podcast(&self) -> bool {
+        self.queue
+            .current_track()
             .zip(self.active_episode.as_ref())
-            .is_some_and(|(t, ep)| t.video_id == ep.video_id);
-        let live = current_track.as_ref().is_some_and(|t| {
+            .is_some_and(|(t, ep)| t.video_id == ep.video_id)
+    }
+
+    fn is_live(&self) -> bool {
+        self.queue.current_track().is_some_and(|t| {
             is_radio_id(&t.video_id)
                 || matches!(t.source, Some(TrackSource::Url { live: true, .. }))
-        });
+        })
+    }
+
+    /// True once a song playing through nears its end and the next one should start fading in.
+    pub(super) fn crossfade_due(&self) -> bool {
+        let remaining = self.duration_ms - self.position_ms;
+        self.crossfade_ms > 0
+            && self.playing
+            && self.duration_ms > self.crossfade_ms * 2
+            && remaining > 0
+            && remaining <= self.crossfade_ms
+            && self.ended_gen != Some(self.playback_gen)
+            && self.queue.repeat() != RepeatMode::One
+            && self.queue.has_next()
+            && !self.is_podcast()
+            && !self.is_live()
+    }
+
+    pub(super) fn snapshot(&self) -> PlayerStateSnapshot {
+        let current_track = self.queue.current_track().cloned();
+        let is_podcast = self.is_podcast();
+        let live = self.is_live();
         PlayerStateSnapshot {
             current_track,
             current_index: self.queue.current_index(),
@@ -218,6 +247,38 @@ mod tests {
             set_video_id: None,
             source: None,
         }
+    }
+
+    #[test]
+    fn crossfade_starts_only_near_the_end_with_a_next_song() {
+        let mut st = PlaybackState::default();
+        st.queue
+            .play_context(vec![sample_track("a"), sample_track("b")], 0, "Album".into());
+        st.playing = true;
+        st.duration_ms = 200_000;
+        st.position_ms = 195_000;
+        assert!(!st.crossfade_due(), "off by default");
+
+        st.crossfade_ms = 6_000;
+        assert!(st.crossfade_due());
+
+        st.position_ms = 190_000;
+        assert!(!st.crossfade_due(), "not yet in the fade window");
+        st.position_ms = 195_000;
+
+        st.ended_gen = Some(st.playback_gen);
+        assert!(!st.crossfade_due(), "already advanced this track");
+        st.ended_gen = None;
+
+        st.queue.cycle_repeat();
+        st.queue.cycle_repeat();
+        assert_eq!(st.queue.repeat(), RepeatMode::One);
+        assert!(!st.crossfade_due(), "repeat one restarts instead");
+        st.queue.cycle_repeat();
+
+        st.queue
+            .play_context(vec![sample_track("a"), sample_track("b")], 1, "Album".into());
+        assert!(!st.crossfade_due(), "last song plays out");
     }
 
     #[test]

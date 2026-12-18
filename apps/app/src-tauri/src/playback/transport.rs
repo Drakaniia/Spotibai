@@ -184,6 +184,10 @@ impl PlaybackController {
         Ok(())
     }
 
+    pub fn set_crossfade(&self, ms: i64) {
+        self.inner.state.lock().unwrap().crossfade_ms = ms.clamp(0, 12_000);
+    }
+
     pub fn set_volume(
         &self,
         volume: f64,

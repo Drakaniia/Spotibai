@@ -205,9 +205,10 @@ impl PlaybackController {
                     })
             };
 
-            let (nav, still_current) = {
+            let (nav, still_current, crossfade_ms) = {
                 let st = ctrl.inner.state.lock().unwrap();
-                (st.nav(), st.playback_gen == gen_id)
+                let crossfade_ms = (st.crossfade_gen == Some(gen_id)).then_some(st.crossfade_ms);
+                (st.nav(), st.playback_gen == gen_id, crossfade_ms)
             };
             if !still_current {
                 return;
@@ -245,6 +246,7 @@ impl PlaybackController {
                         has_next: nav.has_next,
                         has_previous: nav.has_previous,
                         evict_cache: is_retry || is_direct,
+                        crossfade_ms,
                     };
                     if let Err(err) = ctrl.inner.app.player().load_and_play(req).await {
                         ctrl.handle_track_failure(
@@ -306,7 +308,8 @@ impl PlaybackController {
                 duration_ms,
                 video_id,
             } => {
-                let (snap, save_progress, listen_hit) = {
+                let casting = self.current_route().is_some();
+                let (snap, save_progress, listen_hit, crossfade) = {
                     let mut st = self.inner.state.lock().unwrap();
                     if let (Some(ev_id), Some(cur)) =
                         (video_id.as_deref(), st.queue.current_track())
@@ -346,13 +349,24 @@ impl PlaybackController {
                         st.last_saved_progress_ms = st.position_ms;
                     }
                     let listen_hit = st.recorder.on_play_state(is_playing, now_millis());
-                    (st.snapshot(), save_progress, listen_hit)
+                    // Advance early so the next song fades in; the old track's Ended is then ignored.
+                    let crossfade = !casting && st.crossfade_due();
+                    if crossfade {
+                        st.ended_gen = Some(st.playback_gen);
+                        st.crossfade_gen = Some(st.playback_gen + 1);
+                    }
+                    let ended_listen = crossfade.then(|| st.recorder.on_ended(now_millis())).flatten();
+                    (st.snapshot(), save_progress, listen_hit, crossfade.then_some(ended_listen))
                 };
                 self.persist_listen(listen_hit);
                 if let Some((ep, pos, dur)) = save_progress {
                     let _ = self.inner.library.save_episode_progress(&ep, pos, dur, None);
                 }
                 self.emit_state(snap);
+                if let Some(ended_listen) = crossfade {
+                    self.persist_listen(ended_listen);
+                    let _ = self.advance_queue(true).await;
+                }
             }
             PlayerEvent::Ended { video_id } => {
                 let (should_advance, ended_listen) = {

@@ -930,6 +930,11 @@ async fn player_set_autoplay(state: State<'_, AppState>, enabled: bool) -> Resul
 }
 
 #[tauri::command]
+fn player_set_crossfade(state: State<'_, AppState>, ms: i64) {
+    state.playback.set_crossfade(ms);
+}
+
+#[tauri::command]
 fn player_set_volume(
     state: State<'_, AppState>,
     volume: f64,
@@ -1265,6 +1270,7 @@ pub fn run() {
             player_toggle_shuffle,
             player_cycle_repeat,
             player_set_autoplay,
+            player_set_crossfade,
             player_set_volume,
             player_toggle_mute,
             player_set_po_token,
