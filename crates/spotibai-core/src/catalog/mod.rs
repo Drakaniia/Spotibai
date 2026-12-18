@@ -13,7 +13,7 @@ use crate::library::{LibrarySnapshot, SavedItem};
 
 use types::{
     AccountProfile, AlbumPage, ArtistPage, BrowsePage, ExplorePage, HeaderInfo, HomePage,
-    MusicItem, PlaylistPage, SearchResults, Suggestions, Track,
+    MusicItem, PlaylistPage, SearchResults, Shelf, Suggestions, Track,
 };
 
 const ARTIST_TOP_SONGS: usize = 20;
@@ -65,6 +65,33 @@ impl CatalogService {
             shelves,
             categories,
         })
+    }
+
+    /// YouTube Music's charts for an ISO country code ("ZZ" = global): chart playlists
+    /// (Top 100, Daily Top, Trending 20) and top artists.
+    pub async fn charts(&self, country: &str) -> Result<Vec<Shelf>, InnertubeError> {
+        let mut resp = self.client.charts(Some(country)).await?;
+        // The parser drops shelves titled "video"; these are playlists, so retitle before parsing.
+        if let Some(sections) = resp
+            .pointer_mut("/contents/singleColumnBrowseResultsRenderer/tabs/0/tabRenderer/content/sectionListRenderer/contents")
+            .and_then(serde_json::Value::as_array_mut)
+        {
+            for section in sections {
+                if let Some(text) = section.pointer_mut(
+                    "/musicCarouselShelfRenderer/header/musicCarouselShelfBasicHeaderRenderer/title/runs/0/text",
+                ) && text.as_str() == Some("Video charts")
+                {
+                    *text = "Trending charts".into();
+                }
+            }
+        }
+        Ok(parser::parse_home(&resp).shelves)
+    }
+
+    /// New albums and singles.
+    pub async fn new_releases(&self) -> Result<Vec<Shelf>, InnertubeError> {
+        let resp = self.client.browse("FEmusic_new_releases_albums", None).await?;
+        Ok(parser::parse_home(&resp).shelves)
     }
 
     pub async fn browse(

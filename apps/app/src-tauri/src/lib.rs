@@ -14,7 +14,7 @@ use serde_json::Value;
 use spotibai_core::blend::{self, BlendResult};
 use spotibai_core::catalog::CatalogService;
 use spotibai_core::catalog::types::{
-    AlbumPage, ArtistPage, BrowsePage, ExplorePage, HomePage, PlaylistPage, SearchResults,
+    AlbumPage, ArtistPage, BrowsePage, ExplorePage, HomePage, PlaylistPage, SearchResults, Shelf,
     Suggestions, Track,
 };
 use spotibai_core::dj::{self, DjSessionSet, DjVibe};
@@ -84,6 +84,34 @@ async fn get_home_continuation(
         .home_continuation(&token)
         .await
         .map_err(|e| e.to_string())
+}
+
+/// Shelves of what people in `country` (ISO code, "ZZ" = worldwide) listen to.
+/// Each source fails alone: a shelf is missing, never the whole feed.
+#[tauri::command]
+async fn get_charts(
+    state: State<'_, AppState>,
+    country: String,
+    country_name: String,
+) -> Result<Vec<Shelf>, String> {
+    if country.len() != 2 || !country.bytes().all(|b| b.is_ascii_alphabetic()) {
+        return Err(format!("bad country code: {country}"));
+    }
+    let country = country.to_ascii_uppercase();
+    let (songs, yt, releases) = tokio::join!(
+        state.recs.charts(state.catalog.client(), &state.library, &country_name),
+        state.catalog.charts(&country),
+        state.catalog.new_releases(),
+    );
+    let mut songs = songs.into_iter();
+    let mut yt = yt.unwrap_or_default().into_iter();
+    // Viral first: trending playlists sit beside the country's top songs.
+    let (top, global) = (songs.next(), songs.next());
+    let trending = yt.next();
+    let mut shelves: Vec<Shelf> = [top, trending, global].into_iter().flatten().collect();
+    shelves.extend(releases.unwrap_or_default().into_iter().take(1));
+    shelves.extend(yt);
+    Ok(shelves)
 }
 
 #[tauri::command]
@@ -1210,6 +1238,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_home,
             get_home_continuation,
+            get_charts,
             get_explore,
             get_browse,
             search_catalog,

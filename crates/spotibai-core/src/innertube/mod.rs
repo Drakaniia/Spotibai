@@ -561,7 +561,8 @@ impl InnertubeClient {
     }
 
     pub async fn charts(&self, country: Option<&str>) -> Result<Value, InnertubeError> {
-        let mut body = json!({ "browseId": "FEmusic_charts" });
+        // The params select the chart tabs (top songs, trending, top artists); without them only artists come back.
+        let mut body = json!({ "browseId": "FEmusic_charts", "params": "sgYPRkVtdXNpY19leHBsb3Jl" });
         if let Some(c) = country {
             body["formData"] = json!({ "selectedValues": [c] });
         }

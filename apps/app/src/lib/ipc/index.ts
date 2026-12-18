@@ -557,6 +557,7 @@ export function itemHref(item: Pick<MusicItem, 'kind' | 'id'>): string | null {
 export const api = {
 	getHome: () => invoke<HomePage>('get_home'),
 	getHomeContinuation: (token: string) => invoke<HomePage>('get_home_continuation', { token }),
+	getCharts: (country: string, countryName: string) => invoke<Shelf[]>('get_charts', { country, countryName }),
 	getExplore: () => invoke<ExplorePage>('get_explore'),
 	getBrowse: (browseId: string, params?: string | null, fallbackTitle?: string) =>
 		invoke<BrowsePage>('get_browse', { browseId, params: params ?? null, fallbackTitle: fallbackTitle ?? null }),

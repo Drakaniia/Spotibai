@@ -8,6 +8,7 @@
 	import { settingsUi } from '$lib/components/settings/styles';
 	import { auth } from '$lib/state/auth.svelte';
 	import { downloads, formatBytes } from '$lib/state/downloads.svelte';
+	import { REGIONS, region, regionName } from '$lib/state/region.svelte';
 	import { settings } from '$lib/state/settings.svelte';
 	import { formatRoomCode, together } from '$lib/state/together.svelte';
 	import { updater } from '$lib/platform/updater.svelte';
@@ -93,6 +94,24 @@
 		<LinkRow href="/onboarding" label="Run setup again" detail="Pick artists and preview a new look" />
 		<LinkRow href="/settings/about" label="About" detail="Spotibai v{__APP_VERSION__} · GPL-3.0-or-later" />
 	</nav>
+
+	<h3 class={settingsUi.sectionHeader}>Charts</h3>
+	<section class={settingsUi.group} aria-label="Chart region">
+		<label class={settingsUi.controlRow}>
+			<span class={settingsUi.rowText}>
+				Region
+				<span class={settingsUi.rowDetail}>Which country's top songs Home shows</span>
+			</span>
+			<select
+				class="rounded-[12px] bg-quaternary px-2.5 py-[3px] type-callout text-primary"
+				value={region.code}
+				onchange={(e) => region.set(e.currentTarget.value)}
+			>
+				<option value="ZZ">Worldwide</option>
+				{#each REGIONS as code (code)}<option value={code}>{regionName(code)}</option>{/each}
+			</select>
+		</label>
+	</section>
 
 	<h3 class={settingsUi.sectionHeader}>Updates</h3>
 	<section class={settingsUi.group} aria-label="App version and updates">

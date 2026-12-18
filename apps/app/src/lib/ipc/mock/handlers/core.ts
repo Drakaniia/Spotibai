@@ -300,6 +300,7 @@ function upcomingUserEntries(): QueueEntry[] {
 export const handlers: Record<string, (args: any) => unknown> = {
 	get_home: () => catalog.getHome(),
 	get_home_continuation: () => catalog.getHomeContinuation(),
+	get_charts: () => clone<HomePage>(home).shelves.slice(0, 2),
 	get_explore: () => catalog.getExplore(),
 	get_browse: ({ fallbackTitle }: { fallbackTitle: string | null }) => catalog.getBrowse(fallbackTitle),
 	search_catalog: () => clone<SearchResults>(search),

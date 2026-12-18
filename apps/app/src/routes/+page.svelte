@@ -9,6 +9,7 @@
 	import { api, type Shelf } from '$lib/ipc';
 	import { artistShelf } from '$lib/features/onboarding/artists';
 	import { auth } from '$lib/state/auth.svelte';
+	import { region } from '$lib/state/region.svelte';
 
 	interface HomeCache {
 		shelves: Shelf[];
@@ -55,6 +56,24 @@
 			const built = artistShelf(artists, tracks);
 			fromArtists = built;
 			cacheSet('home:artists', built, { persist: true });
+		}).catch(() => {});
+		return () => { active = false; };
+	});
+
+	// What everyone is playing in the user's region, not just their taste. Cached per region.
+	let charts = $state<Shelf[]>([]);
+	$effect(() => {
+		const code = region.code;
+		const name = region.name;
+		const key = `home:charts:${code}`;
+		const hit = refreshCount > 0 ? null : cacheGet<Shelf[]>(key, { persist: true });
+		charts = hit?.data ?? [];
+		if (hit && !hit.stale) return;
+		let active = true;
+		void api.getCharts(code, name).then((built) => {
+			if (!active || !built.length) return;
+			charts = built;
+			cacheSet(key, built, { persist: true });
 		}).catch(() => {});
 		return () => { active = false; };
 	});
@@ -157,6 +176,10 @@
 		</div>
 
 		{#if fromArtists}<ShelfRow shelf={fromArtists} />{/if}
+
+		{#each charts as shelf, i (`${shelf.title}-${i}`)}
+			<ShelfRow {shelf} />
+		{/each}
 
 		{#if loading && shelves.length === 0}
 			<!-- Skeleton shelves while the feed loads. -->

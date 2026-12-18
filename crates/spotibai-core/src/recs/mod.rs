@@ -23,6 +23,7 @@ pub use taste::TasteProfile;
 const SEEDS_PER_DAY: usize = 4;
 const SEED_POOL: usize = 12;
 const SHELF_SIZE: usize = 10;
+const CHART_SIZE: usize = 20;
 /// Deezer picks searched per shelf; some find no YouTube match or were heard recently.
 const CANDIDATES_PER_SHELF: usize = 14;
 const SEARCH_CONCURRENCY: usize = 6;
@@ -62,11 +63,12 @@ impl RecsService {
         let ranked = rank_artists(&snapshot.saved_artists, &snapshot.liked_songs, &history);
         let seeds = daily_seeds(ranked, now_ms.div_euclid(DAY_MS));
         let mixes = self.mixes_shelf(library, &history, &snapshot.liked_songs, now_ms)?;
+        let taste = TasteProfile::build(&history, &snapshot.liked_songs, now_ms);
 
         let picks: Vec<(String, Vec<DeezerTrack>)> = if seeds.is_empty() {
             vec![("Top songs right now".to_owned(), self.deezer.chart().await?)]
         } else {
-            let lists = futures_util::future::join_all(seeds.iter().map(|s| self.seed_picks(s))).await;
+            let lists = futures_util::future::join_all(seeds.iter().map(|s| self.seed_picks(s, &taste))).await;
             seeds
                 .iter()
                 .zip(lists)
@@ -124,13 +126,46 @@ impl RecsService {
         Ok(HomePage { shelves, continuation: None })
     }
 
-    /// Radio picks for a seed artist, minus the artist's own songs.
-    async fn seed_picks(&self, seed: &str) -> Result<Vec<DeezerTrack>, DeezerError> {
+    /// What everyone is playing, not just this user: Deezer's country and global
+    /// top songs in rank order, matched to YouTube Music. A list Deezer cannot
+    /// supply is left out.
+    pub async fn charts(&self, yt: &InnertubeClient, library: &LibraryStore, country_name: &str) -> Vec<Shelf> {
+        let (country, global) = tokio::join!(
+            self.deezer.country_top(country_name, CHART_SIZE),
+            self.deezer.chart(),
+        );
+        let lists = [
+            (format!("Top songs in {country_name}"), ShelfLayout::Tracks, country.unwrap_or_default()),
+            ("Global top songs".to_owned(), ShelfLayout::Square, global.unwrap_or_default()),
+        ];
+        let mut shelves = Vec::new();
+        for (title, layout, tracks) in lists {
+            let resolved: HashMap<i64, MusicItem> = stream::iter(tracks.iter().take(CHART_SIZE).cloned())
+                .map(|track| resolve(yt, library, track))
+                .buffer_unordered(SEARCH_CONCURRENCY)
+                .collect::<Vec<_>>()
+                .await
+                .into_iter()
+                .flatten()
+                .collect();
+            let items: Vec<MusicItem> = tracks.iter().filter_map(|t| resolved.get(&t.id)).cloned().collect();
+            if !items.is_empty() {
+                shelves.push(Shelf { title, strapline: None, layout, items, see_all: None });
+            }
+        }
+        shelves
+    }
+
+    /// Radio picks for a seed artist, minus the artist's own songs, by artists the user plays.
+    async fn seed_picks(&self, seed: &str, taste: &TasteProfile) -> Result<Vec<DeezerTrack>, DeezerError> {
         let Some(artist) = self.deezer.find_artist(seed).await? else {
             return Ok(Vec::new());
         };
         let radio = self.deezer.artist_radio(artist.id).await?;
-        Ok(radio.into_iter().filter(|t| t.artist.id != artist.id).collect())
+        Ok(radio
+            .into_iter()
+            .filter(|t| t.artist.id != artist.id && taste.plays_artist(&t.artist.name))
+            .collect())
     }
 }
 
