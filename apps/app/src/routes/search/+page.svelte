@@ -7,6 +7,7 @@
 <script lang="ts">
 	import Clock from '@lucide/svelte/icons/clock';
 	import SearchIcon from '@lucide/svelte/icons/search';
+	import { page } from '$app/state';
 	import X from '@lucide/svelte/icons/x';
 	import Artwork from '$lib/components/Artwork.svelte';
 	import MoreButton from '$lib/components/music/MoreButton.svelte';
@@ -84,6 +85,12 @@
 		}
 	}
 
+	// The desktop top bar navigates here with ?q=.
+	$effect(() => {
+		const q = page.url.searchParams.get('q')?.trim();
+		if (q && q !== cachedQuery) void runSearch(q);
+	});
+
 	async function removeRecent(item: string) {
 		try {
 			recent = await api.removeRecentSearch(item);
@@ -150,7 +157,7 @@
 </script>
 
 <!-- The sticky bar holding the field; its glass sits on a layer behind it so what's inside blurs the page. -->
-<div class="sticky top-0 z-10 px-(--body-gutter) pt-3 pb-3 before:absolute before:inset-0 before:-z-1 before:bg-header-material before:[backdrop-filter:saturate(180%)_blur(20px)]">
+<div class="sticky top-0 z-10 md:hidden px-(--body-gutter) pt-3 pb-3 before:absolute before:inset-0 before:-z-1 before:bg-header-material before:[backdrop-filter:saturate(180%)_blur(20px)]">
 	<form
 		class="relative flex items-center"
 		role="search"

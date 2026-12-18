@@ -10,6 +10,7 @@
 	import PlayerBar from '$lib/components/shell/PlayerBar.svelte';
 	import QueuePanel from '$lib/components/shell/QueuePanel.svelte';
 	import Sidebar from '$lib/components/shell/Sidebar.svelte';
+	import TopSearchBar from '$lib/components/shell/TopSearchBar.svelte';
 	import TitleBar from '$lib/components/shell/TitleBar.svelte';
 	import ItemContextMenu from '$lib/components/music/ItemContextMenu.svelte';
 	import UpdateModal from '$lib/components/shell/UpdateModal.svelte';
@@ -141,18 +142,31 @@
 			else if (queueOpen) queueOpen = false;
 			return;
 		}
+		if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+			e.preventDefault();
+			const bar = document.getElementById('top-search') as HTMLInputElement | null;
+			// The desktop bar is display:none on mobile widths; fall back to the search page there.
+			if (bar?.offsetParent) {
+				bar.focus();
+				bar.select();
+			} else if (page.url.pathname === '/search') {
+				document.getElementById('catalog-search')?.focus();
+			} else {
+				void goto('/search');
+			}
+			return;
+		}
 		if (typing) return;
 
 		if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
 			e.preventDefault();
 			sidebar?.toggleCollapse();
-		} else if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') || e.key === '/') {
-			e.preventDefault();
-			if (page.url.pathname === '/search') {
-				document.getElementById('catalog-search')?.focus();
-			} else {
-				void goto('/search');
-			}
+		} else if (e.key === '/') {
+				e.preventDefault();
+				const bar = document.getElementById('top-search') as HTMLInputElement | null;
+				if (bar?.offsetParent) bar.focus();
+				else if (page.url.pathname === '/search') document.getElementById('catalog-search')?.focus();
+				else void goto('/search');
 		} else if (e.altKey && e.key === 'ArrowLeft') {
 			e.preventDefault();
 			history.back();
@@ -197,7 +211,9 @@
 		{/if}
 
 		<!-- The page scrolls under the floating dock on mobile, and inside the desktop shell frame. -->
-		<main
+		<div class="flex min-w-0 flex-1 flex-col">
+			{#if showShell}<TopSearchBar />{/if}
+			<main
 			id="scrollable-page"
 			bind:this={scroller}
 			class="relative min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain data-tint:bg-(--page-tint) data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in"
@@ -216,6 +232,7 @@
 				{/if}
 			</div>
 		</main>
+			</div>
 		<!-- Frosted glass that gathers along the top edge once the page scrolls under it (mobile). -->
 		{#if !isOnboarding}<div class="ot-scroll-edge md:hidden" data-shown={edgeShown} aria-hidden="true"></div>{/if}
 
