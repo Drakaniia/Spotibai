@@ -19,7 +19,7 @@
 
 {#if shown && !player.expanded}
 	<aside
-		class="glass-material shadow-glass absolute inset-y-0 right-0 z-(--z-web-chrome) hidden w-[340px] flex-col border-l border-[var(--labelDivider)] px-4 pt-3 md:flex {leaving
+		class="glass-popover shadow-glass absolute inset-y-0 right-0 z-(--z-web-chrome) hidden w-[340px] flex-col border-l border-[var(--labelDivider)] px-4 pt-3 md:flex {leaving
 			? 'pointer-events-none animate-slide-out'
 			: 'animate-slide-in'}"
 		aria-label="Queue panel"

@@ -419,7 +419,7 @@
 		role="menu"
 		tabindex="-1"
 		aria-label="Options"
-		class="glass-material fixed z-[10020] max-h-[calc(100dvh-16px)] w-60 overflow-y-auto overscroll-contain rounded-2xl border border-[var(--labelDivider)] p-1.5 shadow-[0_14px_36px_var(--dialogShadowColor)]"
+		class="glass-popover fixed z-[10020] max-h-[calc(100dvh-16px)] w-60 overflow-y-auto overscroll-contain rounded-2xl border border-[var(--labelDivider)] p-1.5 shadow-[0_14px_36px_var(--dialogShadowColor)]"
 		style="left: {pos.left}px; top: {pos.top}px;"
 		onkeydown={onMenuKeydown}
 	>
@@ -760,7 +760,7 @@
 			role="menu"
 			tabindex="-1"
 			aria-label="Add to playlist"
-			class="glass-material fixed z-[10021] w-56 rounded-2xl border border-[var(--labelDivider)] p-1.5 shadow-[0_14px_36px_var(--dialogShadowColor)]"
+			class="glass-popover fixed z-[10021] w-56 rounded-2xl border border-[var(--labelDivider)] p-1.5 shadow-[0_14px_36px_var(--dialogShadowColor)]"
 			style="left: {subPos.left}px; top: {subPos.top}px;"
 			onkeydown={onSubmenuKeydown}
 		>
@@ -772,7 +772,7 @@
 <div
 	role="status"
 	class={shareNotice
-		? 'glass-material fixed bottom-[calc(var(--safe-bottom,env(safe-area-inset-bottom,0px))+32px)] left-1/2 z-[10025] -translate-x-1/2 rounded-xl px-4 py-2 type-callout-emphasized text-primary'
+		? 'glass-popover fixed bottom-[calc(var(--safe-bottom,env(safe-area-inset-bottom,0px))+32px)] left-1/2 z-[10025] -translate-x-1/2 rounded-xl px-4 py-2 type-callout-emphasized text-primary'
 		: 'sr-only'}
 >
 	{shareNotice}
@@ -796,7 +796,7 @@
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="track-credits-title"
-			class="glass-material w-full max-w-sm rounded-2xl border border-[var(--labelDivider)] p-4 shadow-[0_14px_36px_var(--dialogShadowColor)]"
+			class="glass-popover w-full max-w-sm rounded-2xl border border-[var(--labelDivider)] p-4 shadow-[0_14px_36px_var(--dialogShadowColor)]"
 		>
 			<div class="flex items-start gap-3">
 				<Artwork src={creditsTrack.thumbnail} width={48} radius="var(--radius-artwork-small)" />

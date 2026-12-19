@@ -1,12 +1,15 @@
 <script lang="ts">
+	import Download from '@lucide/svelte/icons/download';
 	import Info from '@lucide/svelte/icons/info';
 	import LogIn from '@lucide/svelte/icons/log-in';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Palette from '@lucide/svelte/icons/palette';
+	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import Settings from '@lucide/svelte/icons/settings';
 	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 	import User from '@lucide/svelte/icons/user';
 	import { page } from '$app/state';
+	import { updater } from '$lib/platform/updater.svelte';
 	import { auth } from '$lib/state/auth.svelte';
 
 	let { size = 32, align = 'left' }: { size?: number; align?: 'left' | 'right' } = $props();
@@ -20,6 +23,29 @@
 		auth.signedIn ? auth.account?.email || 'YouTube Music connected' : 'Sign in for your library'
 	);
 	const initial = $derived(displayName.trim().charAt(0).toUpperCase() || 'S');
+	const updateBusy = $derived(
+		updater.status === 'checking' || updater.status === 'downloading' || updater.status === 'installing'
+	);
+	const updateReady = $derived(updater.status === 'available' || updater.status === 'ready');
+	const updateLabel = $derived.by(() => {
+		switch (updater.status) {
+			case 'checking':
+				return 'Checking…';
+			case 'up-to-date':
+				return 'Up to date';
+			case 'available':
+			case 'ready':
+				return `Update to v${updater.availableVersion}`;
+			case 'downloading':
+				return `Downloading…${updater.progress !== null ? ` ${updater.progress}%` : ''}`;
+			case 'installing':
+				return 'Installing…';
+			case 'error':
+				return 'Update failed · Retry';
+			default:
+				return 'Check for updates';
+		}
+	});
 
 	// Close menu on route navigation.
 	$effect(() => {
@@ -42,6 +68,15 @@
 	async function handleSignOut() {
 		open = false;
 		await auth.signOut();
+	}
+
+	async function handleUpdateClick() {
+		if (updateBusy) return;
+		if (updateReady) {
+			await updater.install();
+		} else {
+			await updater.check();
+		}
 	}
 </script>
 
@@ -82,7 +117,7 @@
 		<div
 			role="menu"
 			aria-label="Account and settings"
-			class="profile-popover glass-material absolute top-full z-[10010] mt-2 w-60 rounded-2xl border border-[var(--labelDivider)] p-1.5 shadow-[0_14px_36px_var(--dialogShadowColor)] {align === 'right'
+			class="profile-popover glass-popover absolute top-full z-[10010] mt-2 w-60 rounded-2xl border border-[var(--labelDivider)] p-1.5 shadow-[0_14px_36px_var(--dialogShadowColor)] {align === 'right'
 				? 'right-0 origin-top-right'
 				: 'left-0 origin-top-left'}"
 		>
@@ -141,6 +176,24 @@
 				<Info size={16} />
 				<span>About</span>
 			</a>
+
+			{#if updater.supported}
+				<button
+					type="button"
+					role="menuitem"
+					class="menu-item w-full text-left {updateReady ? 'font-semibold text-key' : 'text-secondary'}"
+					disabled={updateBusy}
+					onclick={handleUpdateClick}
+				>
+					{#if updateReady || updater.status === 'downloading' || updater.status === 'installing'}
+						<Download size={16} class="flex-none" />
+					{:else}
+						<RefreshCw size={16} class="flex-none {updater.status === 'checking' ? 'animate-spin' : ''}" />
+					{/if}
+					<span class="min-w-0 flex-1 truncate">{updateLabel}</span>
+					<span class="flex-none text-[11px] opacity-60">v{__APP_VERSION__}</span>
+				</button>
+			{/if}
 
 			<div class="my-1 h-px bg-[var(--labelDivider)]" role="separator"></div>
 

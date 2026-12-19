@@ -247,6 +247,14 @@
 /* Glass (report §1): the sidebar, the side panel and the phone's top bar. */
 @utility glass-material {
   background-color: var(--glassMaterialBackground);
+  -webkit-backdrop-filter: var(--glassMaterialBackdropFilter);
+  backdrop-filter: var(--glassMaterialBackdropFilter);
+}
+
+/* Higher-opacity glass for menus, popovers, and panels so content behind stays readable. */
+@utility glass-popover {
+  background-color: color-mix(in srgb, var(--opaqueShelfBG) 96%, transparent);
+  -webkit-backdrop-filter: var(--glassMaterialBackdropFilter);
   backdrop-filter: var(--glassMaterialBackdropFilter);
 }
 
