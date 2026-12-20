@@ -156,6 +156,49 @@ impl RecsService {
         shelves
     }
 
+    /// Deezer artist radio resolved to official YouTube Music tracks for autoplay.
+    pub async fn artist_radio_tracks(
+        &self,
+        yt: &InnertubeClient,
+        library: &LibraryStore,
+        artist_name: &str,
+        limit: usize,
+    ) -> Vec<Track> {
+        let name = artist_name.trim();
+        if name.is_empty() || limit == 0 {
+            return Vec::new();
+        }
+        let Ok(Some(artist)) = self.deezer.find_artist(name).await else {
+            return Vec::new();
+        };
+        let Ok(radio) = self.deezer.artist_radio(artist.id).await else {
+            return Vec::new();
+        };
+        let candidates: Vec<DeezerTrack> = radio.into_iter().take(limit.saturating_add(10)).collect();
+        stream::iter(candidates)
+            .map(|track| resolve(yt, library, track))
+            .buffered(SEARCH_CONCURRENCY)
+            .collect::<Vec<_>>()
+            .await
+            .into_iter()
+            .flatten()
+            .map(|(_, item)| Track {
+                video_id: item.id,
+                title: item.title,
+                artists: item.artists,
+                album: item.album,
+                duration_sec: item.duration_sec,
+                explicit: item.explicit,
+                thumbnail: item.thumbnail,
+                index: None,
+                plays: None,
+                set_video_id: None,
+                source: None,
+            })
+            .take(limit)
+            .collect()
+    }
+
     /// Radio picks for a seed artist, minus the artist's own songs, by artists the user plays.
     async fn seed_picks(&self, seed: &str, taste: &TasteProfile) -> Result<Vec<DeezerTrack>, DeezerError> {
         let Some(artist) = self.deezer.find_artist(seed).await? else {
