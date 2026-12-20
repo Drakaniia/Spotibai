@@ -18,7 +18,6 @@ impl PlaybackController {
             st.last_saved_progress_ms = 0;
             st.queue_gen += 1;
             st.autoplay_fetching = false;
-            st.autoplay_skip_streak = 0;
             match st.queue.play_context(tracks, start_index, source_title) {
                 Some(track) => {
                     st.playback_gen += 1;
@@ -59,7 +58,6 @@ impl PlaybackController {
             st.last_saved_progress_ms = 0;
             st.queue_gen += 1;
             st.autoplay_fetching = false;
-            st.autoplay_skip_streak = 0;
             match st.queue.play_context(tracks, start_index, source_title) {
                 Some(track) => {
                     st.playback_gen += 1;
@@ -101,7 +99,6 @@ impl PlaybackController {
             st.last_saved_progress_ms = 0;
             st.queue_gen += 1;
             st.autoplay_fetching = false;
-            st.autoplay_skip_streak = 0;
             let track = st.queue.play_one_off(track, source_title);
             st.playback_gen += 1;
             st.ended_gen = None;

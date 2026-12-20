@@ -1,9 +1,16 @@
-//! Autoplay: tops up the queue from the current song, re-ranked by the listener's taste.
+//! Autoplay: tops up the queue with Deezer artist radio matched to official YT Music
+//! songs, falling back to YT Music `next()` when radio has too few matches.
+
+use std::collections::HashSet;
+
+use spotibai_core::recs::RecsService;
+use spotibai_core::stats::main_artist;
 
 use super::*;
 
-/// Candidates checked for popularity per fill; the fill keeps 15, so rank the front of the list.
-const RANK_LOOKUPS: usize = 20;
+const AUTOPLAY_LIMIT: usize = 15;
+const MIN_RADIO_CANDIDATES: usize = 5;
+const REPEAT_GAP_MS: i64 = 6 * 3600 * 1000;
 
 impl PlaybackController {
     pub(super) fn maybe_fill_autoplay(&self) {
@@ -22,43 +29,64 @@ impl PlaybackController {
             if !is_music || st.queue.remaining_after_current() > 2 {
                 return;
             }
-            let Some((mut seed_id, existing)) = st.queue.autoplay_seed_and_existing() else {
+            let Some((seed_id, existing)) = st.queue.autoplay_seed_and_existing() else {
                 return;
             };
-            let mut seed_track = existing
-                .iter()
-                .rfind(|t| t.video_id == seed_id)
-                .cloned();
-            if st.autoplay_skip_streak >= 2
-                && let Some(played) = st.last_played_through.as_ref()
-                && !is_radio_id(&played.video_id)
-                && Some(played.video_id.as_str())
-                    != st.queue.current_track().map(|t| t.video_id.as_str())
-            {
-                seed_id = played.video_id.clone();
-                seed_track = Some(played.clone());
-            }
             if is_radio_id(&seed_id) {
                 return;
             }
-            let before = st.queue.before_tail(4);
+            let seed_artist = existing
+                .iter()
+                .rfind(|t| t.video_id == seed_id)
+                .map(|t| main_artist(t).to_owned())
+                .unwrap_or_default();
+            let last_artist = st
+                .queue
+                .before_tail(1)
+                .into_iter()
+                .next()
+                .map(|t| main_artist(&t).to_lowercase());
             st.autoplay_fetching = true;
-            (st.queue_gen, seed_id, seed_track, existing, before)
+            (st.queue_gen, seed_id, seed_artist, existing, last_artist)
         };
 
         let ctrl = self.clone();
-        let (queue_gen, seed_id, seed_track, existing, before) = params;
+        let (queue_gen, seed_id, seed_artist, existing, last_artist) = params;
         tauri::async_runtime::spawn(async move {
-            let picked = match ctrl.inner.innertube.next(&seed_id).await {
-                Ok(resp) => {
-                    let mut candidates = spotibai_core::innertube::parser::parse_watch_queue(&resp);
-                    if let Some(seed) = seed_track.as_ref() {
-                        candidates = ctrl.personalize(seed, candidates, &before).await;
+            let mut candidates = RecsService::new()
+                .artist_radio_tracks(
+                    &ctrl.inner.innertube,
+                    &ctrl.inner.library,
+                    &seed_artist,
+                    AUTOPLAY_LIMIT + 5,
+                )
+                .await;
+
+            if candidates.len() < MIN_RADIO_CANDIDATES {
+                if let Ok(resp) = ctrl.inner.innertube.next(&seed_id).await {
+                    let yt_fallback = spotibai_core::innertube::parser::parse_watch_queue(&resp);
+                    if candidates.is_empty() {
+                        candidates = yt_fallback;
+                    } else {
+                        let mut seen: HashSet<String> =
+                            candidates.iter().map(|t| t.video_id.clone()).collect();
+                        candidates.extend(
+                            yt_fallback
+                                .into_iter()
+                                .filter(|t| seen.insert(t.video_id.clone())),
+                        );
                     }
-                    spotibai_core::queue::builder::extend_station_tracks(&existing, candidates, 15)
                 }
-                Err(_) => Vec::new(),
-            };
+            }
+
+            let recent = ctrl.recent_video_ids(REPEAT_GAP_MS);
+            let ordered = filter_recent_and_space(candidates, &recent, last_artist.as_deref());
+            let picked = spotibai_core::queue::builder::extend_station_tracks(
+                &existing,
+                ordered,
+                AUTOPLAY_LIMIT,
+            );
+
             let queue_snap = {
                 let mut st = ctrl.inner.state.lock().unwrap();
                 st.autoplay_fetching = false;
@@ -81,53 +109,89 @@ impl PlaybackController {
         });
     }
 
-    /// Keeps autoplay picks on artists this user plays, ranks them by taste, then moves
-    /// songs Deezer shows to be obscure last. Unchanged if the library can't be read.
-    pub(super) async fn personalize(
-        &self,
-        seed: &Track,
-        candidates: Vec<Track>,
-        before: &[Track],
-    ) -> Vec<Track> {
-        let library = &self.inner.library;
-        let (Ok(history), Ok(snapshot)) = (library.list_play_records(), library.snapshot()) else {
-            return candidates;
+    fn recent_video_ids(&self, window_ms: i64) -> HashSet<String> {
+        let Ok(history) = self.inner.library.list_play_records() else {
+            return HashSet::new();
         };
         let now_ms = chrono::Utc::now().timestamp_millis();
-        let taste = spotibai_core::recs::TasteProfile::build(&history, &snapshot.liked_songs, now_ms);
-        let ranked = taste.rerank_after(seed, taste.keep_familiar(seed, candidates), before);
+        history
+            .into_iter()
+            .filter(|r| now_ms - r.played_at < window_ms)
+            .map(|r| r.track.video_id)
+            .collect()
+    }
+}
 
-        // Without a rank (Deezer down, no exact match) a song keeps its place.
-        let ranks = spotibai_core::recs::DeezerClient::new()
-            .track_ranks(&ranked[..ranked.len().min(RANK_LOOKUPS)])
-            .await;
-        taste.favour_popular(ranked, &ranks)
+/// Drops tracks played within the recent window and avoids back-to-back same primary artist.
+fn filter_recent_and_space(
+    candidates: Vec<Track>,
+    recent: &HashSet<String>,
+    last_artist: Option<&str>,
+) -> Vec<Track> {
+    let mut pool: Vec<Track> = candidates
+        .into_iter()
+        .filter(|t| !recent.contains(&t.video_id))
+        .collect();
+    let mut prev = last_artist.map(str::to_lowercase);
+    let mut out = Vec::with_capacity(pool.len());
+    while !pool.is_empty() {
+        let pick = pool
+            .iter()
+            .position(|t| {
+                prev.as_deref() != Some(&main_artist(t).to_lowercase())
+            })
+            .unwrap_or(0);
+        let track = pool.remove(pick);
+        prev = Some(main_artist(&track).to_lowercase());
+        out.push(track);
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use spotibai_core::catalog::types::ArtistRef;
+
+    fn track(id: &str, artist: &str) -> Track {
+        Track {
+            video_id: id.into(),
+            title: format!("Song {id}"),
+            artists: vec![ArtistRef {
+                name: artist.into(),
+                id: None,
+            }],
+            album: None,
+            duration_sec: Some(200),
+            explicit: false,
+            thumbnail: None,
+            index: None,
+            plays: None,
+            set_video_id: None,
+            source: None,
+        }
     }
 
-    /// Reorders upcoming autoplay tracks after a manual skip using the latest taste profile.
-    pub(super) fn steer_autoplay_on_skip(&self, seed: &Track) {
-        let Some((before, upcoming)) = ({
-            let st = self.inner.state.lock().unwrap();
-            st.queue.upcoming_autoplay()
-        }) else {
-            return;
-        };
-        let library = &self.inner.library;
-        let (Ok(history), Ok(snapshot)) = (library.list_play_records(), library.snapshot()) else {
-            return;
-        };
-        let now_ms = chrono::Utc::now().timestamp_millis();
-        let steered =
-            spotibai_core::recs::TasteProfile::build(&history, &snapshot.liked_songs, now_ms)
-                .steer_upcoming(seed, upcoming, &before);
-        let snap = {
-            let mut st = self.inner.state.lock().unwrap();
-            st.queue
-                .replace_upcoming_autoplay(steered)
-                .then(|| st.queue.snapshot())
-        };
-        if let Some(snap) = snap {
-            self.emit_queue(snap);
-        }
+    #[test]
+    fn filters_recent_and_avoids_back_to_back_same_artist() {
+        let candidates = vec![
+            track("recent", "B"),
+            track("a1", "A"),
+            track("a2", "A"),
+            track("b1", "B"),
+            track("c1", "C"),
+        ];
+        let recent = HashSet::from(["recent".to_owned()]);
+        let out = filter_recent_and_space(candidates, &recent, Some("a"));
+        let ids: Vec<&str> = out.iter().map(|t| t.video_id.as_str()).collect();
+        assert_eq!(ids, ["b1", "a1", "c1", "a2"]);
+    }
+
+    #[test]
+    fn keeps_remaining_tracks_when_only_one_artist() {
+        let candidates = vec![track("1", "A"), track("2", "A")];
+        let out = filter_recent_and_space(candidates, &HashSet::new(), Some("a"));
+        let ids: Vec<&str> = out.iter().map(|t| t.video_id.as_str()).collect();
+        assert_eq!(ids, ["1", "2"]);
     }
 }

@@ -47,8 +47,6 @@ pub(super) struct PlaybackState {
     /// The playback generation that should fade in over the previous track.
     pub(super) crossfade_gen: Option<u64>,
     pub(super) autoplay_fetching: bool,
-    pub(super) autoplay_skip_streak: u32,
-    pub(super) last_played_through: Option<Track>,
     pub(super) volume: f64,
     pub(super) muted: bool,
     pub(super) audio_info: Option<AudioInfo>,
@@ -75,8 +73,6 @@ impl Default for PlaybackState {
             crossfade_ms: 0,
             crossfade_gen: None,
             autoplay_fetching: false,
-            autoplay_skip_streak: 0,
-            last_played_through: None,
             volume: 1.0,
             muted: false,
             audio_info: None,
