@@ -8,18 +8,47 @@ use tokio::{
 };
 use url::Url;
 
-const PATH: &str = "/spotify/callback";
+pub(super) fn default_redirect() -> &'static str {
+    option_env!("SPOTIBAI_SPOTIFY_DESKTOP_REDIRECT_URI")
+        .unwrap_or("http://127.0.0.1:8888/spotify/callback")
+}
+
+fn configured_redirect(value: &str) -> Result<Url, String> {
+    let url = Url::parse(value).map_err(|_| "Invalid Spotify desktop redirect URI.")?;
+    if url.scheme() != "http"
+        || url.host_str() != Some("127.0.0.1")
+        || url.port().is_none_or(|port| port == 0)
+        || !url.username().is_empty()
+        || url.password().is_some()
+        || url.query().is_some()
+        || url.fragment().is_some()
+    {
+        return Err("Use a loopback Spotify redirect with an explicit port and path.".into());
+    }
+    Ok(url)
+}
 const MAX_REQUEST_BYTES: usize = 16 * 1024;
 
-pub(super) async fn bind() -> Result<(TcpListener, String), String> {
-    let listener = TcpListener::bind(("127.0.0.1", 0))
-        .await
-        .map_err(|_| "Could not start the Spotify sign-in callback.")?;
+pub(super) async fn bind(custom: Option<&str>) -> Result<(TcpListener, String), String> {
+    let mut redirect = configured_redirect(custom.unwrap_or_else(|| default_redirect()))?;
+    let address = ("127.0.0.1", redirect.port().unwrap());
+    let listener = match TcpListener::bind(address).await {
+        Ok(listener) => listener,
+        Err(error) if error.kind() == std::io::ErrorKind::AddrInUse => {
+            TcpListener::bind(("127.0.0.1", 0))
+                .await
+                .map_err(|_| "Could not bind Spotify callback.")?
+        }
+        Err(_) => return Err("Could not start the Spotify sign-in callback.".into()),
+    };
     let port = listener
         .local_addr()
-        .map_err(|_| "Could not read the Spotify callback port.")?
+        .map_err(|_| "Could not read Spotify callback port.")?
         .port();
-    Ok((listener, format!("http://127.0.0.1:{port}{PATH}")))
+    redirect
+        .set_port(Some(port))
+        .map_err(|_| "Invalid Spotify callback port.")?;
+    Ok((listener, redirect.to_string()))
 }
 
 pub(super) async fn receive(
@@ -31,7 +60,7 @@ pub(super) async fn receive(
         let mut url = Url::parse(redirect).ok()?;
         loop {
             let (mut stream, _) = listener.accept().await.ok()?;
-            let Ok(Some(query)) = timeout(Duration::from_secs(2), read_query(&mut stream)).await else {
+            let Ok(Some(query)) = timeout(Duration::from_secs(2), read_query(&mut stream, url.path())).await else {
                 continue;
             };
             url.set_query(Some(&query));
@@ -53,7 +82,7 @@ pub(super) async fn receive(
     }).await.ok().flatten()
 }
 
-async fn read_query(stream: &mut TcpStream) -> Option<String> {
+async fn read_query(stream: &mut TcpStream, expected_path: &str) -> Option<String> {
     let mut request = Vec::new();
     let mut chunk = [0; 1024];
     loop {
@@ -74,23 +103,41 @@ async fn read_query(stream: &mut TcpStream) -> Option<String> {
         return None;
     }
     let (path, query) = parts.next()?.split_once('?')?;
-    (path == PATH).then(|| query.to_owned())
+    (path == expected_path).then(|| query.to_owned())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    #[test]
+    fn requires_explicit_ipv4_loopback_port() {
+        assert_eq!(
+            configured_redirect("http://127.0.0.1:8888/spotify/callback")
+                .unwrap()
+                .path(),
+            "/spotify/callback"
+        );
+        for value in [
+            "http://127.0.0.1/callback",
+            "http://example.com:8888/callback",
+            "http://127.0.0.1:8888/callback?state=x",
+        ] {
+            assert!(configured_redirect(value).is_err());
+        }
+    }
+
     #[tokio::test]
     async fn rejects_wrong_state_without_consuming_the_listener() {
-        let (listener, redirect) = bind().await.unwrap();
+        let (listener, redirect) = bind(Some("http://127.0.0.1:8888/callback")).await.unwrap();
         let address = listener.local_addr().unwrap();
+        let path = Url::parse(&redirect).unwrap().path().to_string();
         let task = tokio::spawn(async move { receive(listener, &redirect, "expected").await });
 
         for (state, expected_status) in [("wrong", "400 Bad Request"), ("expected", "200 OK")] {
             let mut stream = TcpStream::connect(address).await.unwrap();
             let request = format!(
-                "GET {PATH}?code=one-time&state={state} HTTP/1.1\r\nHost: {address}\r\n\r\n"
+                "GET {path}?code=one-time&state={state} HTTP/1.1\r\nHost: {address}\r\n\r\n"
             );
             stream.write_all(request.as_bytes()).await.unwrap();
             let mut response = String::new();

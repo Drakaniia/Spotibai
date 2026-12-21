@@ -16,7 +16,7 @@ use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_spotibai_secure_store::SecureStoreExt;
 use tokio::sync::Mutex;
 
-const SESSION_KEY: &str = "spotify_oauth_session";
+const SESSION_KEY: &str = "spotify_player_session_v1";
 #[cfg(mobile)]
 const PENDING_KEY: &str = "spotify_oauth_pending";
 const ACCOUNT_EVENT: &str = "spotify://account-changed";
@@ -32,6 +32,8 @@ fn client_id() -> Option<&'static str> {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Account {
     configured: bool,
+    #[cfg(desktop)]
+    desktop_redirect: String,
     profile: Option<Profile>,
     connecting: bool,
     error: Option<String>,
@@ -73,6 +75,8 @@ impl Session {
     fn account(&self) -> Account {
         Account {
             configured: client_id().is_some(),
+            #[cfg(desktop)]
+            desktop_redirect: loopback::default_redirect().into(),
             profile: self.stored.as_ref().map(|stored| stored.profile.clone()),
             connecting: self.pending.is_some(),
             error: self.error.clone(),
@@ -90,7 +94,7 @@ impl Session {
 #[derive(Clone)]
 pub(crate) struct Controller {
     app: AppHandle,
-    client: SpotifyClient,
+    pub(crate) client: SpotifyClient,
     session: Arc<Mutex<Session>>,
 }
 
@@ -167,7 +171,7 @@ impl Controller {
         let _ = self.app.emit(ACCOUNT_EVENT, session.account());
     }
 
-    async fn connect(&self) -> Result<Account, String> {
+    async fn connect(&self, desktop_redirect: Option<String>) -> Result<Account, String> {
         let id = client_id().ok_or("Spotify connection is unavailable in this build.")?;
         let mut session = self.session.lock().await;
         self.load(&mut session).await?;
@@ -175,9 +179,9 @@ impl Controller {
             return Ok(session.account());
         }
         #[cfg(desktop)]
-        let (listener, redirect) = loopback::bind().await?;
+        let (listener, redirect) = loopback::bind(desktop_redirect.as_deref()).await?;
         #[cfg(mobile)]
-        let redirect = mobile_redirect()?;
+        let redirect = { let _ = desktop_redirect; mobile_redirect()? };
         let auth = spotify::authorization(id, &redirect).map_err(|error| error.to_string())?;
         let pending = Pending {
             client_id: id.into(),
@@ -335,7 +339,7 @@ impl Controller {
     }
 
     // Returns a token without holding the session lock across the Spotify request.
-    async fn access_token(&self, force_refresh: bool) -> Result<String, String> {
+    pub(crate) async fn access_token(&self, force_refresh: bool) -> Result<String, String> {
         let mut session = self.session.lock().await;
         self.load(&mut session).await?;
         if force_refresh
@@ -375,8 +379,8 @@ pub(crate) async fn spotify_account(spotify: State<'_, Controller>) -> Result<Ac
 }
 
 #[tauri::command]
-pub(crate) async fn spotify_connect(spotify: State<'_, Controller>) -> Result<Account, String> {
-    spotify.connect().await
+pub(crate) async fn spotify_connect(spotify: State<'_, Controller>, desktop_redirect: Option<String>) -> Result<Account, String> {
+    spotify.connect(desktop_redirect).await
 }
 
 #[tauri::command]

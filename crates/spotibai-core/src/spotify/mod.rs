@@ -1,3 +1,5 @@
+mod player;
+pub use player::Request;
 mod library;
 
 pub use library::{LibraryPage, LibrarySection, ResourceKind};
@@ -11,7 +13,7 @@ use url::Url;
 
 const TOKEN_URL: &str = "https://accounts.spotify.com/api/token";
 const SCOPES: &str =
-    "user-read-private user-library-read playlist-read-private playlist-read-collaborative";
+    "user-read-private user-library-read playlist-read-private playlist-read-collaborative user-read-playback-state user-modify-playback-state user-read-recently-played playlist-modify-private playlist-modify-public user-library-modify";
 
 pub struct Authorization {
     pub url: Url,
@@ -89,6 +91,8 @@ pub struct Tokens {
 #[derive(Clone, Deserialize, Serialize)]
 pub struct Profile {
     pub display_name: Option<String>,
+    pub id: String,
+    pub product: Option<String>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -105,6 +109,12 @@ pub enum Error {
         "Spotify did not grant this account access. Check the app’s Spotify access and try again."
     )]
     Forbidden,
+    #[error("Spotify rejected this account (403). In Developer Dashboard, open the app?s User Management and check the exact Spotify email. The app owner is already included.")]
+    AccountNotRegistered,
+    #[error("Spotify refused the sign-in token exchange (403). Check the app?s access in Spotify Developer Dashboard.")]
+    TokenForbidden,
+    #[error("Spotify refused profile access (403). Personal apps require Premium for the app owner. Other accounts must be listed in User Management.")]
+    ProfileForbidden,
     #[error("This item is unavailable through Spotify. Open it in Spotify to view it.")]
     NotFound,
     #[error("Spotify is limiting requests. Try again in a moment.")]
@@ -176,11 +186,17 @@ impl SpotifyClient {
             }
             return Err(Error::Service);
         }
+        if response.status() == StatusCode::FORBIDDEN {
+            return Err(Error::TokenForbidden);
+        }
         decode(response).await
     }
 
     pub async fn profile(&self, token: &str) -> Result<Profile, Error> {
-        self.get("me", token, &[]).await
+        self.get("me", token, &[]).await.map_err(|error| match error {
+            Error::Forbidden => Error::ProfileForbidden,
+            other => other,
+        })
     }
 
     pub async fn page(
@@ -232,9 +248,34 @@ async fn decode<T: DeserializeOwned>(response: reqwest::Response) -> Result<T, E
     match response.status() {
         status if status.is_success() => response.json().await.map_err(|_| Error::Response),
         StatusCode::UNAUTHORIZED => Err(Error::Unauthorized),
-        StatusCode::FORBIDDEN => Err(Error::Forbidden),
+        StatusCode::FORBIDDEN => {
+            // Only expose known diagnostics. Never forward raw responses to the UI.
+            let body = response.text().await.unwrap_or_default();
+            Err(forbidden_error(&body))
+        }
         StatusCode::NOT_FOUND => Err(Error::NotFound),
         StatusCode::TOO_MANY_REQUESTS => Err(Error::RateLimited),
         _ => Err(Error::Service),
+    }
+}
+
+fn forbidden_error(body: &str) -> Error {
+    if body.to_ascii_lowercase().contains("user may not be registered") {
+        Error::AccountNotRegistered
+    } else {
+        Error::Forbidden
+    }
+}
+
+#[cfg(test)]
+mod access_tests {
+    use super::*;
+
+    #[test]
+    fn identifies_spotify_allowlist_denials_without_echoing_the_body() {
+        let error = forbidden_error("Check settings, the user may not be registered. private-data");
+        assert!(matches!(error, Error::AccountNotRegistered));
+        assert!(!error.to_string().contains("private-data"));
+        assert!(matches!(forbidden_error("Missing scope"), Error::Forbidden));
     }
 }
