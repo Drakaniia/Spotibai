@@ -53,6 +53,17 @@ pub fn best_match(
     album: &str,
     candidates: Vec<MusicItem>,
 ) -> Option<MusicItem> {
+    best_match_with_duration(title, artist, album, None, candidates)
+}
+
+/// Like [`best_match`], preferring a song within ±10s of `duration_sec` when known.
+pub fn best_match_with_duration(
+    title: &str,
+    artist: &str,
+    album: &str,
+    duration_sec: Option<u32>,
+    candidates: Vec<MusicItem>,
+) -> Option<MusicItem> {
     let title = recording_title(title);
     let artist = normalize(artist);
     if title.is_empty() || artist.is_empty() {
@@ -72,12 +83,23 @@ pub fn best_match(
         return None;
     }
     let album = normalize(album);
-    let pick = matches
+    let (pick, _) = matches
         .iter()
-        .position(|item| {
-            !album.is_empty() && item.album.as_ref().is_some_and(|a| normalize(&a.name) == album)
-        })
-        .unwrap_or(0);
+        .enumerate()
+        .min_by_key(|(idx, item)| {
+            let dur_bucket = match (duration_sec, item.duration_sec) {
+                (Some(want), Some(got)) => {
+                    let diff = want.abs_diff(got);
+                    if diff <= 10 { (0, diff) } else { (2, diff) }
+                }
+                _ => (1, 0),
+            };
+            let album_miss = u8::from(
+                album.is_empty()
+                    || !item.album.as_ref().is_some_and(|a| normalize(&a.name) == album),
+            );
+            (dur_bucket, album_miss, *idx)
+        })?;
     Some(matches.swap_remove(pick))
 }
 
@@ -119,6 +141,16 @@ mod tests {
         assert_eq!(found.unwrap().id, "album");
         assert_eq!(best_match("Get Lucky", "Daft Punk", "Other", candidates.clone()).unwrap().id, "single2");
         assert!(best_match("Get Lucky", "Pharrell Williams", "", candidates).is_none());
+    }
+
+    #[test]
+    fn prefers_closest_duration_when_provided() {
+        let mut short = item(ItemKind::Song, "short", "Song", "Artist", "Single");
+        short.duration_sec = Some(180);
+        let mut exact = item(ItemKind::Song, "exact", "Song", "Artist", "Other");
+        exact.duration_sec = Some(242);
+        let found = best_match_with_duration("Song", "Artist", "Single", Some(240), vec![short, exact]);
+        assert_eq!(found.unwrap().id, "exact");
     }
 
     #[test]

@@ -2,7 +2,7 @@
 //! matched to YouTube Music songs so playback stays on the YouTube path.
 
 mod deezer;
-mod matching;
+pub mod matching;
 mod mixes;
 mod taste;
 

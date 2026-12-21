@@ -138,6 +138,48 @@ async fn get_browse(
 }
 
 #[tauri::command]
+async fn spotify_resolve_track(
+    state: State<'_, AppState>,
+    spotify_id: String,
+    title: String,
+    artist: String,
+    album: Option<String>,
+    duration_sec: Option<u32>,
+) -> Result<Track, String> {
+    if let Ok(Some(cached)) = state.library.get_spotify_match(&spotify_id) {
+        return Ok(cached);
+    }
+    let query = format!("{artist} {title}").trim().to_string();
+    let results = state.catalog.search(&query).await.map_err(|e| e.to_string())?;
+    let mut candidates = results.songs;
+    candidates.extend(results.top);
+    let primary_artist = artist.split(',').next().unwrap_or(&artist).trim();
+    let matched = spotibai_core::recs::matching::best_match_with_duration(
+        &title,
+        primary_artist,
+        album.as_deref().unwrap_or(""),
+        duration_sec,
+        candidates,
+    )
+    .ok_or_else(|| format!("No matching YouTube Music song found for {title}."))?;
+    let track = Track {
+        video_id: matched.id,
+        title: matched.title,
+        artists: matched.artists,
+        album: matched.album,
+        duration_sec: matched.duration_sec,
+        explicit: matched.explicit,
+        thumbnail: matched.thumbnail,
+        index: None,
+        plays: None,
+        set_video_id: None,
+        source: None,
+    };
+    let _ = state.library.put_spotify_match(&spotify_id, &track);
+    Ok(track)
+}
+
+#[tauri::command]
 async fn search_catalog(
     state: State<'_, AppState>,
     query: String,
@@ -1256,6 +1298,7 @@ pub fn run() {
             spotify::spotify_disconnect,
             spotify::spotify_library_page,
             spotify::spotify_open,
+            spotify_resolve_track,
             get_library,
             get_onboarding,
             finish_onboarding,

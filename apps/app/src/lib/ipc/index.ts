@@ -138,6 +138,9 @@ export interface SpotifyLibraryItem {
 	title: string;
 	subtitle: string;
 	url: string;
+	album?: string | null;
+	durationSec?: number | null;
+	thumbnail?: string | null;
 }
 
 export interface SpotifyLibraryPage {
@@ -582,6 +585,13 @@ export const api = {
 	spotifyLibraryPage: (section: SpotifySection, id: string | null, offset: number) =>
 		invoke<SpotifyLibraryPage>('spotify_library_page', { section, id, offset }),
 	spotifyOpen: (kind: SpotifyResourceKind, id: string) => invoke<void>('spotify_open', { kind, id }),
+	spotifyResolveTrack: (params: {
+		spotifyId: string;
+		title: string;
+		artist: string;
+		album?: string | null;
+		durationSec?: number | null;
+	}) => invoke<Track>('spotify_resolve_track', params),
 	getSongRadio: (videoId: string) => invoke<Track[]>('get_song_radio', { videoId }),
 
 	getPodcastHome: () => invoke<PodcastHome>('get_podcast_home'),

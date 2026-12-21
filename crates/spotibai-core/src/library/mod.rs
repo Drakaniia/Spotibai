@@ -291,6 +291,15 @@ const MIGRATIONS: &[(i64, &str)] = &[(
     );
     CREATE INDEX idx_local_audio_tracks_added ON local_audio_tracks(added_at DESC);
     "#,
+), (
+    10,
+    r#"
+    CREATE TABLE spotify_track_matches (
+        spotify_id TEXT PRIMARY KEY,
+        track_json TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+    );
+    "#,
 )];
 
 fn now_secs() -> i64 {
@@ -1378,6 +1387,35 @@ fn query_local_playlists(conn: &Connection, imported_only: bool) -> Result<Vec<L
     Ok(rows)
 }
 
+impl LibraryStore {
+    pub fn get_spotify_match(&self, spotify_id: &str) -> Result<Option<Track>, LibraryError> {
+        let conn = self.conn.lock().map_err(|_| LibraryError::LockPoisoned)?;
+        let raw: Option<String> = conn
+            .query_row(
+                "SELECT track_json FROM spotify_track_matches WHERE spotify_id = ?1",
+                params![spotify_id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        match raw {
+            Some(json) => Ok(Some(serde_json::from_str(&json)?)),
+            None => Ok(None),
+        }
+    }
+
+    pub fn put_spotify_match(&self, spotify_id: &str, track: &Track) -> Result<(), LibraryError> {
+        let json = serde_json::to_string(track)?;
+        let conn = self.conn.lock().map_err(|_| LibraryError::LockPoisoned)?;
+        conn.execute(
+            "INSERT INTO spotify_track_matches (spotify_id, track_json, updated_at)
+             VALUES (?1, ?2, ?3)
+             ON CONFLICT(spotify_id) DO UPDATE SET track_json = excluded.track_json, updated_at = excluded.updated_at",
+            params![spotify_id, json, now_secs()],
+        )?;
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1621,5 +1659,14 @@ mod tests {
         assert_eq!(store.get_volume().unwrap(), (1.0, false));
         store.set_volume(-0.5, false).unwrap();
         assert_eq!(store.get_volume().unwrap(), (0.0, false));
+    }
+
+    #[test]
+    fn spotify_match_cache_round_trip() {
+        let store = LibraryStore::open_in_memory().unwrap();
+        assert!(store.get_spotify_match("sp1").unwrap().is_none());
+        let track = sample_track("yt1", "One More Time");
+        store.put_spotify_match("sp1", &track).unwrap();
+        assert_eq!(store.get_spotify_match("sp1").unwrap(), Some(track));
     }
 }

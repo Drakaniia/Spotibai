@@ -3,9 +3,12 @@
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 	import ListMusic from '@lucide/svelte/icons/list-music';
+	import Play from '@lucide/svelte/icons/play';
+	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 	import PageTitle from '$lib/components/PageTitle.svelte';
 	import PageState from '$lib/components/music/PageState.svelte';
 	import { api, type SpotifyLibraryItem, type SpotifySection } from '$lib/ipc';
+	import { player } from '$lib/state/player.svelte';
 	import { spotify } from '$lib/state/spotify.svelte';
 
 	const sections = [
@@ -22,6 +25,7 @@
 	let loading = $state(false);
 	let error = $state<string | null>(null);
 	let openError = $state<string | null>(null);
+	let resolvingId = $state<string | null>(null);
 	let heading = $state<HTMLHeadingElement>();
 	let request = 0;
 
@@ -82,6 +86,27 @@
 			await api.spotifyOpen(item.kind, item.id);
 		} catch (cause) {
 			openError = String(cause);
+		}
+	}
+
+	async function playTrack(item: SpotifyLibraryItem) {
+		if (resolvingId === item.id) return;
+		openError = null;
+		resolvingId = item.id;
+		try {
+			const album = item.album ?? (collection?.kind === 'album' ? collection.title : null);
+			const track = await api.spotifyResolveTrack({
+				spotifyId: item.id,
+				title: item.title,
+				artist: item.subtitle,
+				album,
+				durationSec: item.durationSec ?? null
+			});
+			player.play(track, undefined, collection?.title ?? 'Spotify library');
+		} catch (cause) {
+			openError = String(cause);
+		} finally {
+			if (resolvingId === item.id) resolvingId = null;
 		}
 	}
 
@@ -148,6 +173,21 @@
 						{#if item.kind === 'playlist' || item.kind === 'album'}
 							<button type="button" class="ot-link flex min-h-11 min-w-0 flex-1 items-center gap-3 text-start" onclick={() => void browse(item)}>
 								<ListMusic size={19} class="shrink-0 text-secondary" />
+								<span class="min-w-0">
+									<span class="block truncate type-body-emphasized">{item.title}</span>
+									{#if item.subtitle}<span class="block truncate type-callout text-secondary">{item.subtitle}</span>{/if}
+								</span>
+							</button>
+							<a href={item.url} rel="noreferrer" class="ot-link grid size-11 shrink-0 place-items-center text-secondary" aria-label="Open {item.title} in Spotify" onclick={(event) => void open(event, item)}>
+								<ArrowUpRight size={18} />
+							</a>
+						{:else if item.kind === 'track'}
+							<button type="button" class="ot-link flex min-h-11 min-w-0 flex-1 items-center gap-3 text-start" disabled={resolvingId === item.id} onclick={() => void playTrack(item)}>
+								{#if resolvingId === item.id}
+									<LoaderCircle size={18} class="shrink-0 animate-spin text-key" />
+								{:else}
+									<Play size={18} class="shrink-0 text-secondary" />
+								{/if}
 								<span class="min-w-0">
 									<span class="block truncate type-body-emphasized">{item.title}</span>
 									{#if item.subtitle}<span class="block truncate type-callout text-secondary">{item.subtitle}</span>{/if}

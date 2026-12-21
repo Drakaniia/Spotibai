@@ -47,12 +47,19 @@ pub struct LibraryPage {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct LibraryItem {
     pub id: String,
     pub kind: ResourceKind,
     pub title: String,
     pub subtitle: String,
     pub url: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub album: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub duration_sec: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thumbnail: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -171,12 +178,33 @@ impl LibrarySection {
                 .collect::<Vec<_>>()
                 .join(", "),
         };
+        let album = match kind {
+            ResourceKind::Track => item["album"]["name"].as_str().map(str::to_owned),
+            _ => None,
+        };
+        let duration_sec = match kind {
+            ResourceKind::Track | ResourceKind::Episode => item["duration_ms"]
+                .as_u64()
+                .map(|ms| ((ms + 500) / 1000) as u32)
+                .filter(|sec| *sec > 0),
+            _ => None,
+        };
+        let thumbnail = match kind {
+            ResourceKind::Track => item["album"]["images"][0]["url"].as_str(),
+            ResourceKind::Album | ResourceKind::Playlist | ResourceKind::Episode => {
+                item["images"][0]["url"].as_str()
+            }
+        }
+        .map(str::to_owned);
         Some(LibraryItem {
             id: id.to_owned(),
             kind,
             title,
             subtitle,
             url: kind.url(id).ok()?,
+            album,
+            duration_sec,
+            thumbnail,
         })
     }
 }
