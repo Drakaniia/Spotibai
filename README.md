@@ -1,3 +1,36 @@
+# Spotibai
+
+Spotibai combines a custom music library with Spotify's embedded player. Paste a Spotify link to open a track, album, artist, playlist, episode or show. Use the embedded play control to start audio.
+
+## Listening
+
+- Bookmark music on this device. Guest bookmarks and each signed-in account have separate lists. This session lists items opened since the last sign-in or restart.
+- Set a sleep timer for 15, 30 or 60 minutes. It closes the embed or requests a pause on the selected Connect device. Keep the app open. A suspended device can delay the timer.
+- Sign in with Spotify to search, browse albums and recent plays, manage liked tracks, create private playlists, rename playlists and edit tracks in owned playlists. Access depends on Spotify's permissions for the app and account.
+- Devices lists Spotify Connect targets. Transfers and playback commands require eligible accounts. Queue shows the Spotify Connect queue, separate from the embed. Spotibai never chooses a fallback track.
+
+Spotify controls playback availability, previews and advertising. The authorization flow grants Web API access and does not sign the embedded player into a browser session. Spotify Free cannot guarantee full tracks or ad-free music. Offline audio, custom equalization and synchronized lyrics are unavailable in this player.
+
+## Sign-in setup
+
+The native builds use Spotify authorization code flow with PKCE. Set `SPOTIBAI_SPOTIFY_CLIENT_ID` in the environment or root `.env` before building. A client secret is unnecessary. Register the desktop loopback redirect `http://127.0.0.1:8888/spotify/callback` and Android redirect `https://drakaniia.github.io/Spotibai/spotify-callback.html` in your Spotify app. Set SPOTIBAI_SPOTIFY_DESKTOP_REDIRECT_URI to match an existing registered loopback address. PKCE allows a temporary port if the configured port is busy. Android needs the hosted callback page to forward the response to `com.spotibai.app://spotify/callback`. Add your account to the Spotify development app's user list where required.
+
+## Build
+
+Use the workspace pnpm version, Rust and the Tauri 2 prerequisites for your platform. Android builds also require the Android SDK and NDK.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm check
+pnpm tauri build --debug --no-bundle
+pnpm tauri android build --debug --apk --target aarch64
+```
+
+The original Spotibai screens live in `apps/app/src/routes`. The Spotify tools are under `/spotify`. Desktop sign-in supports a custom loopback URI in **Spotify redirect settings**. Tauri starts in `apps/app/src-tauri/src/player.rs`. Browser development supports pasted links and local bookmarks. Sign-in requires a native build.
+
+<details>
+<summary>Archived documentation for the previous player</summary>
+
 <div align="center">
 
 <img src="docs/assets/logo.png" width="96" alt="Spotibai logo" />
@@ -105,7 +138,7 @@ For tagged GitHub builds, add the public Spotify Web API client ID as `SPOTIBAI_
 
 Register the following redirect URIs in the Spotify developer dashboard.
 
-- Desktop uses `http://127.0.0.1/spotify/callback` without a port. Spotibai picks a free loopback port at sign-in.
+- Desktop uses `http://127.0.0.1:8888/spotify/callback` with an explicit port.
 - Android and iOS use `https://drakaniia.github.io/Spotibai/spotify-callback.html`. Deploy the website before enabling this redirect. To use your own HTTPS host, serve both `spotify-callback` files from `apps/website/static` together and set `SPOTIBAI_SPOTIFY_MOBILE_REDIRECT_URI` to the registered HTML URL.
 
 Development Mode limits access to up to five allowlisted Spotify accounts and requires the app owner to have Premium. A public release needs Spotify’s Extended Quota approval. Confirm the app name and the YouTube Music integration with Spotify before enabling a public release. [Quota modes](https://developer.spotify.com/documentation/web-api/concepts/quota-modes) · [Developer Policy](https://developer.spotify.com/policy)
@@ -136,3 +169,5 @@ The screenshots showcase sample albums, artists, and tracks for demonstration pu
 ## License
 
 Spotibai is licensed under the **GNU General Public License v3.0 or later** (`GPL-3.0-or-later`). See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for details.
+
+</details>
