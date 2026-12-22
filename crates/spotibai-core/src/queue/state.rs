@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
@@ -69,6 +69,9 @@ pub enum QueueStep {
     Stop,
 }
 
+/// Smart Shuffle mixes one radio track in after every this many upcoming songs.
+pub const SMART_MIX_EVERY: usize = 3;
+
 /// Rust-owned playback queue (SPEC §7), backed by the gated `queue::timeline` ordering rules.
 #[derive(Debug, Default)]
 pub struct QueueState {
@@ -77,6 +80,7 @@ pub struct QueueState {
     source_title: String,
     shuffle: bool,
     unshuffled_order: Vec<String>,
+    mixed_ids: HashSet<String>,
     repeat: RepeatMode,
     next_id: u64,
 }
@@ -238,6 +242,7 @@ impl QueueState {
         self.current_index = Some(at);
         self.source_title = source_title;
         self.unshuffled_order.clear();
+        self.mixed_ids.clear();
         if self.shuffle {
             self.apply_shuffle(default_seed());
         }
@@ -258,6 +263,7 @@ impl QueueState {
         self.current_index = Some(0);
         self.source_title = source_title;
         self.unshuffled_order.clear();
+        self.mixed_ids.clear();
         track
     }
 
@@ -338,6 +344,7 @@ impl QueueState {
         }
         let removed_id = self.entries.remove(index).entry_id;
         self.unshuffled_order.retain(|id| id != &removed_id);
+        self.mixed_ids.remove(&removed_id);
 
         let cur = self.current_index?;
         if index < cur {
@@ -431,9 +438,81 @@ impl QueueState {
         if self.shuffle {
             self.apply_shuffle(seed);
         } else {
+            self.drop_mixed();
             self.restore_unshuffled();
         }
         self.shuffle
+    }
+
+    /// Smart Shuffle (ported from Aeri `Queue::mix_in`): interleaves `tracks` into the
+    /// upcoming queue while shuffle is on, one after every `SMART_MIX_EVERY` songs past
+    /// the next track (which may already be loading), skipping duplicates already queued.
+    pub fn mix_in(&mut self, tracks: Vec<Track>) -> usize {
+        let Some(cur) = self.current_index.filter(|_| self.shuffle) else {
+            return 0;
+        };
+        let mut have: HashSet<String> = self
+            .entries
+            .iter()
+            .map(|e| e.track.video_id.clone())
+            .collect();
+        let mut at = cur + 1;
+        let mut added = 0;
+        for track in tracks {
+            if !have.insert(track.video_id.clone()) {
+                continue;
+            }
+            at += SMART_MIX_EVERY;
+            if at > self.entries.len() {
+                break;
+            }
+            let entry_id = self.alloc_id();
+            self.mixed_ids.insert(entry_id.clone());
+            self.entries.insert(
+                at,
+                QueueEntry {
+                    entry_id,
+                    track,
+                    tier: QueueTier::Context,
+                },
+            );
+            at += 1;
+            added += 1;
+        }
+        added
+    }
+
+    /// Whether `entry_id` was inserted by Smart Shuffle (`mix_in`).
+    pub fn is_mixed(&self, entry_id: &str) -> bool {
+        self.mixed_ids.contains(entry_id)
+    }
+
+    /// Removes upcoming Smart Shuffle entries (index > current), keeping already-played
+    /// or currently playing mixed tracks in history.
+    pub fn drop_mixed(&mut self) -> usize {
+        let Some(cur) = self.current_index else {
+            let count = self.mixed_ids.len();
+            self.mixed_ids.clear();
+            return count;
+        };
+        let mixed = std::mem::take(&mut self.mixed_ids);
+        if mixed.is_empty() {
+            return 0;
+        }
+        let mut idx = 0usize;
+        let mut removed = Vec::new();
+        self.entries.retain(|e| {
+            let keep = idx <= cur || !mixed.contains(&e.entry_id);
+            if !keep {
+                removed.push(e.entry_id.clone());
+            }
+            idx += 1;
+            keep
+        });
+        if !removed.is_empty() {
+            self.unshuffled_order.retain(|id| !removed.contains(id));
+        }
+        removed.len()
     }
 
     fn apply_shuffle(&mut self, seed: u64) {
@@ -740,5 +819,55 @@ mod tests {
             .collect();
         assert_eq!(ids, vec!["seed", "a1"]);
         assert_eq!(q.current_index(), Some(1));
+    }
+
+    #[test]
+    fn smart_shuffle_mix_in_and_drop_mixed() {
+        let mut q = QueueState::new();
+        let ctx: Vec<Track> = (0..10).map(|i| track(&format!("c{i}"))).collect();
+        q.play_context(ctx, 0, "Playlist".into());
+
+        // No-op while shuffle is off.
+        assert_eq!(q.mix_in(vec![track("m1"), track("m2")]), 0);
+
+        q.toggle_shuffle_with_seed(7);
+        // c0 is already in queue so it is skipped; m1 at 4, m2 at 8, m3 at 12.
+        assert_eq!(q.mix_in(vec![track("c0"), track("m1"), track("m2"), track("m3"), track("m4")]), 3);
+        let snap = q.snapshot();
+        assert_eq!(snap.entries.len(), 13);
+        assert_eq!(snap.entries[4].track.video_id, "m1");
+        assert!(q.is_mixed(&snap.entries[4].entry_id));
+        assert_eq!(snap.entries[8].track.video_id, "m2");
+        assert!(q.is_mixed(&snap.entries[8].entry_id));
+        assert_eq!(snap.entries[12].track.video_id, "m3");
+        assert!(q.is_mixed(&snap.entries[12].entry_id));
+
+        // Turning shuffle off drops upcoming mixed tracks and restores original order.
+        q.toggle_shuffle_with_seed(7);
+        let restored: Vec<String> = q
+            .snapshot()
+            .entries
+            .into_iter()
+            .map(|e| e.track.video_id)
+            .collect();
+        let expected: Vec<String> = (0..10).map(|i| format!("c{i}")).collect();
+        assert_eq!(restored, expected);
+    }
+
+    #[test]
+    fn drop_mixed_keeps_current_or_played_mixed_track() {
+        let mut q = QueueState::new();
+        let ctx: Vec<Track> = (0..6).map(|i| track(&format!("c{i}"))).collect();
+        q.play_context(ctx, 0, "Playlist".into());
+        q.toggle_shuffle_with_seed(11);
+        assert_eq!(q.mix_in(vec![track("m1")]), 1);
+
+        // Advance onto m1 at index 4, then drop_mixed must keep it.
+        for _ in 0..4 {
+            assert!(matches!(q.next(true), QueueStep::Play { .. }));
+        }
+        assert_eq!(q.current_track().unwrap().video_id, "m1");
+        assert_eq!(q.drop_mixed(), 0);
+        assert_eq!(q.current_track().unwrap().video_id, "m1");
     }
 }
