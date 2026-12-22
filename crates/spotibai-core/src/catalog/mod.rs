@@ -106,7 +106,7 @@ impl CatalogService {
 
     pub async fn search(&self, query: &str) -> Result<SearchResults, InnertubeError> {
         let resp = self.client.search_raw(query, None).await?;
-        Ok(parser::parse_search(&resp))
+        Ok(parser::parse_search_for_query(&resp, query))
     }
 
     pub async fn suggestions(&self, input: &str) -> Result<Suggestions, InnertubeError> {

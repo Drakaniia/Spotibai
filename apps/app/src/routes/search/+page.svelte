@@ -119,9 +119,9 @@
 		const shelf = (title: string, items: MusicItem[], layout: Shelf['layout']): Shelf | null =>
 			items.length ? { title, strapline: null, layout, items, seeAll: null } : null;
 		return [
-			shelf('Artists', results.artists, 'circle'),
-			shelf('Albums', results.albums, 'square'),
 			shelf('Songs', results.songs, 'tracks'),
+			shelf('Albums', results.albums, 'square'),
+			shelf('Artists', results.artists, 'circle'),
 			shelf('Playlists', results.playlists, 'square'),
 			shelf('Videos', results.videos, 'video')
 		].filter((x): x is Shelf => !!x);

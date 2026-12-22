@@ -1058,6 +1058,61 @@ fn parse_card_shelf_item(card: &Value) -> Option<MusicItem> {
 }
 
 pub fn parse_search(resp: &Value) -> SearchResults {
+    parse_search_for_query(resp, "")
+}
+
+fn is_profile_item(page_type: &str, subtitle: &str) -> bool {
+    if page_type.contains("USER_CHANNEL") {
+        return true;
+    }
+    subtitle
+        .split(" • ")
+        .next()
+        .is_some_and(|first| first.trim().eq_ignore_ascii_case("profile"))
+}
+
+fn normalize_search_text(text: &str) -> String {
+    text.to_ascii_lowercase()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn search_relevance_score(item: &MusicItem, query_norm: &str, query_tokens: &[&str], is_profile: bool, is_card_shelf: bool) -> i32 {
+    let kind_weight = match item.kind {
+        ItemKind::Song => 40,
+        ItemKind::Album => 30,
+        ItemKind::Artist if is_profile => -40,
+        ItemKind::Artist => 20,
+        ItemKind::Video => 12,
+        ItemKind::Playlist => 8,
+        _ => 0,
+    };
+
+    let title_score = if query_norm.is_empty() {
+        0
+    } else {
+        let title_norm = normalize_search_text(&item.title);
+        if title_norm == query_norm {
+            100
+        } else if title_norm.starts_with(query_norm) {
+            50
+        } else if title_norm.contains(query_norm) {
+            35
+        } else if !query_tokens.is_empty() {
+            let matched = query_tokens.iter().filter(|t| title_norm.contains(*t)).count();
+            ((matched * 20) / query_tokens.len()) as i32
+        } else {
+            0
+        }
+    };
+
+    // Only boost card shelf for non-profile items so a YTM profile card does not displace songs.
+    let card_boost = if is_card_shelf && !is_profile { 10 } else { 0 };
+    kind_weight + title_score + card_boost
+}
+
+pub fn parse_search_for_query(resp: &Value, query: &str) -> SearchResults {
     let mut results = SearchResults {
         top: Vec::new(),
         songs: Vec::new(),
@@ -1067,14 +1122,21 @@ pub fn parse_search(resp: &Value) -> SearchResults {
         videos: Vec::new(),
     };
     let mut seen = HashSet::new();
+    let mut card_shelf_ids = HashSet::new();
+    let mut profile_ids = HashSet::new();
+    let mut candidates: Vec<MusicItem> = Vec::new();
 
-    let mut push_item = |item: MusicItem, is_top: bool| {
-        if is_top && !results.top.iter().any(|t| t.id == item.id) {
-            results.top.push(item.clone());
+    let mut push_item = |item: MusicItem, is_top: bool, is_profile: bool| {
+        if is_top {
+            card_shelf_ids.insert(item.id.clone());
+        }
+        if is_profile {
+            profile_ids.insert(item.id.clone());
         }
         if !seen.insert(item.id.clone()) {
             return;
         }
+        candidates.push(item.clone());
         match item.kind {
             ItemKind::Song => results.songs.push(item),
             ItemKind::Artist => results.artists.push(item),
@@ -1105,13 +1167,17 @@ pub fn parse_search(resp: &Value) -> SearchResults {
             .unwrap_or_default();
 
         if let Some(top_item) = parse_card_shelf_item(card) {
-            push_item(top_item, true);
+            let pt = page_type_of(card.pointer("/onTap/browseEndpoint"));
+            let is_profile = top_item.kind == ItemKind::Artist && is_profile_item(pt, &top_item.subtitle);
+            push_item(top_item, true, is_profile);
         }
         let mut inner = Vec::new();
         collect_renderers(card, "musicResponsiveListItemRenderer", &mut inner);
         for r in inner {
             if let Some(item) = parse_responsive_music_item(r, &card_credit) {
-                push_item(item, false);
+                let pt = page_type_of(r.pointer("/navigationEndpoint/browseEndpoint"));
+                let is_profile = item.kind == ItemKind::Artist && is_profile_item(pt, &item.subtitle);
+                push_item(item, false, is_profile);
             }
         }
     }
@@ -1121,29 +1187,38 @@ pub fn parse_search(resp: &Value) -> SearchResults {
     collect_renderers(resp, "musicResponsiveListItemRenderer", &mut rows);
     for r in rows {
         if let Some(item) = parse_responsive_music_item(r, &empty) {
-            push_item(item, false);
+            let pt = page_type_of(r.pointer("/navigationEndpoint/browseEndpoint"));
+            let is_profile = item.kind == ItemKind::Artist && is_profile_item(pt, &item.subtitle);
+            push_item(item, false, is_profile);
         }
     }
 
-    // Top results: card shelf + leading item from each category (up to 6), matching mappers.ts.
-    let leaders: Vec<MusicItem> = [
-        results.songs.first(),
-        results.albums.first(),
-        results.artists.first(),
-        results.playlists.first(),
-    ]
-    .into_iter()
-    .flatten()
-    .cloned()
-    .collect();
-    for item in leaders {
-        if results.top.len() >= 6 {
-            break;
-        }
-        if !results.top.iter().any(|t| t.id == item.id) {
-            results.top.push(item);
-        }
-    }
+    // Keep verified/real artists ahead of UC... user profiles.
+    results
+        .artists
+        .sort_by_key(|a| profile_ids.contains(&a.id));
+
+    // Rank top results by relevance and prefer audio (songs/albums) over playlists/profiles.
+    let query_norm = normalize_search_text(query);
+    let query_tokens: Vec<&str> = query_norm.split_whitespace().collect();
+    let mut scored: Vec<(i32, MusicItem)> = candidates
+        .into_iter()
+        .map(|item| {
+            let is_profile = profile_ids.contains(&item.id);
+            let is_card = card_shelf_ids.contains(&item.id);
+            let score = search_relevance_score(&item, &query_norm, &query_tokens, is_profile, is_card);
+            (score, item)
+        })
+        .collect();
+    scored.sort_by(|a, b| b.0.cmp(&a.0));
+
+    let has_non_profile = scored.iter().any(|(_, item)| !profile_ids.contains(&item.id));
+    results.top = scored
+        .into_iter()
+        .filter(|(_, item)| !has_non_profile || !profile_ids.contains(&item.id))
+        .take(6)
+        .map(|(_, item)| item)
+        .collect();
 
     results
 }
@@ -1672,5 +1747,109 @@ mod tests {
         assert_eq!(items[0].id, "VLPL123");
         assert_eq!(items[0].kind, ItemKind::Playlist);
         assert_eq!(cont.as_deref(), Some("tok_next_1"));
+    }
+
+    #[test]
+    fn search_ranks_matching_song_above_profile_and_playlist() {
+        let resp = json!({
+            "contents": {
+                "tabbedSearchResultsRenderer": {
+                    "tabs": [{
+                        "tabRenderer": {
+                            "content": {
+                                "sectionListRenderer": {
+                                    "contents": [
+                                        {
+                                            "musicCardShelfRenderer": {
+                                                "title": { "runs": [{ "text": "Audit" }] },
+                                                "subtitle": { "runs": [{ "text": "Profile • @audit" }] },
+                                                "onTap": {
+                                                    "browseEndpoint": {
+                                                        "browseId": "UC_profile_1",
+                                                        "browseEndpointContextSupportedConfigs": {
+                                                            "browseEndpointContextMusicConfig": {
+                                                                "pageType": "MUSIC_PAGE_TYPE_USER_CHANNEL"
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "musicShelfRenderer": {
+                                                "contents": [
+                                                    {
+                                                        "musicResponsiveListItemRenderer": {
+                                                            "flexColumns": [
+                                                                { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [{ "text": "Audit Playlist" }] } } },
+                                                                { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [{ "text": "Playlist • User" }] } } }
+                                                            ],
+                                                            "navigationEndpoint": {
+                                                                "browseEndpoint": {
+                                                                    "browseId": "VLPL_audit",
+                                                                    "browseEndpointContextSupportedConfigs": {
+                                                                        "browseEndpointContextMusicConfig": {
+                                                                            "pageType": "MUSIC_PAGE_TYPE_PLAYLIST"
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "musicResponsiveListItemRenderer": {
+                                                            "flexColumns": [
+                                                                { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [{ "text": "Audit" }] } } },
+                                                                { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [{ "text": "Song • Some Artist • 3:10" }] } } }
+                                                            ],
+                                                            "overlay": {
+                                                                "musicItemThumbnailOverlayRenderer": {
+                                                                    "content": {
+                                                                        "musicPlayButtonRenderer": {
+                                                                            "playNavigationEndpoint": {
+                                                                                "watchEndpoint": { "videoId": "vid_audit" }
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "musicResponsiveListItemRenderer": {
+                                                            "flexColumns": [
+                                                                { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [{ "text": "Audit Band" }] } } },
+                                                                { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [{ "text": "Artist • 1K monthly audience" }] } } }
+                                                            ],
+                                                            "navigationEndpoint": {
+                                                                "browseEndpoint": {
+                                                                    "browseId": "UC_artist_1",
+                                                                    "browseEndpointContextSupportedConfigs": {
+                                                                        "browseEndpointContextMusicConfig": {
+                                                                            "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }]
+                }
+            }
+        });
+
+        let results = parse_search_for_query(&resp, "audit");
+        assert_eq!(results.top[0].id, "vid_audit");
+        assert_eq!(results.top[0].kind, ItemKind::Song);
+        assert!(!results.top.iter().any(|i| i.id == "UC_profile_1"));
+        assert_eq!(results.artists[0].id, "UC_artist_1");
+        assert_eq!(results.artists[1].id, "UC_profile_1");
     }
 }
