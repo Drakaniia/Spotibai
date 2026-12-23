@@ -152,6 +152,7 @@ impl PlaybackController {
         }
         self.emit_both();
         self.sync_navigation().await;
+        self.maybe_prefetch_next();
         Ok(())
     }
 
@@ -163,6 +164,7 @@ impl PlaybackController {
         self.emit_both();
         self.sync_navigation().await;
         self.maybe_fill_autoplay();
+        self.maybe_prefetch_next();
         Ok(())
     }
 

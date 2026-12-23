@@ -105,6 +105,7 @@ impl PlaybackController {
             if let Some(snap) = queue_snap {
                 ctrl.emit_queue(snap);
                 ctrl.sync_navigation().await;
+                ctrl.maybe_prefetch_next();
             }
         });
     }

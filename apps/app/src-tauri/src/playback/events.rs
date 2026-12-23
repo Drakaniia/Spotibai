@@ -11,6 +11,9 @@ impl PlaybackController {
                 QueueStep::Play { track, .. } => {
                     st.playback_gen += 1;
                     st.ended_gen = None;
+                    if !auto_advance {
+                        st.crossfade_gen = None;
+                    }
                     st.retried_this_track = false;
                     st.playing = false;
                     st.buffering = true;
@@ -30,6 +33,23 @@ impl PlaybackController {
         match action {
             Ok(Some((track, gen_id))) => {
                 self.emit_both();
+                if !auto_advance {
+                    // Stop the old track immediately so a manual Next never feels ignored while resolving.
+                    let has_fast = self
+                        .inner
+                        .downloads
+                        .resolve_local_audio_with_origin(&track.video_id)
+                        .is_some()
+                        || self
+                            .inner
+                            .state
+                            .lock()
+                            .unwrap()
+                            .has_fresh_prefetch(&track.video_id);
+                    if !has_fast {
+                        let _ = self.inner.app.player().pause().await;
+                    }
+                }
                 self.spawn_resolve_and_play(gen_id, track, None, false);
                 self.maybe_fill_autoplay();
             }
@@ -139,6 +159,20 @@ impl PlaybackController {
                 {
                     let info = probe_audio_file(std::path::Path::new(&local_path), origin);
                     Ok((local_url, Default::default(), false, info))
+                } else if let Some(s) = ctrl
+                    .inner
+                    .state
+                    .lock()
+                    .unwrap()
+                    .take_prefetched_stream(&track.video_id)
+                {
+                    let info = AudioInfo::from_stream(&s, "Stream");
+                    ctrl.inner.downloads.cache_stream_background(
+                        track.video_id.clone(),
+                        s.url.clone(),
+                        s.headers.clone(),
+                    );
+                    Ok((s.url, s.headers, false, info))
                 } else {
                     let po_token = ctrl.inner.state.lock().unwrap().po_token.clone();
                     match ctrl
@@ -172,7 +206,11 @@ impl PlaybackController {
                     }
                 }
             } else {
-                let po_token = ctrl.inner.state.lock().unwrap().po_token.clone();
+                let po_token = {
+                    let mut st = ctrl.inner.state.lock().unwrap();
+                    st.prefetched_streams.remove(&track.video_id);
+                    st.po_token.clone()
+                };
                 ctrl.inner
                     .innertube
                     .resolve_stream_with(&track.video_id, po_token.as_ref(), stream_quality)
@@ -184,8 +222,13 @@ impl PlaybackController {
             };
 
             let (nav, still_current, crossfade_ms) = {
-                let st = ctrl.inner.state.lock().unwrap();
-                let crossfade_ms = (st.crossfade_gen == Some(gen_id)).then_some(st.crossfade_ms);
+                let mut st = ctrl.inner.state.lock().unwrap();
+                let crossfade_ms = if st.crossfade_gen == Some(gen_id) {
+                    st.crossfade_gen = None;
+                    Some(st.crossfade_ms)
+                } else {
+                    None
+                };
                 (st.nav(), st.playback_gen == gen_id, crossfade_ms)
             };
             if !still_current {
@@ -233,6 +276,8 @@ impl PlaybackController {
                             format!("player error: {err}"),
                         )
                         .await;
+                    } else {
+                        ctrl.maybe_prefetch_next();
                     }
                 }
                 Err(err) => {
@@ -243,6 +288,53 @@ impl PlaybackController {
                     )
                     .await;
                 }
+            }
+        });
+    }
+
+    pub(super) fn maybe_prefetch_next(&self) {
+        let (video_id, po_token) = {
+            let mut st = self.inner.state.lock().unwrap();
+            let Some(next) = st.queue.peek_next() else {
+                return;
+            };
+            if next.source.is_some() || is_radio_id(&next.video_id) {
+                return;
+            }
+            let id = next.video_id.clone();
+            if st.has_fresh_prefetch(&id) || st.prefetching_ids.contains(&id) {
+                return;
+            }
+            if self
+                .inner
+                .downloads
+                .resolve_local_audio_with_origin(&id)
+                .is_some()
+            {
+                return;
+            }
+            st.prefetching_ids.insert(id.clone());
+            (id, st.po_token.clone())
+        };
+
+        let ctrl = self.clone();
+        let quality = self.inner.downloads.active_stream_quality();
+        tauri::async_runtime::spawn(async move {
+            let res = ctrl
+                .inner
+                .innertube
+                .resolve_stream_with(&video_id, po_token.as_ref(), quality)
+                .await;
+            let mut st = ctrl.inner.state.lock().unwrap();
+            st.prefetching_ids.remove(&video_id);
+            if let Ok(stream) = res {
+                let url = stream.url.clone();
+                let headers = stream.headers.clone();
+                st.store_prefetched_stream(video_id.clone(), stream);
+                drop(st);
+                ctrl.inner
+                    .downloads
+                    .cache_stream_background(video_id, url, headers);
             }
         });
     }

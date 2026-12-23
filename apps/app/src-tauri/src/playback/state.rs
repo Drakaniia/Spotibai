@@ -54,6 +54,11 @@ pub(super) struct PlaybackState {
     pub(super) active_episode: Option<PodcastEpisode>,
     pub(super) last_saved_progress_ms: i64,
     pub(super) recorder: ListenRecorder,
+    pub(super) prefetched_streams: std::collections::HashMap<
+        String,
+        (spotibai_core::innertube::ResolvedStream, std::time::Instant),
+    >,
+    pub(super) prefetching_ids: std::collections::HashSet<String>,
 }
 
 impl Default for PlaybackState {
@@ -80,6 +85,8 @@ impl Default for PlaybackState {
             active_episode: None,
             last_saved_progress_ms: 0,
             recorder: ListenRecorder::new(),
+            prefetched_streams: std::collections::HashMap::new(),
+            prefetching_ids: std::collections::HashSet::new(),
         }
     }
 }
@@ -99,7 +106,45 @@ pub(super) enum FailureRecovery {
     Stop,
 }
 
+const PREFETCH_TTL: std::time::Duration = std::time::Duration::from_secs(20 * 60);
+const PREFETCH_MAX_ENTRIES: usize = 12;
+
 impl PlaybackState {
+    pub(super) fn take_prefetched_stream(
+        &mut self,
+        video_id: &str,
+    ) -> Option<spotibai_core::innertube::ResolvedStream> {
+        let (stream, at) = self.prefetched_streams.remove(video_id)?;
+        (at.elapsed() < PREFETCH_TTL).then_some(stream)
+    }
+
+    pub(super) fn has_fresh_prefetch(&self, video_id: &str) -> bool {
+        self.prefetched_streams
+            .get(video_id)
+            .is_some_and(|(_, at)| at.elapsed() < PREFETCH_TTL)
+    }
+
+    pub(super) fn store_prefetched_stream(
+        &mut self,
+        video_id: String,
+        stream: spotibai_core::innertube::ResolvedStream,
+    ) {
+        self.prefetched_streams
+            .retain(|_, (_, at)| at.elapsed() < PREFETCH_TTL);
+        if self.prefetched_streams.len() >= PREFETCH_MAX_ENTRIES {
+            if let Some(oldest) = self
+                .prefetched_streams
+                .iter()
+                .min_by_key(|(_, (_, at))| *at)
+                .map(|(k, _)| k.clone())
+            {
+                self.prefetched_streams.remove(&oldest);
+            }
+        }
+        self.prefetched_streams
+            .insert(video_id, (stream, std::time::Instant::now()));
+    }
+
     fn is_podcast(&self) -> bool {
         self.queue
             .current_track()
@@ -330,5 +375,37 @@ mod tests {
             FailureRecovery::Ignore
         );
         assert_eq!(st.error.as_deref(), Some("HTTP 403"));
+    }
+
+    #[test]
+    fn prefetch_cache_returns_fresh_entry_once_and_caps_size() {
+        let make_stream = |id: &str| spotibai_core::innertube::ResolvedStream {
+            video_id: id.into(),
+            url: format!("https://example.invalid/{id}"),
+            kbps: 160,
+            mime_type: "audio/webm".into(),
+            client_name: "TEST".into(),
+            headers: Default::default(),
+            used_po_token: false,
+            itag: Some(251),
+            loudness_db: None,
+            sample_rate: Some(48000),
+            channels: Some(2),
+            codec: Some("opus".into()),
+            approx_duration_ms: None,
+            content_length: None,
+        };
+        let mut st = PlaybackState::default();
+        st.store_prefetched_stream("a".into(), make_stream("a"));
+        assert!(st.has_fresh_prefetch("a"));
+        assert_eq!(st.take_prefetched_stream("a").unwrap().video_id, "a");
+        assert!(st.take_prefetched_stream("a").is_none());
+
+        for i in 0..=PREFETCH_MAX_ENTRIES {
+            let id = format!("t{i}");
+            st.store_prefetched_stream(id.clone(), make_stream(&id));
+        }
+        assert_eq!(st.prefetched_streams.len(), PREFETCH_MAX_ENTRIES);
+        assert!(st.take_prefetched_stream("t0").is_none());
     }
 }

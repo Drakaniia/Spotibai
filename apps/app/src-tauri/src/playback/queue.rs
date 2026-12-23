@@ -184,9 +184,24 @@ impl PlaybackController {
         }
     }
 
-    pub async fn enqueue(&self, track: Track, play_next: bool) -> Result<(), String> {
+    pub async fn enqueue(&self, mut track: Track, play_next: bool) -> Result<(), String> {
+        // Home tracks arrive without a duration; fill it from downloads or the queue (#1262).
+        if track.duration_sec.is_none() {
+            if let Ok(Some(dl)) = self.inner.library.get_download(&track.video_id) {
+                track.duration_sec = dl.track.duration_sec;
+            }
+        }
         let started = {
             let mut st = self.inner.state.lock().unwrap();
+            if track.duration_sec.is_none() {
+                track.duration_sec = st
+                    .queue
+                    .snapshot()
+                    .entries
+                    .into_iter()
+                    .find(|e| e.track.video_id == track.video_id && e.track.duration_sec.is_some())
+                    .and_then(|e| e.track.duration_sec);
+            }
             if let Some(first) = st.queue.enqueue(track, play_next) {
                 st.playback_gen += 1;
                 st.ended_gen = None;
@@ -206,6 +221,7 @@ impl PlaybackController {
             self.spawn_resolve_and_play(gen_id, first, None, false);
         } else {
             self.sync_navigation().await;
+            self.maybe_prefetch_next();
         }
         Ok(())
     }

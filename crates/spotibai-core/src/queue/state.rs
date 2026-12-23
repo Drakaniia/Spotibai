@@ -129,6 +129,17 @@ impl QueueState {
         }
     }
 
+    pub fn peek_next(&self) -> Option<&Track> {
+        let cur = self.current_index?;
+        if cur + 1 < self.entries.len() {
+            return self.entries.get(cur + 1).map(|e| &e.track);
+        }
+        if self.repeat == RepeatMode::All {
+            return self.entries.first().map(|e| &e.track);
+        }
+        None
+    }
+
     pub fn has_previous(&self) -> bool {
         self.current_index.is_some()
     }
