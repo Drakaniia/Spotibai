@@ -60,6 +60,12 @@
 	<h3 class={settingsUi.sectionHeader}>Now Playing</h3>
 	<section class={settingsUi.group} aria-label="Now Playing">
 		<Toggle
+			label="Quality beside song name"
+			detail="Move the audio quality pill next to the title in Now Playing and the player bar."
+			checked={settings.qualityBesideTitle}
+			onchange={(v) => settings.setQualityBesideTitle(v)}
+		/>
+		<Toggle
 			label="Animations"
 			detail="The moving mesh, the player's waves and page motion. Your system's reduced-motion setting also applies."
 			checked={!settings.reducedMotion}

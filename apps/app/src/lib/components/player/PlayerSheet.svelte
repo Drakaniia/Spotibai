@@ -479,20 +479,31 @@
 							<div class="ot-swap-in flex min-w-0 flex-1 items-center {column ? 'gap-2 md:gap-3' : 'gap-3'}">
 								<!-- The title opens the album, each credited name its artist. -->
 								<div class="flex min-w-0 flex-1 flex-col gap-0.5">
-									{#if track.album?.id}
-										<a
-											href="/album/{encodeURIComponent(track.album.id)}"
-											class="ot-link min-w-0 max-w-full self-start truncate {column
-												? 'type-[600_16px/20px] md:type-[600_19px/24px]'
-												: 'type-[600_19px/24px]'}"
-										>{track.title}</a>
-									{:else}
-										<span
-											class="min-w-0 truncate {column
-												? 'type-[600_16px/20px] md:type-[600_19px/24px]'
-												: 'type-[600_19px/24px]'}"
-										>{track.title}</span>
-									{/if}
+									<div class="flex min-w-0 items-center gap-2">
+										{#if track.album?.id}
+											<a
+												href="/album/{encodeURIComponent(track.album.id)}"
+												class="ot-link min-w-0 truncate {column
+													? 'type-[600_16px/20px] md:type-[600_19px/24px]'
+													: 'type-[600_19px/24px]'}"
+											>{track.title}</a>
+										{:else}
+											<span
+												class="min-w-0 truncate {column
+													? 'type-[600_16px/20px] md:type-[600_19px/24px]'
+													: 'type-[600_19px/24px]'}"
+											>{track.title}</span>
+										{/if}
+										{#if player.audioBadge && settings.qualityBesideTitle}
+											<span
+												class="flex-none inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide {player.audioBadge.lossless
+													? 'bg-key/20 text-key ring-1 ring-key/40'
+													: 'bg-quinary text-secondary'}"
+											>
+												{player.audioBadge.lossless ? 'Lossless · ' : ''}{player.audioBadge.label}
+											</span>
+										{/if}
+									</div>
 									<span class="truncate text-secondary {column ? 'type-callout md:type-title-3' : 'type-title-3'}">
 										{#each track.artists as artist, i (`${artist.id}-${i}`)}
 											{#if i > 0}{', '}{/if}
@@ -537,7 +548,7 @@
 					{#if player.error}
 						<p role="status" aria-live="polite" class="mt-2 truncate type-callout text-red">{player.error}</p>
 					{/if}
-					{#if player.audioBadge}
+					{#if player.audioBadge && !settings.qualityBesideTitle}
 						<div class="mt-2 flex justify-center" data-morph-fade>
 							<span
 								class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold tracking-wide {player.audioBadge.lossless

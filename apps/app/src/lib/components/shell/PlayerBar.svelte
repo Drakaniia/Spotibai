@@ -6,6 +6,7 @@
 	import { contextMenu } from '$lib/state/contextMenu.svelte';
 	import { library } from '$lib/state/library.svelte';
 	import { player } from '$lib/state/player.svelte';
+	import { settings } from '$lib/state/settings.svelte';
 	import Artwork from '../Artwork.svelte';
 	import BackwardIcon from '../icons/BackwardIcon.svelte';
 	import ForwardIcon from '../icons/ForwardIcon.svelte';
@@ -59,15 +60,26 @@
 				<Artwork src={track.thumbnail} width={48} radius="10px" />
 			</button>
 			<div class="flex min-w-0 flex-1 flex-col">
-				{#if track.album?.id}
-					<a href="/album/{encodeURIComponent(track.album.id)}" class="ot-link truncate text-[13px] font-semibold text-primary">
-						{track.title}
-					</a>
-				{:else}
-					<button class="truncate text-left text-[13px] font-semibold text-primary hover:underline" onclick={() => (player.expanded = true)}>
-						{track.title}
-					</button>
-				{/if}
+				<div class="flex min-w-0 items-center gap-1.5">
+					{#if track.album?.id}
+						<a href="/album/{encodeURIComponent(track.album.id)}" class="ot-link min-w-0 truncate text-[13px] font-semibold text-primary">
+							{track.title}
+						</a>
+					{:else}
+						<button class="min-w-0 truncate text-left text-[13px] font-semibold text-primary hover:underline" onclick={() => (player.expanded = true)}>
+							{track.title}
+						</button>
+					{/if}
+					{#if player.audioBadge && settings.qualityBesideTitle}
+						<span
+							class="flex-none rounded px-1.5 py-px text-[10px] font-semibold tracking-wide {player.audioBadge.lossless
+								? 'bg-key/15 text-key'
+								: 'bg-quinary text-tertiary'}"
+						>
+							{player.audioBadge.lossless ? 'Lossless · ' : ''}{player.audioBadge.label}
+						</span>
+					{/if}
+				</div>
 				<span class="truncate text-[12px] {player.error ? 'text-red' : 'text-secondary'}" title={player.error ?? undefined}>
 					{#if player.error}
 						{player.error}
@@ -80,7 +92,7 @@
 						{/each}
 					{/if}
 				</span>
-				{#if player.audioBadge}
+				{#if player.audioBadge && !settings.qualityBesideTitle}
 					<span
 						class="mt-0.5 self-start rounded px-1.5 py-px text-[10px] font-semibold tracking-wide {player.audioBadge.lossless
 							? 'bg-key/15 text-key'

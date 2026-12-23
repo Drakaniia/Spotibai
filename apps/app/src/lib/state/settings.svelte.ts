@@ -85,6 +85,8 @@ export interface PersistedSettings {
 	lyricsDisabled: string[];
 	wordHighlight: boolean;
 	lyricsLargeText: boolean;
+	/** Show audio quality pill beside the song title instead of below/above controls. */
+	qualityBesideTitle: boolean;
 	autoplay: boolean;
 	crossfade: boolean;
 	crossfadeSec: number;
@@ -112,6 +114,7 @@ export function defaultSettings(): PersistedSettings {
 		lyricsDisabled: [],
 		wordHighlight: true,
 		lyricsLargeText: false,
+		qualityBesideTitle: false,
 		autoplay: true,
 		crossfade: false,
 		crossfadeSec: 6
@@ -186,6 +189,10 @@ function loadFromStorage(): PersistedSettings {
 				typeof parsed.lyricsLargeText === 'boolean'
 					? parsed.lyricsLargeText
 					: base.lyricsLargeText,
+			qualityBesideTitle:
+				typeof parsed.qualityBesideTitle === 'boolean'
+					? parsed.qualityBesideTitle
+					: base.qualityBesideTitle,
 			autoplay: typeof parsed.autoplay === 'boolean' ? parsed.autoplay : base.autoplay,
 			crossfade: typeof parsed.crossfade === 'boolean' ? parsed.crossfade : base.crossfade,
 			crossfadeSec: clampCrossfadeSec(parsed.crossfadeSec)
@@ -212,6 +219,7 @@ export class SettingsState {
 	lyricsDisabled = $state<string[]>([]);
 	wordHighlight = $state(true);
 	lyricsLargeText = $state(false);
+	qualityBesideTitle = $state(false);
 	autoplay = $state(true);
 	crossfade = $state(false);
 	crossfadeSec = $state(6);
@@ -238,6 +246,7 @@ export class SettingsState {
 		this.lyricsDisabled = s.lyricsDisabled;
 		this.wordHighlight = s.wordHighlight;
 		this.lyricsLargeText = s.lyricsLargeText;
+		this.qualityBesideTitle = s.qualityBesideTitle;
 		this.autoplay = s.autoplay;
 		this.crossfade = s.crossfade;
 		this.crossfadeSec = s.crossfadeSec;
@@ -262,6 +271,7 @@ export class SettingsState {
 			lyricsDisabled: [...this.lyricsDisabled],
 			wordHighlight: this.wordHighlight,
 			lyricsLargeText: this.lyricsLargeText,
+			qualityBesideTitle: this.qualityBesideTitle,
 			autoplay: this.autoplay,
 			crossfade: this.crossfade,
 			crossfadeSec: this.crossfadeSec
@@ -348,6 +358,11 @@ export class SettingsState {
 
 	setLyricsLargeText(value: boolean) {
 		this.lyricsLargeText = value;
+		this.#save();
+	}
+
+	setQualityBesideTitle(value: boolean) {
+		this.qualityBesideTitle = value;
 		this.#save();
 	}
 
