@@ -8,6 +8,8 @@ pub mod potoken;
 pub mod walk;
 
 use std::collections::{BTreeMap, HashSet};
+use std::net::{IpAddr, Ipv6Addr};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -22,12 +24,44 @@ use thiserror::Error;
 use tokio::sync::{Mutex, RwLock};
 
 use crate::innertube::clients::{
-    MUSIC_BASE, MUSIC_ORIGIN, PlayerClient, STREAM_CLIENTS, WEB_REMIX, WEB_USER_AGENT,
+    MUSIC_BASE, MUSIC_ORIGIN, PlayerClient, STREAM_CLIENTS, TVHTML5, WEB_REMIX, WEB_USER_AGENT,
 };
 use crate::innertube::potoken::PoTokenPair;
 
 const PROBE_RANGE_BYTES: usize = 64 * 1024;
 const PROBE_READ_BYTES: usize = 16 * 1024;
+const TV_COOLDOWN_SECS: u64 = 10 * 60;
+
+/// Returns true when YouTube's playability reason looks like an IP/VPN refusal or bot check.
+pub(crate) fn is_vpn_refusal(reason: &str) -> bool {
+    let lower = reason.to_ascii_lowercase();
+    lower.contains("confirm you're not a bot")
+        || lower.contains("confirm you’re not a bot")
+        || lower.contains("not a bot")
+        || lower.contains("this video is not available")
+        || lower.contains("not made this video available in your country")
+        || lower.contains("not available in your country")
+        || lower.contains("sign in to confirm")
+}
+
+fn vpn_refusal_message(signed_in: bool) -> &'static str {
+    if signed_in {
+        "YouTube is refusing this connection. If you're on a VPN, try turning it off."
+    } else {
+        "YouTube is refusing this connection. If you're on a VPN, try turning it off. Signing in may help too."
+    }
+}
+
+fn now_secs() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs()
+}
+
+fn tv_in_cooldown(until: u64, now: u64) -> bool {
+    until > now
+}
 
 #[derive(Debug, Error)]
 pub enum InnertubeError {
@@ -145,7 +179,11 @@ pub(crate) struct SessionScope {
 #[derive(Clone)]
 pub struct InnertubeClient {
     http: Client,
+    http_v6: Option<Client>,
     prober: Client,
+    prober_v6: Option<Client>,
+    prefer_ipv6: Arc<AtomicBool>,
+    tv_cooldown_until: Arc<AtomicU64>,
     visitor_data: Arc<RwLock<Option<String>>>,
     /// Separate www.youtube.com/sw.js_data visitorData for /player so WEB_REMIX browse/auth doesn't trigger FAILED_PRECONDITION.
     player_visitor_data: Arc<RwLock<Option<String>>>,
@@ -169,14 +207,30 @@ impl InnertubeClient {
             .timeout(Duration::from_secs(20))
             .build()
             .expect("reqwest client build");
+        let http_v6 = Client::builder()
+            .local_address(IpAddr::V6(Ipv6Addr::UNSPECIFIED))
+            .connect_timeout(Duration::from_secs(10))
+            .timeout(Duration::from_secs(15))
+            .build()
+            .ok();
         let prober = Client::builder()
             .connect_timeout(Duration::from_secs(10))
             .timeout(Duration::from_secs(10))
             .build()
             .expect("reqwest prober build");
+        let prober_v6 = Client::builder()
+            .local_address(IpAddr::V6(Ipv6Addr::UNSPECIFIED))
+            .connect_timeout(Duration::from_secs(10))
+            .timeout(Duration::from_secs(10))
+            .build()
+            .ok();
         Self {
             http,
+            http_v6,
             prober,
+            prober_v6,
+            prefer_ipv6: Arc::new(AtomicBool::new(false)),
+            tv_cooldown_until: Arc::new(AtomicU64::new(0)),
             visitor_data: Arc::new(RwLock::new(None)),
             player_visitor_data: Arc::new(RwLock::new(None)),
             cookie: Arc::new(RwLock::new(None)),
@@ -184,6 +238,22 @@ impl InnertubeClient {
             scope_lock: Arc::new(Mutex::new(())),
             hl: "en".into(),
             gl: "US".into(),
+        }
+    }
+
+    fn active_http(&self, use_v6: bool) -> &Client {
+        if use_v6 {
+            self.http_v6.as_ref().unwrap_or(&self.http)
+        } else {
+            &self.http
+        }
+    }
+
+    fn active_prober(&self) -> &Client {
+        if self.prefer_ipv6.load(Ordering::Acquire) {
+            self.prober_v6.as_ref().unwrap_or(&self.prober)
+        } else {
+            &self.prober
         }
     }
 
@@ -670,8 +740,50 @@ impl InnertubeClient {
             payload["serviceIntegrityDimensions"] = json!({ "poToken": pot });
         }
 
+        let use_v6 = self.prefer_ipv6.load(Ordering::Acquire) && self.http_v6.is_some();
+        match self
+            .send_player_request(client, &payload, visitor.as_deref(), use_v6)
+            .await
+        {
+            Ok(resp) => Ok(resp),
+            Err(first_err) => {
+                // On VPNs whose IPv4 address YouTube refuses or drops, retry over IPv6 and latch
+                // it so subsequent Google/audio requests use the same address family (#1273).
+                let should_try_v6 = !use_v6 && self.http_v6.is_some() && should_retry_ipv6(&first_err);
+                let should_fallback_v4 = use_v6 && matches!(first_err, InnertubeError::Http(_));
+                if should_try_v6 {
+                    if let Ok(resp) = self
+                        .send_player_request(client, &payload, visitor.as_deref(), true)
+                        .await
+                    {
+                        self.prefer_ipv6.store(true, Ordering::Release);
+                        eprintln!("[spotibai] player {}: switched to IPv6 after IPv4 refusal", client.client_name);
+                        return Ok(resp);
+                    }
+                } else if should_fallback_v4 {
+                    if let Ok(resp) = self
+                        .send_player_request(client, &payload, visitor.as_deref(), false)
+                        .await
+                    {
+                        self.prefer_ipv6.store(false, Ordering::Release);
+                        eprintln!("[spotibai] player {}: fell back to IPv4", client.client_name);
+                        return Ok(resp);
+                    }
+                }
+                Err(first_err)
+            }
+        }
+    }
+
+    async fn send_player_request(
+        &self,
+        client: &PlayerClient,
+        payload: &Value,
+        visitor: Option<&str>,
+        use_v6: bool,
+    ) -> Result<Value, InnertubeError> {
         let mut req = self
-            .http
+            .active_http(use_v6)
             .post(format!("{}/player?prettyPrint=false", client.api_base()))
             .header("Content-Type", "application/json")
             .header("User-Agent", client.user_agent)
@@ -684,11 +796,20 @@ impl InnertubeClient {
         if let Some(referer) = client.referer() {
             req = req.header("Referer", referer);
         }
-        if let Some(ref v) = visitor {
+        if let Some(v) = visitor {
             req = req.header("X-Goog-Visitor-Id", v);
         }
+        // Attach session cookies to TVHTML5 when signed in so non-Premium accounts resolve faster (#1272).
+        if client.client_name == TVHTML5.client_name {
+            if let Some(session) = self.cookie.read().await.clone() {
+                req = req.header("Cookie", &session);
+                if let Some(auth) = sapisid_auth_header(&session, client.origin.unwrap_or(MUSIC_ORIGIN)) {
+                    req = req.header("Authorization", auth);
+                }
+            }
+        }
 
-        let resp: Value = req.json(&payload).send().await?.error_for_status()?.json().await?;
+        let resp: Value = req.json(payload).send().await?.error_for_status()?.json().await?;
         let status = resp
             .pointer("/playabilityStatus/status")
             .and_then(Value::as_str);
@@ -745,8 +866,16 @@ impl InnertubeClient {
         quality: StreamQuality,
     ) -> Result<ResolvedStream, InnertubeError> {
         let mut errors = Vec::new();
+        let mut saw_refusal = false;
+        let signed_in = self.is_signed_in().await;
+        let mut tried_tv_early = false;
 
         for &client in STREAM_CLIENTS {
+            if client.client_name == TVHTML5.client_name {
+                if tried_tv_early || tv_in_cooldown(self.tv_cooldown_until.load(Ordering::Acquire), now_secs()) {
+                    continue;
+                }
+            }
             // Web BotGuard PoTokens apply to browser-shaped clients (origin.is_some()),
             // not native device clients like VISIONOS / ANDROID_VR.
             let uses_web_po = client.origin.is_some();
@@ -758,60 +887,111 @@ impl InnertubeClient {
             let resp = match self.player(video_id, client, player_pot).await {
                 Ok(r) => r,
                 Err(e) => {
+                    let msg = e.to_string();
+                    let is_refusal = is_vpn_refusal(&msg);
+                    if is_refusal {
+                        saw_refusal = true;
+                    }
+                    if client.client_name == TVHTML5.client_name {
+                        self.tv_cooldown_until
+                            .store(now_secs() + TV_COOLDOWN_SECS, Ordering::Release);
+                    }
                     errors.push(format!("{}: {e}", client.client_name));
+                    // When signed in and a native client hits a bot-check refusal, try TVHTML5 right away (#1272).
+                    if signed_in
+                        && is_refusal
+                        && !tried_tv_early
+                        && client.client_name != TVHTML5.client_name
+                        && !tv_in_cooldown(self.tv_cooldown_until.load(Ordering::Acquire), now_secs())
+                    {
+                        tried_tv_early = true;
+                        if let Ok(tv_resp) = self.player(video_id, &TVHTML5, None).await {
+                            if let Some(stream) = self
+                                .pick_and_probe_stream(video_id, &TVHTML5, &tv_resp, po_token, quality, &mut errors)
+                                .await
+                            {
+                                return Ok(stream);
+                            }
+                        } else {
+                            self.tv_cooldown_until
+                                .store(now_secs() + TV_COOLDOWN_SECS, Ordering::Release);
+                        }
+                    }
                     continue;
                 }
             };
 
-            let formats = rank_audio_formats_with(&resp, quality);
-            let loudness_db = loudness_db_of(&resp);
-            if formats.is_empty() {
-                errors.push(format!("{}: no direct audio formats", client.client_name));
-                continue;
+            if let Some(stream) = self
+                .pick_and_probe_stream(video_id, client, &resp, po_token, quality, &mut errors)
+                .await
+            {
+                return Ok(stream);
             }
-
-            let mut last_probe = String::new();
-            for fmt in formats {
-                let url = match po_token {
-                    Some(p) if uses_web_po && !fmt.url.contains("pot=") => {
-                        let sep = if fmt.url.contains('?') { '&' } else { '?' };
-                        format!("{}{sep}pot={}", fmt.url, p.streaming_data_po_token)
-                    }
-                    _ => fmt.url.clone(),
-                };
-                let headers = PlayerClient::for_stream_url(&url).media_headers();
-                match self.probe_stream(&url, &headers).await {
-                    Ok(()) => {
-                        let codec = codec_of(&fmt.mime_type);
-                        return Ok(ResolvedStream {
-                            video_id: video_id.to_string(),
-                            url,
-                            kbps: fmt.kbps,
-                            mime_type: fmt.mime_type,
-                            client_name: client.client_name.to_string(),
-                            headers,
-                            used_po_token: po_token.is_some(),
-                            itag: fmt.itag,
-                            loudness_db,
-                            sample_rate: fmt.sample_rate,
-                            channels: fmt.channels,
-                            codec,
-                            approx_duration_ms: fmt.approx_duration_ms,
-                            content_length: fmt.content_length,
-                        });
-                    }
-                    Err(reason) => last_probe = reason,
-                }
-            }
-            errors.push(format!("{}: probe failed ({last_probe})", client.client_name));
         }
 
+        if saw_refusal {
+            return Err(InnertubeError::Unplayable(vpn_refusal_message(signed_in).to_string()));
+        }
         Err(InnertubeError::NoStream(errors.join("; ")))
+    }
+
+    async fn pick_and_probe_stream(
+        &self,
+        video_id: &str,
+        client: &PlayerClient,
+        resp: &Value,
+        po_token: Option<&PoTokenPair>,
+        quality: StreamQuality,
+        errors: &mut Vec<String>,
+    ) -> Option<ResolvedStream> {
+        let uses_web_po = client.origin.is_some();
+        let formats = rank_audio_formats_with(resp, quality);
+        let loudness_db = loudness_db_of(resp);
+        if formats.is_empty() {
+            errors.push(format!("{}: no direct audio formats", client.client_name));
+            return None;
+        }
+
+        let mut last_probe = String::new();
+        for fmt in formats {
+            let url = match po_token {
+                Some(p) if uses_web_po && !fmt.url.contains("pot=") => {
+                    let sep = if fmt.url.contains('?') { '&' } else { '?' };
+                    format!("{}{sep}pot={}", fmt.url, p.streaming_data_po_token)
+                }
+                _ => fmt.url.clone(),
+            };
+            let headers = PlayerClient::for_stream_url(&url).media_headers();
+            match self.probe_stream(&url, &headers).await {
+                Ok(()) => {
+                    let codec = codec_of(&fmt.mime_type);
+                    return Some(ResolvedStream {
+                        video_id: video_id.to_string(),
+                        url,
+                        kbps: fmt.kbps,
+                        mime_type: fmt.mime_type,
+                        client_name: client.client_name.to_string(),
+                        headers,
+                        used_po_token: po_token.is_some(),
+                        itag: fmt.itag,
+                        loudness_db,
+                        sample_rate: fmt.sample_rate,
+                        channels: fmt.channels,
+                        codec,
+                        approx_duration_ms: fmt.approx_duration_ms,
+                        content_length: fmt.content_length,
+                    });
+                }
+                Err(reason) => last_probe = reason,
+            }
+        }
+        errors.push(format!("{}: probe failed ({last_probe})", client.client_name));
+        None
     }
 
     async fn probe_stream(&self, url: &str, headers: &BTreeMap<String, String>) -> Result<(), String> {
         let mut req = self
-            .prober
+            .active_prober()
             .get(url)
             .header("Range", format!("bytes=0-{}", PROBE_RANGE_BYTES - 1));
         for (k, v) in headers {
@@ -918,6 +1098,19 @@ impl InnertubeClient {
             .await?;
         check_api_error(&resp)?;
         Ok(resp)
+    }
+}
+
+/// Returns true when an error from an IPv4 player request warrants retrying over IPv6.
+fn should_retry_ipv6(err: &InnertubeError) -> bool {
+    match err {
+        InnertubeError::Unplayable(reason) => is_vpn_refusal(reason),
+        InnertubeError::Http(e) => {
+            e.is_timeout()
+                || e.is_connect()
+                || e.status().is_some_and(|s| s.as_u16() == 403)
+        }
+        _ => false,
     }
 }
 
@@ -1572,5 +1765,19 @@ mod tests {
                 println!("resolve_stream without PoToken: {e}");
             }
         }
+    }
+
+    #[test]
+    fn vpn_refusal_and_tv_cooldown_helpers() {
+        assert!(is_vpn_refusal("Sign in to confirm you're not a bot"));
+        assert!(is_vpn_refusal("Sign in to confirm you’re not a bot"));
+        assert!(is_vpn_refusal("This video is not available"));
+        assert!(is_vpn_refusal("The uploader has not made this video available in your country"));
+        assert!(!is_vpn_refusal("Private video"));
+        assert!(tv_in_cooldown(200, 100));
+        assert!(!tv_in_cooldown(100, 100));
+        assert!(!tv_in_cooldown(0, 100));
+        assert!(vpn_refusal_message(false).contains("Signing in may help"));
+        assert!(!vpn_refusal_message(true).contains("Signing in may help"));
     }
 }
