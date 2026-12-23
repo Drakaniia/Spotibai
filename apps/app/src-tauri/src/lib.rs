@@ -7,6 +7,7 @@ mod cast;
 mod together;
 mod spotify;
 mod spotify_import;
+mod tray;
 
 use std::sync::Arc;
 
@@ -1274,6 +1275,9 @@ pub fn run() {
             {
                 app.handle().plugin(tauri_plugin_updater::Builder::new().build())?;
                 app.handle().plugin(tauri_plugin_process::init())?;
+                if let Err(err) = tray::setup(app.handle()) {
+                    eprintln!("[spotibai] failed to set up tray icon: {err}");
+                }
             }
             Ok(())
         })

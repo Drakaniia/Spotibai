@@ -169,6 +169,21 @@ impl PlaybackController {
     }
 
     fn emit_state(&self, snap: PlayerStateSnapshot) {
+        let song = snap.current_track.as_ref().map(|t| {
+            let artist = t
+                .artists
+                .iter()
+                .map(|a| a.name.as_str())
+                .filter(|n| !n.is_empty())
+                .collect::<Vec<_>>()
+                .join(", ");
+            if artist.is_empty() {
+                t.title.clone()
+            } else {
+                format!("{} — {}", t.title, artist)
+            }
+        });
+        crate::tray::update_state(song, snap.playing);
         let _ = self.inner.app.emit("player://state", snap);
     }
 
