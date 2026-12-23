@@ -242,7 +242,7 @@
 		</section>
 	{/if}
 	{#each shelves as shelf (shelf.title)}
-		<ShelfRow {shelf} />
+		<ShelfRow {shelf} singleTrack />
 	{/each}
 {:else if query.trim() && (suggestions.queries.length > 0 || suggestions.items.length > 0)}
 	<ul class="mx-(--body-gutter) mt-1">

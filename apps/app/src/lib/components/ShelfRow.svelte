@@ -5,7 +5,7 @@
 	import Lockup from './music/Lockup.svelte';
 	import { shelfHeader, shelfKinds, shelfList, shelfSection, type ShelfKind } from './music/shelf';
 
-	let { shelf }: { shelf: Shelf } = $props();
+	let { shelf, singleTrack = false }: { shelf: Shelf; singleTrack?: boolean } = $props();
 
 	const kind = $derived<ShelfKind>(shelf.layout === 'tracks' ? 'tracks' : shelf.layout === 'video' ? 'video' : shelf.layout === 'circle' ? 'circle' : 'square');
 	const playableTracks = $derived(
@@ -19,7 +19,8 @@
 	});
 
 	function play(item: MusicItem) {
-		player.play(trackFromMusicItem(item), playableTracks, shelf.title);
+		const track = trackFromMusicItem(item);
+		player.play(track, singleTrack ? [track] : playableTracks, shelf.title);
 	}
 </script>
 
