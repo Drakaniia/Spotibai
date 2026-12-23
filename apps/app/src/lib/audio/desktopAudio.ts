@@ -58,6 +58,7 @@ export async function startDesktopAudio(): Promise<void> {
 	let currentVideoId: string | null = null;
 	let currentUrl: string | null = null;
 	let corsRetried = false;
+	let loopbackNeedsNoCors = false;
 	let loadSeq = 0;
 	let erroredSeq = -1;
 	let fallbackDurationMs = 0;
@@ -168,6 +169,7 @@ export async function startDesktopAudio(): Promise<void> {
 			if (audio.crossOrigin === 'anonymous' && !corsRetried) {
 				// Fall back to non-CORS playback if WebView2 blocks loopback CORS/PNA.
 				corsRetried = true;
+				loopbackNeedsNoCors = true;
 				const seq = ++loadSeq;
 				const videoId = currentVideoId;
 				audio.crossOrigin = null;
@@ -218,14 +220,17 @@ export async function startDesktopAudio(): Promise<void> {
 					startFade(from, fadeMs);
 				} else {
 					finishFade();
+					audio.volume = gain;
 				}
+				audio.muted = muted;
 				erroredSeq = -1;
 				currentVideoId = cmd.videoId ?? null;
 				currentUrl = cmd.url;
 				corsRetried = false;
 				fallbackDurationMs = Math.max(0, cmd.durationMs ?? 0);
 				pendingSeekMs = cmd.startPositionMs && cmd.startPositionMs > 0 ? cmd.startPositionMs : null;
-				audio.crossOrigin = cmd.url.startsWith('http://127.0.0.1:') ? 'anonymous' : null;
+				audio.crossOrigin =
+					!loopbackNeedsNoCors && cmd.url.startsWith('http://127.0.0.1:') ? 'anonymous' : null;
 				audio.src = cmd.url;
 				audio.load();
 				if ('mediaSession' in navigator && typeof MediaMetadata !== 'undefined') {
