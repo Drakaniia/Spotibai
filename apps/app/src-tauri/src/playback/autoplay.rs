@@ -1,16 +1,10 @@
-//! Autoplay: tops up the queue with Deezer artist radio matched to official YT Music
-//! songs, falling back to YT Music `next()` when radio has too few matches.
+//! Autoplay: tops up the queue using YouTube Music's own `next()` radio (`RDAMVM<videoId>`).
 
 use std::collections::HashSet;
-
-use spotibai_core::recs::RecsService;
-use spotibai_core::stats::main_artist;
 
 use super::*;
 
 const AUTOPLAY_LIMIT: usize = 15;
-const MIN_RADIO_CANDIDATES: usize = 5;
-const REPEAT_GAP_MS: i64 = 6 * 3600 * 1000;
 
 impl PlaybackController {
     pub(super) fn maybe_fill_autoplay(&self) {
@@ -35,57 +29,18 @@ impl PlaybackController {
             if is_radio_id(&seed_id) {
                 return;
             }
-            let seed_artist = existing
-                .iter()
-                .rfind(|t| t.video_id == seed_id)
-                .map(|t| main_artist(t).to_owned())
-                .unwrap_or_default();
-            let last_artist = st
-                .queue
-                .before_tail(1)
-                .into_iter()
-                .next()
-                .map(|t| main_artist(&t).to_lowercase());
             st.autoplay_fetching = true;
-            (st.queue_gen, seed_id, seed_artist, existing, last_artist)
+            (st.queue_gen, seed_id, existing)
         };
 
         let ctrl = self.clone();
-        let (queue_gen, seed_id, seed_artist, existing, last_artist) = params;
+        let (queue_gen, seed_id, existing) = params;
         tauri::async_runtime::spawn(async move {
-            let mut candidates = RecsService::new()
-                .artist_radio_tracks(
-                    &ctrl.inner.innertube,
-                    &ctrl.inner.library,
-                    &seed_artist,
-                    AUTOPLAY_LIMIT + 5,
-                )
-                .await;
-
-            if candidates.len() < MIN_RADIO_CANDIDATES {
-                if let Ok(resp) = ctrl.inner.innertube.next(&seed_id).await {
-                    let yt_fallback = spotibai_core::innertube::parser::parse_watch_queue(&resp);
-                    if candidates.is_empty() {
-                        candidates = yt_fallback;
-                    } else {
-                        let mut seen: HashSet<String> =
-                            candidates.iter().map(|t| t.video_id.clone()).collect();
-                        candidates.extend(
-                            yt_fallback
-                                .into_iter()
-                                .filter(|t| seen.insert(t.video_id.clone())),
-                        );
-                    }
-                }
-            }
-
-            let recent = ctrl.recent_video_ids(REPEAT_GAP_MS);
-            let ordered = filter_recent_and_space(candidates, &recent, last_artist.as_deref());
-            let picked = spotibai_core::queue::builder::extend_station_tracks(
-                &existing,
-                ordered,
-                AUTOPLAY_LIMIT,
-            );
+            let candidates = match ctrl.inner.innertube.next(&seed_id).await {
+                Ok(resp) => spotibai_core::innertube::parser::parse_watch_queue(&resp),
+                Err(_) => Vec::new(),
+            };
+            let picked = pick_autoplay_tracks(&seed_id, &existing, candidates, AUTOPLAY_LIMIT);
 
             let queue_snap = {
                 let mut st = ctrl.inner.state.lock().unwrap();
@@ -109,44 +64,22 @@ impl PlaybackController {
             }
         });
     }
-
-    fn recent_video_ids(&self, window_ms: i64) -> HashSet<String> {
-        let Ok(history) = self.inner.library.list_play_records() else {
-            return HashSet::new();
-        };
-        let now_ms = chrono::Utc::now().timestamp_millis();
-        history
-            .into_iter()
-            .filter(|r| now_ms - r.played_at < window_ms)
-            .map(|r| r.track.video_id)
-            .collect()
-    }
 }
 
-/// Drops tracks played within the recent window and avoids back-to-back same primary artist.
-fn filter_recent_and_space(
+/// Keeps YouTube Music's order while dropping the seed and tracks already in the queue.
+fn pick_autoplay_tracks(
+    seed_id: &str,
+    existing: &[Track],
     candidates: Vec<Track>,
-    recent: &HashSet<String>,
-    last_artist: Option<&str>,
+    limit: usize,
 ) -> Vec<Track> {
-    let mut pool: Vec<Track> = candidates
+    let mut seen: HashSet<String> = existing.iter().map(|t| t.video_id.clone()).collect();
+    seen.insert(seed_id.to_owned());
+    candidates
         .into_iter()
-        .filter(|t| !recent.contains(&t.video_id))
-        .collect();
-    let mut prev = last_artist.map(str::to_lowercase);
-    let mut out = Vec::with_capacity(pool.len());
-    while !pool.is_empty() {
-        let pick = pool
-            .iter()
-            .position(|t| {
-                prev.as_deref() != Some(&main_artist(t).to_lowercase())
-            })
-            .unwrap_or(0);
-        let track = pool.remove(pick);
-        prev = Some(main_artist(&track).to_lowercase());
-        out.push(track);
-    }
-    out
+        .filter(|t| seen.insert(t.video_id.clone()))
+        .take(limit)
+        .collect()
 }
 
 #[cfg(test)]
@@ -174,25 +107,18 @@ mod tests {
     }
 
     #[test]
-    fn filters_recent_and_avoids_back_to_back_same_artist() {
+    fn preserves_yt_order_and_drops_seed_and_existing() {
+        let existing = vec![track("q1", "A")];
         let candidates = vec![
-            track("recent", "B"),
-            track("a1", "A"),
-            track("a2", "A"),
-            track("b1", "B"),
-            track("c1", "C"),
+            track("seed", "A"),
+            track("y1", "A"),
+            track("y2", "A"),
+            track("q1", "A"),
+            track("y3", "B"),
+            track("y1", "A"),
         ];
-        let recent = HashSet::from(["recent".to_owned()]);
-        let out = filter_recent_and_space(candidates, &recent, Some("a"));
+        let out = pick_autoplay_tracks("seed", &existing, candidates, 2);
         let ids: Vec<&str> = out.iter().map(|t| t.video_id.as_str()).collect();
-        assert_eq!(ids, ["b1", "a1", "c1", "a2"]);
-    }
-
-    #[test]
-    fn keeps_remaining_tracks_when_only_one_artist() {
-        let candidates = vec![track("1", "A"), track("2", "A")];
-        let out = filter_recent_and_space(candidates, &HashSet::new(), Some("a"));
-        let ids: Vec<&str> = out.iter().map(|t| t.video_id.as_str()).collect();
-        assert_eq!(ids, ["1", "2"]);
+        assert_eq!(ids, ["y1", "y2"]);
     }
 }
