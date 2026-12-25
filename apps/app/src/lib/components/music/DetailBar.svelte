@@ -79,16 +79,21 @@
 	</div>
 	{#if downloadSummary && (ondownload || onremovedownload)}
 		<button
-			class="ot-detail-back me-1.5"
-			aria-label={downloadSummary.allDone ? `Remove downloaded ${title}` : downloadSummary.anyActive ? `Cancel downloading ${title}` : `Download ${title}`}
+			class="ot-detail-back me-1.5 {downloadSummary.allDone ? '!text-key' : ''}"
+			aria-label={downloadSummary.allDone ? `Remove downloaded ${title}` : downloadSummary.anyActive ? `Cancel downloading ${title} (${downloadSummary.done} of ${downloadSummary.total})` : `Download ${title}`}
+			title={downloadSummary.allDone
+				? 'Downloaded · Click to remove'
+				: downloadSummary.anyActive
+					? `Downloading ${downloadSummary.done}/${downloadSummary.total} · Click to cancel`
+					: 'Download all'}
 			tabindex={stuck ? 0 : -1}
 			aria-hidden={!stuck}
 			onclick={() => (downloadSummary.allDone || downloadSummary.anyActive ? onremovedownload?.() : ondownload?.())}
 		>
 			{#if downloadSummary.anyActive}
-				<LoaderCircle size={16} class="animate-spin" />
+				<LoaderCircle size={16} class="animate-spin text-key" />
 			{:else if downloadSummary.allDone}
-				<Check size={16} />
+				<Check size={16} strokeWidth={2.6} />
 			{:else}
 				<Download size={16} />
 			{/if}

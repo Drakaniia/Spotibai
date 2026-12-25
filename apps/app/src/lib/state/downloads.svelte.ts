@@ -95,7 +95,12 @@ export class DownloadsState {
 	}
 
 	list(id: string): DownloadedList | undefined {
-		return this.listsById.get(id);
+		return this.listsById.get(id) ?? this.listsById.get(id.replace(/^VL/, ''));
+	}
+
+	listSummaryById(id: string): ListDownloadSummary | null {
+		const found = this.list(id);
+		return found ? this.listSummary(found.tracks) : null;
 	}
 
 	listSummary(tracks: Track[]): ListDownloadSummary {

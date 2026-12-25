@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import Check from '@lucide/svelte/icons/check';
 	import Download from '@lucide/svelte/icons/download';
 	import HardDrive from '@lucide/svelte/icons/hard-drive';
 	import Import from '@lucide/svelte/icons/import';
+	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 	import Pin from '@lucide/svelte/icons/pin';
 	import Plus from '@lucide/svelte/icons/plus';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
@@ -229,6 +231,7 @@
 	{#if collections.length > 0}
 		<ul class="{seeAllGrid} ot-shelf">
 			{#each collections as c (c.href)}
+				{@const dlSummary = c.kind === 'playlist' || c.kind === 'album' ? downloads.listSummaryById(c.id) : null}
 				<li
 					class="group/libcard relative"
 					oncontextmenu={(e) => {
@@ -244,6 +247,24 @@
 								aria-label="Pinned"
 							>
 								<Pin size={12} strokeWidth={2.4} />
+							</span>
+						{/if}
+						{#if dlSummary?.allDone}
+							<span
+								class="pointer-events-none absolute right-2 bottom-2 grid size-6 place-items-center rounded-full bg-key-bg text-white shadow-sm"
+								aria-label="Downloaded"
+								title="Downloaded"
+							>
+								<Check size={13} strokeWidth={2.8} />
+							</span>
+						{:else if dlSummary?.anyActive}
+							<span
+								class="pointer-events-none absolute right-2 bottom-2 inline-flex h-6 items-center gap-1 rounded-full bg-black/65 px-2 type-caption-1 font-semibold text-white tabular-nums backdrop-blur-md"
+								aria-label="Downloading {dlSummary.done} of {dlSummary.total}"
+								title="Downloading {dlSummary.done}/{dlSummary.total}"
+							>
+								<LoaderCircle size={12} class="animate-spin text-key" />
+								<span>{dlSummary.done}/{dlSummary.total}</span>
 							</span>
 						{/if}
 					</a>

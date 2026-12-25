@@ -118,21 +118,24 @@
 		{#if track.videoId}
 			{#if dl?.state === 'done'}
 				<button
-					class="grid size-8 place-items-center rounded-full text-key hover:bg-quinary"
-					aria-label="Remove download {track.title}"
+					class="grid size-8 place-items-center rounded-full bg-key-bg/12 text-key hover:bg-key-bg/20"
+					aria-label="Downloaded {track.title}. Click to remove download"
 					title="Downloaded · Click to remove"
 					onclick={() => void downloads.removeTrack(track.videoId)}
 				>
-					<CheckCircle2 size={15} />
+					<CheckCircle2 size={15} strokeWidth={2.4} />
 				</button>
 			{:else if dl?.state === 'queued' || dl?.state === 'downloading'}
 				<button
-					class="grid size-8 place-items-center rounded-full text-primary hover:bg-quinary"
+					class="inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-full bg-quinary px-2 text-key hover:bg-quaternary"
 					aria-label="Cancel download {track.title}"
 					title={dlPercent !== null ? `Downloading ${dlPercent}% · Click to cancel` : 'Downloading · Click to cancel'}
 					onclick={() => void downloads.removeTrack(track.videoId)}
 				>
-					<LoaderCircle size={15} class="animate-spin" />
+					<LoaderCircle size={14} class="animate-spin shrink-0" />
+					{#if dlPercent !== null}
+						<span class="type-caption-1 font-semibold tabular-nums">{dlPercent}%</span>
+					{/if}
 				</button>
 			{:else if dl?.state === 'failed'}
 				<button

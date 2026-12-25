@@ -99,9 +99,10 @@ async fn get_charts(
         return Err(format!("bad country code: {country}"));
     }
     let country = country.to_ascii_uppercase();
-    let (songs, yt, releases) = tokio::join!(
+    let (songs, yt, playlists, releases) = tokio::join!(
         state.recs.charts(state.catalog.client(), &state.library, &country_name),
         state.catalog.charts(&country),
+        state.catalog.popular_playlists(&country, &country_name),
         state.catalog.new_releases(),
     );
     let mut songs = songs.into_iter();
@@ -109,7 +110,11 @@ async fn get_charts(
     // Viral first: trending playlists sit beside the country's top songs.
     let (top, global) = (songs.next(), songs.next());
     let trending = yt.next();
-    let mut shelves: Vec<Shelf> = [top, trending, global].into_iter().flatten().collect();
+    let popular_playlists = playlists.ok().flatten();
+    let mut shelves: Vec<Shelf> = [top, popular_playlists, trending, global]
+        .into_iter()
+        .flatten()
+        .collect();
     shelves.extend(releases.unwrap_or_default().into_iter().take(1));
     shelves.extend(yt);
     Ok(shelves)

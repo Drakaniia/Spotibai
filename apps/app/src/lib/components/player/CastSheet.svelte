@@ -82,7 +82,7 @@
 				<p role="alert" class="mb-3 rounded-lg bg-red/10 px-3 py-2 text-[12px] text-red">{snap.error}</p>
 			{/if}
 
-			<div class="flex max-h-64 flex-col gap-1 overflow-y-auto">
+			<div class="flex max-h-64 flex-col gap-1 overflow-y-auto overscroll-none">
 				{#if snap.devices.length === 0}
 					<p class="py-8 text-center text-[13px] text-secondary">
 						{snap.scanning ? 'Looking for Chromecast and DLNA devices on your Wi-Fi…' : 'No cast devices found on this network.'}

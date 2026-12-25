@@ -86,7 +86,7 @@
 			<p>Songs you play next appear here.</p>
 		</div>
 	{/if}
-	<ol data-scrollable class="relative -mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-16 [scrollbar-width:none]">
+	<ol data-scrollable class="relative -mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-none pb-16 [scrollbar-width:none]">
 		{#each upcoming as { entry, i } (entry.entryId)}
 			<li
 				class={row}

@@ -168,7 +168,7 @@
 			</div>
 		{/if}
 
-		<div class="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2.5 pb-3 [scrollbar-width:none]">
+		<div class="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-none px-2.5 pb-3 [scrollbar-width:none]">
 			<a
 				href="/library"
 				title={collapsed ? `Liked Songs (${library.snapshot.likedSongs.length})` : undefined}

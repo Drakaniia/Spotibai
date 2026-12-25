@@ -334,6 +334,8 @@
   body {
     margin: 0;
     height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
   }
 
   body {
@@ -343,8 +345,6 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-    /* Apple's player is an app, not a document: no rubber-band on the page. */
-    overscroll-behavior: none;
   }
 
   #root {

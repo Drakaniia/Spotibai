@@ -65,7 +65,7 @@
 	$effect(() => {
 		const code = region.code;
 		const name = region.name;
-		const key = `home:charts:${code}`;
+		const key = `home:charts:v2:${code}`;
 		const hit = refreshCount > 0 ? null : cacheGet<Shelf[]>(key, { persist: true });
 		charts = hit?.data ?? [];
 		if (hit && !hit.stale) return;

@@ -111,6 +111,9 @@ describe('DownloadsState', () => {
 		expect(summary.total).toBe(2);
 		expect(summary.done).toBe(2);
 		expect(summary.allDone).toBe(true);
+		expect(store.listSummaryById('PL1')?.allDone).toBe(true);
+		expect(store.listSummaryById('VLPL1')?.allDone).toBe(true);
+		expect(store.listSummaryById('missing')).toBeNull();
 	});
 
 	it('formats byte counts cleanly', () => {

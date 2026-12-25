@@ -371,7 +371,7 @@
 		</button>
 		<div class="my-1 border-t border-[var(--labelDivider)]"></div>
 	{/if}
-	<div class="max-h-56 overflow-y-auto overscroll-contain">
+	<div class="max-h-56 overflow-y-auto overscroll-none">
 		{#each editablePlaylists as pl (pl.id)}
 			<button
 				type="button"
@@ -419,7 +419,7 @@
 		role="menu"
 		tabindex="-1"
 		aria-label="Options"
-		class="glass-popover fixed z-[10020] max-h-[calc(100dvh-16px)] w-60 overflow-y-auto overscroll-contain rounded-2xl border border-[var(--labelDivider)] p-1.5 shadow-[0_14px_36px_var(--dialogShadowColor)]"
+		class="glass-popover fixed z-[10020] max-h-[calc(100dvh-16px)] w-60 overflow-y-auto overscroll-none rounded-2xl border border-[var(--labelDivider)] p-1.5 shadow-[0_14px_36px_var(--dialogShadowColor)]"
 		style="left: {pos.left}px; top: {pos.top}px;"
 		onkeydown={onMenuKeydown}
 	>

@@ -1,6 +1,9 @@
 <script lang="ts">
+	import Check from '@lucide/svelte/icons/check';
+	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 	import { itemHref, type MusicItem, type ShelfLayout } from '$lib/ipc';
 	import { contextMenu } from '$lib/state/contextMenu.svelte';
+	import { downloads } from '$lib/state/downloads.svelte';
 	import Artwork from '../Artwork.svelte';
 	import PlayIcon from '../icons/PlayIcon.svelte';
 	import ExplicitBadge from './ExplicitBadge.svelte';
@@ -40,6 +43,9 @@
 	};
 	const kind = $derived(item.kind === 'artist' ? 'circle' : layout === 'video' || item.wide ? 'video' : layout);
 	const linked = $derived(item.artists.some((a) => a.id) && item.kind !== 'album' && item.kind !== 'playlist');
+	const dlSummary = $derived(
+		item.kind === 'album' || item.kind === 'playlist' ? downloads.listSummaryById(item.id) : null
+	);
 
 	const caption = 'mt-2 flex min-w-0 flex-col gap-px';
 	const title = 'flex min-w-0 items-center type-callout [&>:first-child]:truncate';
@@ -80,6 +86,24 @@
 					class="pointer-events-auto absolute top-2 right-2 bg-media-chip text-white hover:bg-media-chip-hover hover:text-white group-hover/card:opacity-100 group-has-focus-visible/card:opacity-100"
 					onclick={openMenu}
 				/>
+			{/if}
+			{#if dlSummary?.allDone}
+				<span
+					class="pointer-events-none absolute right-2 bottom-2 grid size-6 place-items-center rounded-full bg-key-bg text-white shadow-sm"
+					aria-label="Downloaded"
+					title="Downloaded"
+				>
+					<Check size={13} strokeWidth={2.8} />
+				</span>
+			{:else if dlSummary?.anyActive}
+				<span
+					class="pointer-events-none absolute right-2 bottom-2 inline-flex h-6 items-center gap-1 rounded-full bg-black/65 px-2 type-caption-1 font-semibold text-white tabular-nums backdrop-blur-md"
+					aria-label="Downloading {dlSummary.done} of {dlSummary.total}"
+					title="Downloading {dlSummary.done}/{dlSummary.total}"
+				>
+					<LoaderCircle size={12} class="animate-spin text-key" />
+					<span>{dlSummary.done}/{dlSummary.total}</span>
+				</span>
 			{/if}
 			{#if playable}
 				<button

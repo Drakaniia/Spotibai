@@ -216,7 +216,7 @@
 			<main
 			id="scrollable-page"
 			bind:this={scroller}
-			class="relative min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain data-tint:bg-(--page-tint) data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in"
+			class="relative min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-none data-tint:bg-(--page-tint) data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in"
 			data-mini={(showShell && player.track) || undefined}
 			{onscroll}
 		>

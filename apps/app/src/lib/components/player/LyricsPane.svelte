@@ -232,7 +232,7 @@
 		<div
 			bind:this={scroller}
 			data-scrollable
-			class="lyrics-mask flex-1 overflow-y-auto overscroll-contain py-10 touch-pan-y [scrollbar-width:none] {reducedMotion ? '' : 'ot-hero-in'}"
+			class="lyrics-mask flex-1 overflow-y-auto overscroll-none py-10 touch-pan-y [scrollbar-width:none] {reducedMotion ? '' : 'ot-hero-in'}"
 			onwheel={markManualScroll}
 			ontouchstart={markManualScroll}
 			role="region"

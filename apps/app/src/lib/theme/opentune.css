@@ -165,7 +165,7 @@
 .ot-audio-details h2 { font-size: 25px; font-weight: 700; }
 .ot-audio-details .ot-audio-close { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #ffffff14; color: #f6ede9; }
 @media (hover: hover) { .ot-audio-details .ot-audio-close:hover { background: #ffffff24; } }
-.ot-audio-details .ot-audio-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 28px; }
+.ot-audio-details .ot-audio-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: none; padding: 0 28px; }
 .ot-audio-details p { margin: 14px 0; overflow-wrap: anywhere; }
 .ot-audio-details .ot-audio-done { flex: none; margin: 8px 28px 28px; padding: 15px; border-radius: 30px; background: var(--ot-key-on-dark); color: #26110d; font-weight: 700; }
 .ot-playing-from { position: absolute; top: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 14px); left: 25%; right: 25%; text-align: center; text-transform: uppercase; font-size: 10px; letter-spacing: .14em; color: #ffffff99; }
@@ -229,7 +229,7 @@
 .ot-room-status::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--systemGray); }
 .ot-room-status[data-phase='live']::before { background: var(--systemGreen); box-shadow: 0 0 0 4px color-mix(in srgb, var(--systemGreen) 25%, transparent); }
 .ot-room-status[data-phase='lost']::before, .ot-room-status[data-phase='ended']::before { background: var(--systemRed); }
-.ot-room-chat { list-style: none; margin: 0; padding: 4px 6px; max-height: 280px; overflow-y: auto; display: grid; gap: 8px; }
+.ot-room-chat { list-style: none; margin: 0; padding: 4px 6px; max-height: 280px; overflow-y: auto; overscroll-behavior: none; display: grid; gap: 8px; }
 .ot-chat-system { text-align: center; font-size: 12px; color: var(--systemSecondary); }
 .ot-chat-line { justify-self: start; max-width: 85%; padding: 8px 12px; border-radius: 16px 16px 16px 4px; background: var(--systemQuaternary); overflow-wrap: anywhere; }
 .ot-chat-line[data-mine] { justify-self: end; border-radius: 16px 16px 4px 16px; background: var(--keyColorBG); color: #fff; }

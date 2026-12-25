@@ -18,6 +18,12 @@
 		['high', 'High'],
 		['highest', 'Highest']
 	];
+	const qualityLabels: Record<DownloadQuality, string> = {
+		low: 'Up to 96 kbps',
+		medium: 'Up to 160 kbps',
+		high: 'Up to 256 kbps',
+		highest: 'Best available bitrate'
+	};
 
 	const smartLimits = [25, 50, 100, 250, 500] as const;
 	const batteryLimits = [10, 20, 30, 50] as const;
@@ -57,11 +63,11 @@
 	<section class={settingsUi.group} aria-label="Download quality and network">
 		<div class={settingsUi.row}>
 			<span class={settingsUi.rowText}>
-				<span>Download quality</span>
-				<span class={settingsUi.rowDetail}>Audio bitrate ceiling for saved offline songs</span>
+				<span>Default download quality</span>
+				<span class={settingsUi.rowDetail}>{qualityLabels[s.quality]} for saved offline songs</span>
 			</span>
 			<Segmented
-				title="Download quality"
+				title="Default download quality"
 				value={s.quality}
 				options={qualityOptions}
 				onchange={(quality) => void downloads.updateSettings({ quality: quality as DownloadQuality })}

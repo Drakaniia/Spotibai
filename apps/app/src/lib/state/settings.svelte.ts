@@ -104,7 +104,7 @@ export function defaultSettings(): PersistedSettings {
 		artworkAccent: true,
 		seedColor: '#e53935',
 		reducedMotion: false,
-		seekbarVisualizer: true,
+		seekbarVisualizer: false,
 		spectrumStyle: 'waves',
 		spectrumBackdrop: true,
 		artworkRing: true,
@@ -209,7 +209,7 @@ export class SettingsState {
 	artworkAccent = $state(true);
 	seedColor = $state('#e53935');
 	reducedMotion = $state(false);
-	seekbarVisualizer = $state(true);
+	seekbarVisualizer = $state(false);
 	spectrumStyle = $state<SpectrumStyle>('waves');
 	spectrumBackdrop = $state(true);
 	artworkRing = $state(true);

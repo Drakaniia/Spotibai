@@ -2301,10 +2301,10 @@
           "markdownDescription": "Denies the unminimize command without any pre-configured scope."
         },
         {
-          "description": "Default permissions for the Spotibai player plugin\n#### This default permission set includes:\n\n- `allow-load-and-play`\n- `allow-pause`\n- `allow-resume`\n- `allow-seek`\n- `allow-stop`\n- `allow-status`\n- `allow-set-navigation`",
+          "description": "Default permissions for the Spotibai player plugin\n#### This default permission set includes:\n\n- `allow-load-and-play`\n- `allow-pause`\n- `allow-resume`\n- `allow-seek`\n- `allow-stop`\n- `allow-status`\n- `allow-set-navigation`\n- `allow-take-levels`",
           "type": "string",
           "const": "spotibai-player:default",
-          "markdownDescription": "Default permissions for the Spotibai player plugin\n#### This default permission set includes:\n\n- `allow-load-and-play`\n- `allow-pause`\n- `allow-resume`\n- `allow-seek`\n- `allow-stop`\n- `allow-status`\n- `allow-set-navigation`"
+          "markdownDescription": "Default permissions for the Spotibai player plugin\n#### This default permission set includes:\n\n- `allow-load-and-play`\n- `allow-pause`\n- `allow-resume`\n- `allow-seek`\n- `allow-stop`\n- `allow-status`\n- `allow-set-navigation`\n- `allow-take-levels`"
         },
         {
           "description": "Enables the load_and_play command without any pre-configured scope.",
@@ -2349,6 +2349,12 @@
           "markdownDescription": "Enables the stop command without any pre-configured scope."
         },
         {
+          "description": "Enables the take_levels command without any pre-configured scope.",
+          "type": "string",
+          "const": "spotibai-player:allow-take-levels",
+          "markdownDescription": "Enables the take_levels command without any pre-configured scope."
+        },
+        {
           "description": "Denies the load_and_play command without any pre-configured scope.",
           "type": "string",
           "const": "spotibai-player:deny-load-and-play",
@@ -2389,6 +2395,12 @@
           "type": "string",
           "const": "spotibai-player:deny-stop",
           "markdownDescription": "Denies the stop command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the take_levels command without any pre-configured scope.",
+          "type": "string",
+          "const": "spotibai-player:deny-take-levels",
+          "markdownDescription": "Denies the take_levels command without any pre-configured scope."
         }
       ]
     },

@@ -80,7 +80,7 @@
 		<LinkRow
 			href="/settings/downloads"
 			label="Downloads & Storage"
-			detail="{downloads.doneEntries.length} offline · {formatBytes(downloads.snapshot.stats.downloadsBytes + downloads.snapshot.stats.cacheBytes)} used"
+			detail="{downloads.snapshot.settings.quality[0].toUpperCase() + downloads.snapshot.settings.quality.slice(1)} quality · {downloads.doneEntries.length} offline · {formatBytes(downloads.snapshot.stats.downloadsBytes + downloads.snapshot.stats.cacheBytes)} used"
 		/>
 		<LinkRow
 			href="/together"

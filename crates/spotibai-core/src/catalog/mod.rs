@@ -13,11 +13,14 @@ use crate::library::{LibrarySnapshot, SavedItem};
 
 use types::{
     AccountProfile, AlbumPage, ArtistPage, BrowsePage, ExplorePage, HeaderInfo, HomePage,
-    MusicItem, PlaylistPage, SearchResults, Shelf, Suggestions, Track,
+    MusicItem, PlaylistPage, SearchResults, Shelf, ShelfLayout, Suggestions, Track,
 };
 
 const ARTIST_TOP_SONGS: usize = 20;
 const REMOTE_LIBRARY_MAX_PAGES: usize = 5;
+const SEARCH_FEATURED_PLAYLISTS: &str = "EgeKAQQoADgBagwQBBAFEBUQEBAKEBE%3D";
+const SEARCH_COMMUNITY_PLAYLISTS: &str = "EgeKAQQoAEABagwQBBAFEBUQEBAKEBE%3D";
+const SEARCH_PLAYLIST_LIMIT: usize = 15;
 
 #[derive(Clone)]
 pub struct CatalogService {
@@ -88,6 +91,49 @@ impl CatalogService {
         Ok(parser::parse_home(&resp).shelves)
     }
 
+    /// Popular and viral YouTube Music playlists for a region ("ZZ" = worldwide).
+    pub async fn popular_playlists(
+        &self,
+        country: &str,
+        country_name: &str,
+    ) -> Result<Option<Shelf>, InnertubeError> {
+        let (featured_query, community_query, title) =
+            popular_playlists_query_and_title(country, country_name);
+        let (featured_res, community_res) = tokio::join!(
+            self.client
+                .search_raw(&featured_query, Some(SEARCH_FEATURED_PLAYLISTS)),
+            self.client
+                .search_raw(&community_query, Some(SEARCH_COMMUNITY_PLAYLISTS)),
+        );
+        let featured = featured_res
+            .as_ref()
+            .ok()
+            .map(|r| parser::parse_search_for_query(r, &featured_query).playlists)
+            .unwrap_or_default();
+        let community = community_res
+            .as_ref()
+            .ok()
+            .map(|r| parser::parse_search_for_query(r, &community_query).playlists)
+            .unwrap_or_default();
+        if featured.is_empty() && community.is_empty() {
+            if let Err(e) = featured_res {
+                return Err(e);
+            }
+            if let Err(e) = community_res {
+                return Err(e);
+            }
+            return Ok(None);
+        }
+        let items = merge_search_playlists(featured, Vec::new(), community);
+        Ok(Some(Shelf {
+            title,
+            strapline: Some("Popular on YouTube Music".to_string()),
+            layout: ShelfLayout::Square,
+            items,
+            see_all: None,
+        }))
+    }
+
     /// New albums and singles.
     pub async fn new_releases(&self) -> Result<Vec<Shelf>, InnertubeError> {
         let resp = self.client.browse("FEmusic_new_releases_albums", None).await?;
@@ -105,8 +151,23 @@ impl CatalogService {
     }
 
     pub async fn search(&self, query: &str) -> Result<SearchResults, InnertubeError> {
-        let resp = self.client.search_raw(query, None).await?;
-        Ok(parser::parse_search_for_query(&resp, query))
+        let (main_res, featured_res, community_res) = tokio::join!(
+            self.client.search_raw(query, None),
+            self.client.search_raw(query, Some(SEARCH_FEATURED_PLAYLISTS)),
+            self.client.search_raw(query, Some(SEARCH_COMMUNITY_PLAYLISTS)),
+        );
+        let main_resp = main_res?;
+        let mut results = parser::parse_search_for_query(&main_resp, query);
+        let featured = featured_res
+            .ok()
+            .map(|r| parser::parse_search_for_query(&r, query).playlists)
+            .unwrap_or_default();
+        let community = community_res
+            .ok()
+            .map(|r| parser::parse_search_for_query(&r, query).playlists)
+            .unwrap_or_default();
+        results.playlists = merge_search_playlists(featured, results.playlists, community);
+        Ok(results)
     }
 
     pub async fn suggestions(&self, input: &str) -> Result<Suggestions, InnertubeError> {
@@ -468,6 +529,41 @@ fn is_liked_music_id(id: &str) -> bool {
     matches!(id, "VLLM" | "LM")
 }
 
+fn popular_playlists_query_and_title(country: &str, country_name: &str) -> (String, String, String) {
+    if country.eq_ignore_ascii_case("ZZ") || country_name.trim().eq_ignore_ascii_case("the world") {
+        (
+            "top hits worldwide".to_string(),
+            "viral hits".to_string(),
+            "Popular playlists worldwide".to_string(),
+        )
+    } else {
+        let name = country_name.trim();
+        (
+            format!("top hits {name}"),
+            format!("viral hits {name}"),
+            format!("Popular playlists in {name}"),
+        )
+    }
+}
+
+fn merge_search_playlists(
+    featured: Vec<MusicItem>,
+    main: Vec<MusicItem>,
+    community: Vec<MusicItem>,
+) -> Vec<MusicItem> {
+    let mut seen = HashSet::new();
+    let mut merged = Vec::new();
+    for item in featured.into_iter().chain(main).chain(community) {
+        if seen.insert(item.id.clone()) {
+            merged.push(item);
+            if merged.len() >= SEARCH_PLAYLIST_LIMIT {
+                break;
+            }
+        }
+    }
+    merged
+}
+
 fn music_item_to_saved(kind: &str, item: MusicItem) -> SavedItem {
     let playlist_id = (kind == "playlist")
         .then(|| item.id.strip_prefix("VL").unwrap_or(&item.id).to_string());
@@ -533,5 +629,48 @@ mod tests {
         let suggestions = catalog.suggestions("daft p").await.unwrap();
         println!("suggestions queries={}", suggestions.queries.len());
         assert!(!suggestions.queries.is_empty());
+    }
+
+    fn dummy_playlist(id: &str) -> MusicItem {
+        MusicItem {
+            kind: types::ItemKind::Playlist,
+            id: id.to_string(),
+            title: format!("Playlist {id}"),
+            subtitle: String::new(),
+            artists: Vec::new(),
+            album: None,
+            thumbnail: None,
+            wide: false,
+            duration_sec: None,
+            explicit: false,
+        }
+    }
+
+    #[test]
+    fn merge_search_playlists_prioritizes_featured_dedupes_and_caps() {
+        let featured = vec![dummy_playlist("f1"), dummy_playlist("f2")];
+        let main = vec![dummy_playlist("f2"), dummy_playlist("m1")];
+        let community: Vec<MusicItem> = (0..20)
+            .map(|i| dummy_playlist(&format!("c{i}")))
+            .chain(std::iter::once(dummy_playlist("f1")))
+            .collect();
+
+        let merged = merge_search_playlists(featured, main, community);
+        let ids: Vec<&str> = merged.iter().map(|i| i.id.as_str()).collect();
+        assert_eq!(merged.len(), SEARCH_PLAYLIST_LIMIT);
+        assert_eq!(&ids[..4], &["f1", "f2", "m1", "c0"]);
+    }
+
+    #[test]
+    fn popular_playlists_query_and_title_handles_region_and_worldwide() {
+        let (f, c, title) = popular_playlists_query_and_title("PH", "Philippines");
+        assert_eq!(f, "top hits Philippines");
+        assert_eq!(c, "viral hits Philippines");
+        assert_eq!(title, "Popular playlists in Philippines");
+
+        let (f, c, title) = popular_playlists_query_and_title("ZZ", "the world");
+        assert_eq!(f, "top hits worldwide");
+        assert_eq!(c, "viral hits");
+        assert_eq!(title, "Popular playlists worldwide");
     }
 }

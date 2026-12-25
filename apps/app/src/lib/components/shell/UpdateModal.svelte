@@ -32,7 +32,7 @@
 				Spotibai v{updater.availableVersion} is ready. You have v{__APP_VERSION__}.
 			</p>
 			{#if updater.notes}
-				<p class="mt-3 max-h-40 overflow-y-auto whitespace-pre-line text-[12px] text-secondary">{updater.notes}</p>
+				<p class="mt-3 max-h-40 overflow-y-auto overscroll-none whitespace-pre-line text-[12px] text-secondary">{updater.notes}</p>
 			{/if}
 			{#if working}
 				<div class="mt-4 h-1.5 overflow-hidden rounded-full bg-quinary" aria-hidden="true">

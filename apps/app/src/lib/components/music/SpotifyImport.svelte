@@ -193,7 +193,7 @@
 				{#if preview.removed.length > 0}
 					<details>
 						<summary class="cursor-pointer type-callout-emphasized">Tracks to remove</summary>
-						<ul class="mt-1 max-h-48 list-disc overflow-y-auto ps-5 type-callout text-secondary">
+						<ul class="mt-1 max-h-48 list-disc overflow-y-auto overscroll-none ps-5 type-callout text-secondary">
 							{#each preview.removed as track, i (i)}
 								<li class="break-words">{track.title}{track.artists.length ? ` · ${artistLine(track.artists)}` : ''}</li>
 							{/each}
@@ -203,7 +203,7 @@
 				{#if preview.tracks.length > 0}
 					<details>
 						<summary class="cursor-pointer type-callout-emphasized">Resulting track order · {preview.tracks.length}</summary>
-						<ol class="mt-1 max-h-48 list-decimal overflow-y-auto ps-6 type-callout text-secondary">
+						<ol class="mt-1 max-h-48 list-decimal overflow-y-auto overscroll-none ps-6 type-callout text-secondary">
 							{#each preview.tracks as track (track.videoId)}
 								<li class="break-words">{track.title} · {artistLine(track.artists)}{target && newIds.has(track.videoId) ? ' · New' : ''}</li>
 							{/each}
@@ -213,7 +213,7 @@
 				{#if preview.unmatched.length > 0}
 					<details>
 						<summary class="cursor-pointer type-callout-emphasized">Tracks without a confident match · {preview.unmatched.length}</summary>
-						<ul class="mt-1 max-h-48 list-disc overflow-y-auto ps-5 type-callout text-secondary">
+						<ul class="mt-1 max-h-48 list-disc overflow-y-auto overscroll-none ps-5 type-callout text-secondary">
 							{#each preview.unmatched as track, i (i)}
 								<li class="break-words">{track.title} · {track.artist}</li>
 							{/each}

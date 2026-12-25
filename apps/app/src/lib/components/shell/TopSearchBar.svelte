@@ -100,7 +100,7 @@
 		{/if}
 
 		{#if open && query.trim() && hasSuggestions}
-			<ul class="absolute top-full right-0 left-0 mt-2 max-h-[60vh] overflow-y-auto rounded-[12px] border border-search-border bg-page p-1 shadow-lg">
+			<ul class="absolute top-full right-0 left-0 mt-2 max-h-[60vh] overflow-y-auto overscroll-none rounded-[12px] border border-search-border bg-page p-1 shadow-lg">
 				{#each suggestions.queries as sug (sug.text)}
 					<li>
 						<button type="button" class="flex w-full items-center gap-3 rounded-[8px] px-2 py-2 text-left hover:bg-quinary" onmousedown={(e) => e.preventDefault()} onclick={() => submit(sug.text)}>

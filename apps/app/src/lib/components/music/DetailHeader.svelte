@@ -56,6 +56,12 @@
 		'ot-press inline-flex h-10 min-w-[150px] items-center justify-center gap-1.5 rounded-[24px] bg-pill-bg px-4 type-title-3-emphasized text-pill shadow-[0_8px_24px_-8px_rgb(0_0_0/0.45)] transition-[scale,filter] disabled:opacity-40 enabled:hover:brightness-110';
 	const circle =
 		'ot-press grid size-10 place-items-center rounded-full border-[0.75px] border-quaternary bg-quinary text-primary backdrop-blur-xl transition-[scale,background-color] disabled:opacity-40 enabled:hover:bg-quaternary';
+	const dlPill =
+		'ot-press inline-flex h-10 items-center justify-center gap-1.5 rounded-full border-[0.75px] px-3.5 type-callout-emphasized backdrop-blur-xl transition-[scale,background-color] disabled:opacity-40';
+	const dlFraction = $derived(
+		downloadSummary && downloadSummary.total > 0 ? downloadSummary.done / downloadSummary.total : 0
+	);
+	const dlRingDash = 2 * Math.PI * 6;
 </script>
 
 <DetailBar
@@ -107,7 +113,26 @@
 					{/each}
 				</div>
 			{/if}
-			<div class="mt-1 type-callout-emphasized text-secondary">{[info.subtitle, info.meta].filter(Boolean).join(' · ')}</div>
+			<div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 type-callout-emphasized text-secondary max-md:justify-center">
+				<span>{[info.subtitle, info.meta].filter(Boolean).join(' · ')}</span>
+				{#if downloadSummary && (downloadSummary.allDone || downloadSummary.anyActive || downloadSummary.done > 0)}
+					<span
+						class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 type-caption-1 font-semibold tabular-nums {downloadSummary.allDone ? 'bg-key-bg/15 text-key' : 'bg-quinary text-primary'}"
+						role="status"
+					>
+						{#if downloadSummary.anyActive}
+							<LoaderCircle size={12} class="animate-spin text-key" />
+							<span>{downloadSummary.done}/{downloadSummary.total} downloaded</span>
+						{:else if downloadSummary.allDone}
+							<Check size={12} strokeWidth={2.8} />
+							<span>Downloaded</span>
+						{:else}
+							<Check size={12} strokeWidth={2.4} class="text-key" />
+							<span>{downloadSummary.done}/{downloadSummary.total} downloaded</span>
+						{/if}
+					</span>
+				{/if}
+			</div>
 		</div>
 		{#if info.description}
 			<div class="mt-4 flex max-w-[440px] items-end self-start type-body-tall text-secondary [grid-area:description] max-md:mt-5">
@@ -147,25 +172,54 @@
 				</button>
 			{/if}
 			{#if downloadSummary && (ondownload || onremovedownload)}
-				<button
-					class={circle}
-					aria-label={downloadSummary.allDone ? 'Remove download' : downloadSummary.anyActive ? 'Cancel download' : 'Download all'}
-					title={downloadSummary.allDone
-						? 'Downloaded · Click to remove'
-						: downloadSummary.anyActive
-							? `Downloading (${downloadSummary.done}/${downloadSummary.total}) · Click to cancel`
+				{#if downloadSummary.anyActive}
+					<button
+						class="{dlPill} border-quaternary bg-quinary text-primary hover:bg-quaternary"
+						aria-label="Cancel download ({downloadSummary.done} of {downloadSummary.total} done)"
+						title={`Downloading (${downloadSummary.done}/${downloadSummary.total}) · Click to cancel`}
+						disabled={!canPlay}
+						onclick={() => onremovedownload?.()}
+					>
+						<svg class="size-4 -rotate-90 shrink-0" viewBox="0 0 16 16" aria-hidden="true">
+							<circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-opacity="0.25" stroke-width="2" />
+							<circle
+								cx="8"
+								cy="8"
+								r="6"
+								fill="none"
+								stroke="var(--keyColor)"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-dasharray={dlRingDash}
+								stroke-dashoffset={dlRingDash * (1 - dlFraction)}
+							/>
+						</svg>
+						<span class="tabular-nums">{downloadSummary.done}/{downloadSummary.total}</span>
+					</button>
+				{:else if downloadSummary.allDone}
+					<button
+						class="{dlPill} border-key/40 bg-key-bg/15 text-key hover:bg-key-bg/25"
+						aria-label="Downloaded. Click to remove download"
+						title="Downloaded · Click to remove"
+						disabled={!canPlay}
+						onclick={() => onremovedownload?.()}
+					>
+						<Check size={16} strokeWidth={2.6} />
+						<span>Downloaded</span>
+					</button>
+				{:else}
+					<button
+						class={circle}
+						aria-label="Download all"
+						title={downloadSummary.done > 0
+							? `${downloadSummary.done}/${downloadSummary.total} downloaded · Click to download remaining`
 							: 'Download for offline playback'}
-					disabled={!canPlay}
-					onclick={() => (downloadSummary.allDone || downloadSummary.anyActive ? onremovedownload?.() : ondownload?.())}
-				>
-					{#if downloadSummary.anyActive}
-						<LoaderCircle size={18} class="animate-spin" />
-					{:else if downloadSummary.allDone}
-						<Check size={18} strokeWidth={2.4} />
-					{:else}
+						disabled={!canPlay}
+						onclick={() => ondownload?.()}
+					>
 						<Download size={18} strokeWidth={2.2} />
-					{/if}
-				</button>
+					</button>
+				{/if}
 			{/if}
 			{@render extra?.()}
 		</div>

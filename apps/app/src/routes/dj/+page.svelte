@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import Disc3 from '@lucide/svelte/icons/disc-3';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import Shuffle from '@lucide/svelte/icons/shuffle';
@@ -27,7 +28,7 @@
 	let loading = $state(true);
 	let error = $state<string | null>(null);
 	let voiceIntros = $state(true);
-	let recentIds = $state<string[]>([]);
+	let recentIds: string[] = [];
 
 	function speakIntro(text: string) {
 		if (!ttsAvailable || !voiceIntros || !text.trim()) return;
@@ -84,7 +85,7 @@
 		player.play(session.tracks[0]!, session.tracks, `DJ · ${session.title}`);
 	}
 
-	$effect(() => {
+	onMount(() => {
 		void loadSet('forYou', false);
 		return () => stopSpeech();
 	});

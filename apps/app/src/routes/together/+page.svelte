@@ -226,7 +226,7 @@
 
 		<h2 class={settingsUi.sectionHeader}>Room chat</h2>
 		<section class="{settingsUi.group} flex flex-col overflow-hidden">
-			<div class="flex max-h-64 flex-col gap-2 overflow-y-auto p-4">
+			<div class="flex max-h-64 flex-col gap-2 overflow-y-auto overscroll-none p-4">
 				{#each view.chat as line, idx (`${line.at}-${idx}`)}
 					{#if line.system}
 						<p class="text-center type-caption text-tertiary">{line.text}</p>
