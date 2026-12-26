@@ -287,7 +287,7 @@
 
 	$effect(() => {
 		const target = contextMenu.target;
-		if (target?.kind === 'track' && target.nowPlaying && (!player.expanded || target.track.videoId !== track?.videoId)) {
+		if (target?.kind === 'track' && target.triggerKey === menuKey && (!player.expanded || target.track.videoId !== track?.videoId)) {
 			contextMenu.close();
 		}
 	});
