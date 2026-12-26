@@ -5,6 +5,7 @@ import type {
 	AuthState,
 	BrowsePage,
 	ExplorePage,
+	ForYouPage,
 	HomePage,
 	LibrarySnapshot,
 	LocalPlaylistSummary,
@@ -300,6 +301,34 @@ function upcomingUserEntries(): QueueEntry[] {
 export const handlers: Record<string, (args: any) => unknown> = {
 	get_home: () => catalog.getHome(),
 	get_home_continuation: () => catalog.getHomeContinuation(),
+	get_for_you: (): ForYouPage => {
+		const h = catalog.getHome();
+		if (!isSignedIn()) {
+			return {
+				signedIn: false,
+				chips: [],
+				recapShelves: [],
+				mixedShelves: [],
+				homeShelves: [],
+				historyShelves: [],
+				continuation: null
+			};
+		}
+		return {
+			signedIn: true,
+			chips: [
+				{ title: 'Energize', params: 'mock_energize', selected: false },
+				{ title: 'Relax', params: 'mock_relax', selected: false },
+				{ title: 'Workout', params: 'mock_workout', selected: false },
+				{ title: 'Focus', params: 'mock_focus', selected: false }
+			],
+			recapShelves: [],
+			mixedShelves: h.shelves.slice(0, 1),
+			homeShelves: h.shelves.slice(1),
+			historyShelves: [],
+			continuation: null
+		};
+	},
 	get_charts: () => clone<HomePage>(home).shelves.slice(0, 2),
 	get_explore: () => catalog.getExplore(),
 	get_browse: ({ fallbackTitle }: { fallbackTitle: string | null }) => catalog.getBrowse(fallbackTitle),

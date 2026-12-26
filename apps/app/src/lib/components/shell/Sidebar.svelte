@@ -13,6 +13,7 @@
 	import Radio from '@lucide/svelte/icons/radio';
 	import Search from '@lucide/svelte/icons/search';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
+	import Star from '@lucide/svelte/icons/star';
 	import Users from '@lucide/svelte/icons/users';
 	import { page } from '$app/state';
 	import { library } from '$lib/state/library.svelte';
@@ -22,6 +23,7 @@
 		{ icon: House, to: '/', label: 'Home' },
 		{ icon: Search, to: '/search', label: 'Search' },
 		{ icon: Compass, to: '/explore', label: 'Explore' },
+		{ icon: Star, to: '/for-you', label: 'For You' },
 		{ icon: Library, to: '/library', label: 'Library' },
 		{ icon: Podcast, to: '/podcasts', label: 'Podcasts' },
 		{ icon: Radio, to: '/radio', label: 'Radio' },

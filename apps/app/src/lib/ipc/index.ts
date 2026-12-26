@@ -85,8 +85,25 @@ export interface HeaderInfo {
 	library: LibraryToggle | null;
 }
 
+export interface HomeChip {
+	title: string;
+	params: string | null;
+	selected: boolean;
+}
+
 export interface HomePage {
+	chips?: HomeChip[];
 	shelves: Shelf[];
+	continuation: string | null;
+}
+
+export interface ForYouPage {
+	signedIn: boolean;
+	chips: HomeChip[];
+	recapShelves: Shelf[];
+	mixedShelves: Shelf[];
+	homeShelves: Shelf[];
+	historyShelves: Shelf[];
 	continuation: string | null;
 }
 
@@ -558,8 +575,9 @@ export function itemHref(item: Pick<MusicItem, 'kind' | 'id'>): string | null {
 }
 
 export const api = {
-	getHome: () => invoke<HomePage>('get_home'),
+	getHome: (params?: string | null) => invoke<HomePage>('get_home', { params: params ?? null }),
 	getHomeContinuation: (token: string) => invoke<HomePage>('get_home_continuation', { token }),
+	getForYou: (homeParams?: string | null) => invoke<ForYouPage>('get_for_you', { homeParams: homeParams ?? null }),
 	getCharts: (country: string, countryName: string) => invoke<Shelf[]>('get_charts', { country, countryName }),
 	getExplore: () => invoke<ExplorePage>('get_explore'),
 	getBrowse: (browseId: string, params?: string | null, fallbackTitle?: string) =>

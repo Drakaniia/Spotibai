@@ -6,12 +6,13 @@
 	import ShelfRow from '$lib/components/ShelfRow.svelte';
 	import ProfileMenu from '$lib/components/shell/ProfileMenu.svelte';
 	import { cacheDelete, cacheGet, cacheSet } from '$lib/platform/cache';
-	import { api, type Shelf } from '$lib/ipc';
+	import { api, type HomeChip, type Shelf } from '$lib/ipc';
 	import { artistShelf } from '$lib/features/onboarding/artists';
 	import { auth } from '$lib/state/auth.svelte';
 	import { region } from '$lib/state/region.svelte';
 
 	interface HomeCache {
+		chips?: HomeChip[];
 		shelves: Shelf[];
 		continuation: string | null;
 		signedIn: boolean;
@@ -20,6 +21,8 @@
 	const initialFeed = cacheGet<HomeCache>('home:feed:v2', { persist: true });
 	const initialArtists = cacheGet<Shelf | null>('home:artists', { persist: true });
 
+	let chips = $state<HomeChip[]>(initialFeed?.data.chips ?? []);
+	let activeParams = $state<string | null>(null);
 	let shelves = $state<Shelf[]>(initialFeed?.data.shelves ?? []);
 	let continuation = $state<string | null>(initialFeed?.data.continuation ?? null);
 	let loading = $state(!initialFeed);
@@ -100,25 +103,41 @@
 		void load(auth.signedIn, { manual: true });
 	}
 
-	async function load(signedInSnapshot: boolean, opts: { silent?: boolean; manual?: boolean } = {}) {
+	async function load(signedInSnapshot: boolean, opts: { silent?: boolean; manual?: boolean; params?: string | null } = {}) {
+		const nextParams = opts.params === undefined ? activeParams : opts.params;
 		if (opts.manual) refreshing = true;
 		else if (!opts.silent) loading = true;
 		error = null;
 		try {
-			const page = await api.getHome();
+			const page = await api.getHome(nextParams);
 			shelves = page.shelves;
 			continuation = page.continuation;
-			cacheSet<HomeCache>(
-				'home:feed:v2',
-				{ shelves: page.shelves, continuation: page.continuation, signedIn: signedInSnapshot },
-				{ persist: true }
-			);
+			if (page.chips && page.chips.length > 0) {
+				chips = page.chips;
+			}
+			if (!nextParams) {
+				cacheSet<HomeCache>(
+					'home:feed:v2',
+					{ chips: page.chips ?? [], shelves: page.shelves, continuation: page.continuation, signedIn: signedInSnapshot },
+					{ persist: true }
+				);
+			}
 		} catch (e) {
 			if (shelves.length === 0) error = String(e);
 		} finally {
 			loading = false;
 			refreshing = false;
 		}
+	}
+
+	function selectChip(chip: HomeChip) {
+		const nextParams = chip.selected ? null : chip.params;
+		activeParams = nextParams;
+		chips = chips.map((c) => ({
+			...c,
+			selected: !chip.selected && c.title === chip.title
+		}));
+		void load(auth.signedIn, { params: nextParams });
 	}
 
 	async function loadMore() {
@@ -174,6 +193,27 @@
 			<a href="/search"><Search size={18} />Search</a>
 			<a href="/library"><ListMusic size={18} />Your library</a>
 		</div>
+
+		{#if chips.length > 0}
+			<div
+				class="flex gap-2 overflow-x-auto px-(--body-gutter) pt-3 pb-1 no-scrollbar"
+				role="group"
+				aria-label="Mood and activity filters"
+			>
+				{#each chips as chip (chip.title)}
+					<button
+						type="button"
+						onclick={() => selectChip(chip)}
+						aria-pressed={chip.selected}
+						class="ot-press shrink-0 rounded-full px-3.5 py-1.5 type-callout transition-colors {chip.selected
+							? 'bg-primary text-pageBG font-semibold'
+							: 'bg-quinary text-primary hover:bg-quaternary'}"
+					>
+						{chip.title}
+					</button>
+				{/each}
+			</div>
+		{/if}
 
 		{#if fromArtists}<ShelfRow shelf={fromArtists} />{/if}
 

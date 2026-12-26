@@ -15,8 +15,8 @@ use serde_json::Value;
 use spotibai_core::blend::{self, BlendResult};
 use spotibai_core::catalog::CatalogService;
 use spotibai_core::catalog::types::{
-    AlbumPage, ArtistPage, BrowsePage, ExplorePage, HomePage, PlaylistPage, SearchResults, Shelf,
-    Suggestions, Track,
+    AlbumPage, ArtistPage, BrowsePage, ExplorePage, ForYouPage, HomePage, PlaylistPage,
+    SearchResults, Shelf, Suggestions, Track,
 };
 use spotibai_core::dj::{self, DjSessionSet, DjVibe};
 use spotibai_core::innertube::InnertubeClient;
@@ -65,7 +65,14 @@ struct AppState {
 }
 
 #[tauri::command]
-async fn get_home(state: State<'_, AppState>) -> Result<HomePage, String> {
+async fn get_home(state: State<'_, AppState>, params: Option<String>) -> Result<HomePage, String> {
+    if let Some(p) = params.as_deref().filter(|s| !s.is_empty()) {
+        return state
+            .catalog
+            .home_with_params(Some(p))
+            .await
+            .map_err(|e| e.to_string());
+    }
     // Our own recommendations; YouTube Music's home only when they come up empty.
     match state.recs.home(state.catalog.client(), &state.library).await {
         Ok(page) if !page.shelves.is_empty() => return Ok(page),
@@ -73,6 +80,18 @@ async fn get_home(state: State<'_, AppState>) -> Result<HomePage, String> {
         Err(e) => eprintln!("home recommendations failed: {e}"),
     }
     state.catalog.home().await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn get_for_you(
+    state: State<'_, AppState>,
+    home_params: Option<String>,
+) -> Result<ForYouPage, String> {
+    state
+        .catalog
+        .for_you(home_params.as_deref().filter(|s| !s.is_empty()))
+        .await
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -1289,6 +1308,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_home,
             get_home_continuation,
+            get_for_you,
             get_charts,
             get_explore,
             get_browse,
