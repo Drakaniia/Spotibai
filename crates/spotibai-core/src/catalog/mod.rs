@@ -12,8 +12,8 @@ use crate::innertube::{InnertubeClient, InnertubeError};
 use crate::library::{LibrarySnapshot, SavedItem};
 
 use types::{
-    AccountProfile, AlbumPage, ArtistPage, BrowsePage, ExplorePage, HeaderInfo, HomePage,
-    MusicItem, PlaylistPage, SearchResults, Shelf, ShelfLayout, Suggestions, Track,
+    AccountProfile, AlbumPage, ArtistPage, BrowsePage, ExplorePage, ForYouPage, HeaderInfo,
+    HomePage, MusicItem, PlaylistPage, SearchResults, Shelf, ShelfLayout, Suggestions, Track,
 };
 
 const ARTIST_TOP_SONGS: usize = 20;
@@ -37,13 +37,71 @@ impl CatalogService {
     }
 
     pub async fn home(&self) -> Result<HomePage, InnertubeError> {
-        let resp = self.client.browse("FEmusic_home", None).await?;
+        self.home_with_params(None).await
+    }
+
+    pub async fn home_with_params(&self, params: Option<&str>) -> Result<HomePage, InnertubeError> {
+        let resp = self.client.browse("FEmusic_home", params).await?;
         Ok(parser::parse_home(&resp))
     }
 
     pub async fn home_continuation(&self, token: &str) -> Result<HomePage, InnertubeError> {
         let resp = self.client.browse_continuation(token).await?;
         Ok(parser::parse_home(&resp))
+    }
+
+    /// Personalized YouTube Music feed: Recap / Listening Overview, Mixed for You
+    /// (My Supermix, My Mixes, Mood Mixes), Home Mood Chips + Speed Dial, and Listening History.
+    pub async fn for_you(&self, home_params: Option<&str>) -> Result<ForYouPage, InnertubeError> {
+        if !self.client.is_signed_in().await {
+            return Ok(ForYouPage {
+                signed_in: false,
+                chips: Vec::new(),
+                recap_shelves: Vec::new(),
+                mixed_shelves: Vec::new(),
+                home_shelves: Vec::new(),
+                history_shelves: Vec::new(),
+                continuation: None,
+            });
+        }
+
+        let (home_res, recap_res, mixed_res, history_res) = tokio::join!(
+            self.client.browse("FEmusic_home", home_params),
+            self.client.browse("FEmusic_listening_overview", None),
+            self.client.browse("FEmusic_mixed_for_you", None),
+            self.client.browse("FEmusic_history", Some("oggECgIIAQ%3D%3D")),
+        );
+
+        let all_failed =
+            home_res.is_err() && recap_res.is_err() && mixed_res.is_err() && history_res.is_err();
+        if all_failed {
+            return Err(home_res.unwrap_err());
+        }
+
+        let home_page = home_res.map(|r| parser::parse_home(&r)).unwrap_or(HomePage {
+            chips: Vec::new(),
+            shelves: Vec::new(),
+            continuation: None,
+        });
+        let recap_shelves = recap_res
+            .map(|r| parser::parse_listening_overview(&r))
+            .unwrap_or_default();
+        let mixed_shelves = mixed_res
+            .map(|r| parser::parse_mixed_for_you(&r))
+            .unwrap_or_default();
+        let history_shelves = history_res
+            .map(|r| parser::parse_history(&r))
+            .unwrap_or_default();
+
+        Ok(ForYouPage {
+            signed_in: true,
+            chips: home_page.chips,
+            recap_shelves,
+            mixed_shelves,
+            home_shelves: home_page.shelves,
+            history_shelves,
+            continuation: home_page.continuation,
+        })
     }
 
     pub async fn explore(&self) -> Result<ExplorePage, InnertubeError> {

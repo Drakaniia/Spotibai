@@ -129,8 +129,30 @@ pub struct HeaderInfo {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct HomeChip {
+    pub title: String,
+    pub params: Option<String>,
+    pub selected: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct HomePage {
+    #[serde(default)]
+    pub chips: Vec<HomeChip>,
     pub shelves: Vec<Shelf>,
+    pub continuation: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ForYouPage {
+    pub signed_in: bool,
+    pub chips: Vec<HomeChip>,
+    pub recap_shelves: Vec<Shelf>,
+    pub mixed_shelves: Vec<Shelf>,
+    pub home_shelves: Vec<Shelf>,
+    pub history_shelves: Vec<Shelf>,
     pub continuation: Option<String>,
 }
 

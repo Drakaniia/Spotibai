@@ -123,7 +123,7 @@ impl RecsService {
             })
             .collect();
         shelves.splice(0..0, mixes);
-        Ok(HomePage { shelves, continuation: None })
+        Ok(HomePage { chips: Vec::new(), shelves, continuation: None })
     }
 
     /// What everyone is playing, not just this user: Deezer's country and global
