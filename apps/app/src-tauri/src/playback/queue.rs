@@ -50,6 +50,7 @@ impl PlaybackController {
         tracks: Vec<Track>,
         start_index: usize,
         source_title: String,
+        source_href: Option<String>,
     ) -> Result<(), String> {
         self.flush_podcast_progress(false);
         let next = {
@@ -58,7 +59,9 @@ impl PlaybackController {
             st.last_saved_progress_ms = 0;
             st.queue_gen += 1;
             st.autoplay_fetching = false;
-            match st.queue.play_context(tracks, start_index, source_title) {
+            let res = st.queue.play_context(tracks, start_index, source_title);
+            st.queue.set_source_href(source_href);
+            match res {
                 Some(track) => {
                     st.playback_gen += 1;
                     st.ended_gen = None;
@@ -91,7 +94,12 @@ impl PlaybackController {
         Ok(())
     }
 
-    pub async fn play_track(&self, track: Track, source_title: String) -> Result<(), String> {
+    pub async fn play_track(
+        &self,
+        track: Track,
+        source_title: String,
+        source_href: Option<String>,
+    ) -> Result<(), String> {
         self.flush_podcast_progress(false);
         let (track, gen_id) = {
             let mut st = self.inner.state.lock().unwrap();
@@ -100,6 +108,7 @@ impl PlaybackController {
             st.queue_gen += 1;
             st.autoplay_fetching = false;
             let track = st.queue.play_one_off(track, source_title);
+            st.queue.set_source_href(source_href);
             st.playback_gen += 1;
             st.ended_gen = None;
             st.retried_this_track = false;
@@ -119,7 +128,7 @@ impl PlaybackController {
     pub async fn play_radio_station(&self, station: RadioStation) -> Result<(), String> {
         let _ = self.inner.library.record_radio_play(&station);
         let track = station.to_track();
-        self.play_track(track, "Live radio".into()).await
+        self.play_track(track, "Live radio".into(), Some("/radio".into())).await
     }
 
     pub async fn play_podcast_episode(&self, episode: PodcastEpisode) -> Result<(), String> {
@@ -133,9 +142,14 @@ impl PlaybackController {
             .and_then(|p| p.resume_at());
         let track = episode.to_track();
         let source_title = episode.show_title.clone();
+        let source_href = episode
+            .show_browse_id
+            .as_deref()
+            .map(|id| format!("/podcast/{id}"));
         let (track, gen_id) = {
             let mut st = self.inner.state.lock().unwrap();
             let track = st.queue.play_one_off(track, source_title);
+            st.queue.set_source_href(source_href);
             st.active_episode = Some(episode);
             st.last_saved_progress_ms = resume_ms.unwrap_or(0);
             st.queue_gen += 1;

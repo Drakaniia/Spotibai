@@ -35,6 +35,7 @@ export class PlayerState {
 	discontinuity = $state(0);
 	expanded = $state(false);
 	sourceTitle = $state('');
+	sourceHref = $state<string | null>(null);
 	shuffle = $state(false);
 	repeat = $state<RepeatMode>('off');
 	autoplay = $state(true);
@@ -160,6 +161,7 @@ export class PlayerState {
 		this.durationMs = snap.durationMs;
 		this.sampledAtMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
 		this.sourceTitle = snap.sourceTitle;
+		this.sourceHref = snap.sourceHref ?? null;
 		this.shuffle = snap.shuffle;
 		this.repeat = snap.repeat;
 		if (typeof snap.autoplay === 'boolean') {
@@ -182,6 +184,7 @@ export class PlayerState {
 		this.queueEntries = snap.entries;
 		this.index = snap.currentIndex ?? -1;
 		this.sourceTitle = snap.sourceTitle;
+		this.sourceHref = snap.sourceHref ?? null;
 		this.shuffle = snap.shuffle;
 		this.repeat = snap.repeat;
 		if (snap.currentIndex !== null && snap.entries[snap.currentIndex]) {
@@ -224,24 +227,25 @@ export class PlayerState {
 		void api.playerTogglePlay().catch((e) => (this.error = String(e)));
 	}
 
-	play(track: Track, list?: Track[], sourceTitle?: string) {
+	play(track: Track, list?: Track[], sourceTitle?: string, sourceHref?: string | null) {
 		const title = sourceTitle ?? track.album?.name ?? 'Queue';
+		const href = sourceHref ?? (track.album?.id && !sourceTitle ? `/album/${encodeURIComponent(track.album.id)}` : null);
 		if (list && list.length) {
 			const idx = list.findIndex((t) => t.videoId === track.videoId);
-			void api.playerPlayContext(list, idx >= 0 ? idx : 0, title).catch((e) => {
+			void api.playerPlayContext(list, idx >= 0 ? idx : 0, title, href).catch((e) => {
 				this.error = String(e);
 			});
 		} else {
-			void api.playerPlayTrack(track, title).catch((e) => {
+			void api.playerPlayTrack(track, title, href).catch((e) => {
 				this.error = String(e);
 			});
 		}
 	}
 
 	/** Shuffle (detail pages): a random first track, with shuffle on for the rest. */
-	shufflePlay(list: Track[], sourceTitle: string) {
+	shufflePlay(list: Track[], sourceTitle: string, sourceHref?: string | null) {
 		if (!list.length) return;
-		this.play(list[Math.floor(Math.random() * list.length)]!, list, sourceTitle);
+		this.play(list[Math.floor(Math.random() * list.length)]!, list, sourceTitle, sourceHref);
 		if (!this.shuffle) this.toggleShuffle();
 	}
 

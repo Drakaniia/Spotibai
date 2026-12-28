@@ -926,10 +926,11 @@ async fn player_play_context(
     tracks: Vec<Track>,
     start_index: usize,
     source_title: String,
+    source_href: Option<String>,
 ) -> Result<(), String> {
     let res = state
         .playback
-        .play_context(tracks, start_index, source_title)
+        .play_context(tracks, start_index, source_title, source_href)
         .await;
     state.together.notify_player_changed();
     res
@@ -940,8 +941,12 @@ async fn player_play_track(
     state: State<'_, AppState>,
     track: Track,
     source_title: String,
+    source_href: Option<String>,
 ) -> Result<(), String> {
-    let res = state.playback.play_track(track, source_title).await;
+    let res = state
+        .playback
+        .play_track(track, source_title, source_href)
+        .await;
     state.together.notify_player_changed();
     res
 }

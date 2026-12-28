@@ -90,6 +90,9 @@
 						{:else}
 							{player.artistText}
 						{/each}
+						{#if player.sourceHref && player.sourceTitle}
+							<span class="mx-1 text-tertiary">·</span><a href={player.sourceHref} class="ot-link text-tertiary hover:text-primary" title="Go to {player.sourceTitle}">{player.sourceTitle}</a>
+						{/if}
 					{/if}
 				</span>
 				{#if player.audioBadge && !settings.qualityBesideTitle}

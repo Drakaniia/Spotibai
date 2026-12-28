@@ -281,6 +281,7 @@ export interface QueueSnapshot {
 	entries: QueueEntry[];
 	currentIndex: number | null;
 	sourceTitle: string;
+	sourceHref?: string | null;
 	shuffle: boolean;
 	repeat: RepeatMode;
 }
@@ -302,6 +303,7 @@ export interface PlayerStateSnapshot {
 	positionMs: number;
 	durationMs: number;
 	sourceTitle: string;
+	sourceHref?: string | null;
 	shuffle: boolean;
 	repeat: RepeatMode;
 	error: string | null;
@@ -697,10 +699,10 @@ export const api = {
 		listen<LibrarySnapshot>('library://changed', (e) => cb(e.payload)),
 
 	playerGetState: () => invoke<PlayerHydration>('player_get_state'),
-	playerPlayContext: (tracks: Track[], startIndex: number, sourceTitle: string) =>
-		invoke<void>('player_play_context', { tracks, startIndex, sourceTitle }),
-	playerPlayTrack: (track: Track, sourceTitle: string) =>
-		invoke<void>('player_play_track', { track, sourceTitle }),
+	playerPlayContext: (tracks: Track[], startIndex: number, sourceTitle: string, sourceHref?: string | null) =>
+		invoke<void>('player_play_context', { tracks, startIndex, sourceTitle, sourceHref: sourceHref ?? null }),
+	playerPlayTrack: (track: Track, sourceTitle: string, sourceHref?: string | null) =>
+		invoke<void>('player_play_track', { track, sourceTitle, sourceHref: sourceHref ?? null }),
 	playerEnqueue: (track: Track, playNext: boolean) =>
 		invoke<void>('player_enqueue', { track, playNext }),
 	playerJump: (index: number) => invoke<void>('player_jump', { index }),

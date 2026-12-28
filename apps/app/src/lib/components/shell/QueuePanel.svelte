@@ -44,8 +44,19 @@
 			if (leaving && e.target === e.currentTarget) shown = false;
 		}}
 	>
-		<div class="mb-1 flex items-center justify-between">
-			<span class="text-[11px] font-semibold tracking-wider text-tertiary uppercase">Queue</span>
+		<div class="mb-1 flex items-center justify-between gap-2">
+			<div class="flex min-w-0 flex-col">
+				<span class="text-[11px] font-semibold tracking-wider text-tertiary uppercase">Queue</span>
+				{#if player.sourceTitle}
+					{#if player.sourceHref}
+						<a href={player.sourceHref} class="ot-link truncate text-[12px] font-medium text-secondary hover:text-primary" onclick={onClose}>
+							From {player.sourceTitle}
+						</a>
+					{:else}
+						<span class="truncate text-[12px] text-secondary">From {player.sourceTitle}</span>
+					{/if}
+				{/if}
+			</div>
 			<button
 				class="grid size-7 place-items-center rounded-md text-secondary transition-colors hover:bg-quinary hover:text-primary"
 				aria-label="Close queue"

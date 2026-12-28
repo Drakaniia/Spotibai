@@ -382,7 +382,16 @@
 			<button class="{corner} top-[calc(var(--safe-top,env(safe-area-inset-top,0px))+14px)] left-5 md:hidden" aria-label="Close" onclick={() => (player.expanded = false)}>
 				<ChevronDown size={24} strokeWidth={2.4} />
 			</button>
-			<div class="ot-playing-from">Playing from<br /><strong class="max-w-[min(60vw,calc(100vw-216px))] truncate">{player.sourceTitle || track.album?.name || 'Spotibai'}</strong></div>
+			<div class="ot-playing-from">
+				Playing from<br />
+				{#if player.sourceHref}
+					<a href={player.sourceHref} class="ot-link inline-block max-w-[min(60vw,calc(100vw-216px))] truncate font-bold">
+						{player.sourceTitle || track.album?.name || 'Spotibai'}
+					</a>
+				{:else}
+					<strong class="max-w-[min(60vw,calc(100vw-216px))] truncate">{player.sourceTitle || track.album?.name || 'Spotibai'}</strong>
+				{/if}
+			</div>
 			<button
 				class="{corner} ot-toggle top-[calc(var(--safe-top,env(safe-area-inset-top,0px))+14px)] right-16 aria-pressed:text-primary md:top-12"
 				aria-label="Spectrum"

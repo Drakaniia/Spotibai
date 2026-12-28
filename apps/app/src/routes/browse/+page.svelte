@@ -67,7 +67,7 @@
 		<ul class="{seeAllGrid} ot-shelf" data-wide={b.grid.every((i) => i.wide) || undefined}>
 			{#each b.grid as item, i (`${item.id}-${i}`)}
 				<li>
-					<Lockup {item} width={180} onplay={() => player.play(trackFromMusicItem(item), playable, b.title)} />
+					<Lockup {item} width={180} onplay={() => player.play(trackFromMusicItem(item), playable, b.title, page.url.pathname + page.url.search)} />
 				</li>
 			{/each}
 		</ul>
@@ -75,7 +75,7 @@
 	{#if b.tracks.length > 0}
 		<div class="px-(--body-gutter) pt-7" role="list">
 			{#each b.tracks as track (track.videoId)}
-				<TrackRow {track} onplay={() => player.play(track, b.tracks, b.title)} />
+				<TrackRow {track} onplay={() => player.play(track, b.tracks, b.title, page.url.pathname + page.url.search)} />
 			{/each}
 		</div>
 	{/if}

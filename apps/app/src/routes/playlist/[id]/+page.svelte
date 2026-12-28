@@ -158,8 +158,8 @@
 	<DetailHeader
 		info={p}
 		canPlay={p.tracks.length > 0}
-		onplay={() => player.play(p.tracks[0]!, p.tracks, p.title)}
-		onshuffle={() => player.shufflePlay(p.tracks, p.title)}
+		onplay={() => player.play(p.tracks[0]!, p.tracks, p.title, `/playlist/${encodeURIComponent(p.id)}`)}
+		onshuffle={() => player.shufflePlay(p.tracks, p.title, `/playlist/${encodeURIComponent(p.id)}`)}
 		saved={p.isLocal || isDailyMix(p.id) ? null : saved}
 		ontogglesave={toggleSave}
 		{pinned}
@@ -221,7 +221,7 @@
 				<TrackRow
 					{track}
 					removable={p.isLocal || (library.snapshot.isRemote && Boolean(track.setVideoId))}
-					onplay={() => player.play(track, p.tracks, p.title)}
+					onplay={() => player.play(track, p.tracks, p.title, `/playlist/${encodeURIComponent(p.id)}`)}
 					onremove={() => void removeTrack(track.videoId, track.setVideoId)}
 				/>
 			{/each}

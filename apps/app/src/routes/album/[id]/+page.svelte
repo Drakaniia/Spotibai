@@ -117,8 +117,8 @@
 	<DetailHeader
 		info={a}
 		canPlay={a.tracks.length > 0}
-		onplay={() => player.play(a.tracks[0]!, a.tracks, a.title)}
-		onshuffle={() => player.shufflePlay(a.tracks, a.title)}
+		onplay={() => player.play(a.tracks[0]!, a.tracks, a.title, `/album/${encodeURIComponent(a.id)}`)}
+		onshuffle={() => player.shufflePlay(a.tracks, a.title, `/album/${encodeURIComponent(a.id)}`)}
 		{saved}
 		ontogglesave={toggleSave}
 		{pinned}
@@ -129,7 +129,7 @@
 	/>
 	<div class="px-(--body-gutter)" role="list">
 		{#each a.tracks as track, i (track.videoId)}
-			<TrackRow {track} index={track.index ?? i + 1} showArtwork={false} onplay={() => player.play(track, a.tracks, a.title)} />
+			<TrackRow {track} index={track.index ?? i + 1} showArtwork={false} onplay={() => player.play(track, a.tracks, a.title, `/album/${encodeURIComponent(a.id)}`)} />
 		{/each}
 	</div>
 	{#each a.more as shelf, i (`${shelf.title}-${i}`)}

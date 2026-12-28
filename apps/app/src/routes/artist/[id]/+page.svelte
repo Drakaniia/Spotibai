@@ -105,7 +105,7 @@
 		round
 		overPhoto
 		canPlay={a.topSongs.length > 0}
-		onplay={() => player.play(a.topSongs[0]!, a.topSongs, a.name)}
+		onplay={() => player.play(a.topSongs[0]!, a.topSongs, a.name, `/artist/${encodeURIComponent(a.id)}`)}
 	/>
 	<!-- The hero: full-bleed, the name and actions centred near the bottom. -->
 	<header class="relative max-h-[70vh] overflow-hidden">
@@ -123,14 +123,14 @@
 			{#if a.audience}<p class="type-callout-emphasized text-secondary">{a.audience}</p>{/if}
 			<!-- Shuffle · Play · Save. -->
 			<div class="mt-2.5 flex items-center gap-4">
-				<button class={heroSide} aria-label="Shuffle {a.name}" disabled={!a.topSongs.length} onclick={() => player.shufflePlay(a.topSongs, a.name)}>
+				<button class={heroSide} aria-label="Shuffle {a.name}" disabled={!a.topSongs.length} onclick={() => player.shufflePlay(a.topSongs, a.name, `/artist/${encodeURIComponent(a.id)}`)}>
 					<Shuffle size={18} strokeWidth={2.2} />
 				</button>
 				<button
 					class="ot-press grid size-14 place-items-center rounded-full bg-key-bg text-white shadow-[0_10px_28px_-10px_#000a,inset_0_0_2px_#ffffff1a] disabled:opacity-40 enabled:hover:brightness-110"
 					aria-label="Play {a.name}"
 					disabled={!a.topSongs.length}
-					onclick={() => player.play(a.topSongs[0]!, a.topSongs, a.name)}
+					onclick={() => player.play(a.topSongs[0]!, a.topSongs, a.name, `/artist/${encodeURIComponent(a.id)}`)}
 				>
 					<PlayIcon size={26} />
 				</button>
@@ -157,7 +157,7 @@
 			</div>
 			<div class="px-(--body-gutter)" role="list">
 				{#each a.topSongs.slice(0, 5) as track (track.videoId)}
-					<TrackRow {track} onplay={() => player.play(track, a.topSongs, a.name)} />
+					<TrackRow {track} onplay={() => player.play(track, a.topSongs, a.name, `/artist/${encodeURIComponent(a.id)}`)} />
 				{/each}
 			</div>
 		</section>

@@ -288,7 +288,7 @@
 			<h2 class="mx-(--body-gutter) mb-3.5 type-title-2-emphasized">Liked Songs</h2>
 			<div class="px-(--body-gutter)" role="list">
 				{#each snap.likedSongs as track (track.videoId)}
-					<TrackRow {track} onplay={() => player.play(track, snap.likedSongs, 'Liked Songs')} />
+					<TrackRow {track} onplay={() => player.play(track, snap.likedSongs, 'Liked Songs', '/library')} />
 				{/each}
 			</div>
 		</section>

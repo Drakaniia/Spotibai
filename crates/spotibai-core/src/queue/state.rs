@@ -58,6 +58,7 @@ pub struct QueueSnapshot {
     pub entries: Vec<QueueEntry>,
     pub current_index: Option<usize>,
     pub source_title: String,
+    pub source_href: Option<String>,
     pub shuffle: bool,
     pub repeat: RepeatMode,
 }
@@ -78,6 +79,7 @@ pub struct QueueState {
     entries: Vec<QueueEntry>,
     current_index: Option<usize>,
     source_title: String,
+    source_href: Option<String>,
     shuffle: bool,
     unshuffled_order: Vec<String>,
     mixed_ids: HashSet<String>,
@@ -109,6 +111,14 @@ impl QueueState {
 
     pub fn source_title(&self) -> &str {
         &self.source_title
+    }
+
+    pub fn source_href(&self) -> Option<&str> {
+        self.source_href.as_deref()
+    }
+
+    pub fn set_source_href(&mut self, href: Option<String>) {
+        self.source_href = href.filter(|h| !h.is_empty());
     }
 
     pub fn shuffle(&self) -> bool {
@@ -200,6 +210,7 @@ impl QueueState {
             entries: self.entries.clone(),
             current_index: self.current_index,
             source_title: self.source_title.clone(),
+            source_href: self.source_href.clone(),
             shuffle: self.shuffle,
             repeat: self.repeat,
         }
@@ -230,6 +241,7 @@ impl QueueState {
             self.entries.clear();
             self.current_index = None;
             self.source_title = source_title;
+            self.source_href = None;
             self.unshuffled_order.clear();
             return None;
         }
@@ -252,6 +264,7 @@ impl QueueState {
         self.entries = timeline;
         self.current_index = Some(at);
         self.source_title = source_title;
+        self.source_href = None;
         self.unshuffled_order.clear();
         self.mixed_ids.clear();
         if self.shuffle {
@@ -273,6 +286,7 @@ impl QueueState {
         self.entries.extend(kept);
         self.current_index = Some(0);
         self.source_title = source_title;
+        self.source_href = None;
         self.unshuffled_order.clear();
         self.mixed_ids.clear();
         track

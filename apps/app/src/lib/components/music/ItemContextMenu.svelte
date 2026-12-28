@@ -285,13 +285,13 @@
 		try {
 			if (kind === 'album') {
 				const album = await api.getAlbum(id);
-				if (album.tracks.length) player.play(album.tracks[0]!, album.tracks, album.title);
+				if (album.tracks.length) player.play(album.tracks[0]!, album.tracks, album.title, `/album/${encodeURIComponent(album.id)}`);
 			} else if (kind === 'playlist') {
 				const pl = await api.getPlaylist(id);
-				if (pl.tracks.length) player.play(pl.tracks[0]!, pl.tracks, pl.title);
+				if (pl.tracks.length) player.play(pl.tracks[0]!, pl.tracks, pl.title, `/playlist/${encodeURIComponent(pl.id)}`);
 			} else {
 				const artist = await api.getArtist(id);
-				if (artist.topSongs.length) player.play(artist.topSongs[0]!, artist.topSongs, artist.name);
+				if (artist.topSongs.length) player.play(artist.topSongs[0]!, artist.topSongs, artist.name, `/artist/${encodeURIComponent(artist.id)}`);
 			}
 		} catch {
 			shareNotice = 'Couldn’t load tracks';
