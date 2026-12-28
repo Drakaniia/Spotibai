@@ -246,7 +246,7 @@ async fn apply_player_action(playback: &PlaybackController, action: PlayerAction
         }
         PlayerAction::PlayNow(track) => {
             let _ = playback
-                .play_track(track.to_track(), "Listen Together".into())
+                .play_track(track.to_track(), "Listen Together".into(), None)
                 .await;
         }
     }
