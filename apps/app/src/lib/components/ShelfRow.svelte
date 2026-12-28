@@ -12,7 +12,13 @@
 		shelf.items.filter((i) => i.kind === 'song' || i.kind === 'video').map((i) => trackFromMusicItem(i))
 	);
 	const seeAll = $derived.by(() => {
-		if (!shelf.seeAll) return null;
+		if (shelf.seeAll?.browseId === 'SPOTIBAI_POPULAR_PLAYLISTS') {
+			return `/playlists/trending${shelf.seeAll.params ? `?country=${encodeURIComponent(shelf.seeAll.params)}` : ''}`;
+		}
+		if (!shelf.seeAll) {
+			if (/trending community playlists/i.test(shelf.title)) return '/playlists/trending';
+			return null;
+		}
 		const q = new URLSearchParams({ id: shelf.seeAll.browseId, title: shelf.title });
 		if (shelf.seeAll.params) q.set('params', shelf.seeAll.params);
 		return `/browse?${q.toString()}`;

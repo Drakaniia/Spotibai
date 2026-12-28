@@ -12,15 +12,16 @@ use crate::innertube::{InnertubeClient, InnertubeError};
 use crate::library::{LibrarySnapshot, SavedItem};
 
 use types::{
-    AccountProfile, AlbumPage, ArtistPage, BrowsePage, ExplorePage, ForYouPage, HeaderInfo,
-    HomePage, MusicItem, PlaylistPage, SearchResults, Shelf, ShelfLayout, Suggestions, Track,
+    AccountProfile, AlbumPage, ArtistPage, BrowseLink, BrowsePage, ExplorePage, ForYouPage,
+    HeaderInfo, HomePage, MusicItem, PlaylistPage, SearchResults, Shelf, ShelfLayout, Suggestions,
+    Track,
 };
 
 const ARTIST_TOP_SONGS: usize = 20;
 const REMOTE_LIBRARY_MAX_PAGES: usize = 5;
 const SEARCH_FEATURED_PLAYLISTS: &str = "EgeKAQQoADgBagwQBBAFEBUQEBAKEBE%3D";
 const SEARCH_COMMUNITY_PLAYLISTS: &str = "EgeKAQQoAEABagwQBBAFEBUQEBAKEBE%3D";
-const SEARCH_PLAYLIST_LIMIT: usize = 15;
+const SEARCH_PLAYLIST_LIMIT: usize = 30;
 
 #[derive(Clone)]
 pub struct CatalogService {
@@ -188,7 +189,10 @@ impl CatalogService {
             strapline: Some("Popular on YouTube Music".to_string()),
             layout: ShelfLayout::Square,
             items,
-            see_all: None,
+            see_all: Some(BrowseLink {
+                browse_id: "SPOTIBAI_POPULAR_PLAYLISTS".to_string(),
+                params: Some(country.to_string()),
+            }),
         }))
     }
 
@@ -604,22 +608,62 @@ fn popular_playlists_query_and_title(country: &str, country_name: &str) -> (Stri
     }
 }
 
+fn parse_playlist_views(subtitle: &str) -> u64 {
+    let lower = subtitle.to_ascii_lowercase();
+    for segment in lower.split(|c: char| c == '·' || c == '|' || c == '•') {
+        let trimmed = segment.trim();
+        let has_metric = trimmed.contains("view")
+            || trimmed.contains("play")
+            || trimmed.contains("listen")
+            || trimmed.contains("save");
+        if !has_metric {
+            continue;
+        }
+        let token = trimmed.split_whitespace().next().unwrap_or("");
+        let clean = token.replace(',', "");
+        let (num_str, mult) = if let Some(n) = clean.strip_suffix('b') {
+            (n, 1_000_000_000.0)
+        } else if let Some(n) = clean.strip_suffix('m') {
+            (n, 1_000_000.0)
+        } else if let Some(n) = clean.strip_suffix('k') {
+            (n, 1_000.0)
+        } else {
+            (clean.as_str(), 1.0)
+        };
+        if let Ok(val) = num_str.parse::<f64>() {
+            if val.is_finite() && val >= 0.0 {
+                return (val * mult) as u64;
+            }
+        }
+    }
+    0
+}
+
 fn merge_search_playlists(
     featured: Vec<MusicItem>,
     main: Vec<MusicItem>,
     community: Vec<MusicItem>,
 ) -> Vec<MusicItem> {
     let mut seen = HashSet::new();
-    let mut merged = Vec::new();
-    for item in featured.into_iter().chain(main).chain(community) {
+    let mut merged: Vec<(usize, u64, MusicItem)> = Vec::new();
+    for (idx, item) in featured
+        .into_iter()
+        .chain(main)
+        .chain(community)
+        .enumerate()
+    {
         if seen.insert(item.id.clone()) {
-            merged.push(item);
-            if merged.len() >= SEARCH_PLAYLIST_LIMIT {
-                break;
-            }
+            let views = parse_playlist_views(&item.subtitle);
+            merged.push((idx, views, item));
         }
     }
+    // Stable-feeling rank: higher known view/play count first, otherwise keep featured -> main -> community order.
+    merged.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
     merged
+        .into_iter()
+        .take(SEARCH_PLAYLIST_LIMIT)
+        .map(|(_, _, item)| item)
+        .collect()
 }
 
 fn music_item_to_saved(kind: &str, item: MusicItem) -> SavedItem {
@@ -715,8 +759,21 @@ mod tests {
 
         let merged = merge_search_playlists(featured, main, community);
         let ids: Vec<&str> = merged.iter().map(|i| i.id.as_str()).collect();
-        assert_eq!(merged.len(), SEARCH_PLAYLIST_LIMIT);
+        assert_eq!(merged.len(), 23);
         assert_eq!(&ids[..4], &["f1", "f2", "m1", "c0"]);
+    }
+
+    #[test]
+    fn merge_search_playlists_ranks_by_view_count() {
+        let mut low = dummy_playlist("low");
+        low.subtitle = "User · 12K views".into();
+        let mut high = dummy_playlist("high");
+        high.subtitle = "Curator · 2.4M views".into();
+        let mut mid = dummy_playlist("mid");
+        mid.subtitle = "Someone · 450,000 plays".into();
+        let merged = merge_search_playlists(vec![low], vec![mid], vec![high]);
+        let ids: Vec<&str> = merged.iter().map(|i| i.id.as_str()).collect();
+        assert_eq!(ids, vec!["high", "mid", "low"]);
     }
 
     #[test]

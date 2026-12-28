@@ -108,7 +108,8 @@
 
 	function playSong(item: MusicItem, pool: MusicItem[]) {
 		const tracks = pool.map(trackFromMusicItem);
-		player.play(trackFromMusicItem(item), tracks, `Search: ${query}`);
+		const href = query.trim() ? `/search?q=${encodeURIComponent(query.trim())}` : '/search';
+		player.play(trackFromMusicItem(item), tracks, `Search: ${query}`, href);
 	}
 
 	const KIND_LABEL: Record<string, string> = { song: 'Song', video: 'Video', album: 'Album', playlist: 'Playlist', artist: 'Artist', podcast: 'Podcast', episode: 'Episode' };
@@ -120,9 +121,9 @@
 			items.length ? { title, strapline: null, layout, items, seeAll: null } : null;
 		return [
 			shelf('Songs', results.songs, 'tracks'),
+			shelf('Playlists', results.playlists, 'square'),
 			shelf('Albums', results.albums, 'square'),
 			shelf('Artists', results.artists, 'circle'),
-			shelf('Playlists', results.playlists, 'square'),
 			shelf('Videos', results.videos, 'video')
 		].filter((x): x is Shelf => !!x);
 	});
