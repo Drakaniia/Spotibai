@@ -143,13 +143,6 @@ Register the following redirect URIs in the Spotify developer dashboard.
 
 Development Mode limits access to up to five allowlisted Spotify accounts and requires the app owner to have Premium. A public release needs Spotify’s Extended Quota approval. Confirm the app name and the YouTube Music integration with Spotify before enabling a public release. [Quota modes](https://developer.spotify.com/documentation/web-api/concepts/quota-modes) · [Developer Policy](https://developer.spotify.com/policy)
 
-## Roadmap
-
-Planned for Phase 2:
-- iOS build verification and packaging
-- Offline downloads
-- Podcasts, radio, and Listen Together
-- Full desktop release support
 
 ## FAQ
 
