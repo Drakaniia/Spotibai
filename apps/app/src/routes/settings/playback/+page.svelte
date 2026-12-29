@@ -6,7 +6,7 @@
 	import { api, type DownloadQuality } from '$lib/ipc';
 	import { downloads } from '$lib/state/downloads.svelte';
 	import { player } from '$lib/state/player.svelte';
-	import { settings } from '$lib/state/settings.svelte';
+	import { PODCAST_SPEEDS, SPEED_PRESETS, settings, type SpeedPreset } from '$lib/state/settings.svelte';
 
 	let status = $state<string | null>(null);
 	let busy = $state(false);
@@ -79,6 +79,61 @@
 
 	<h3 class={settingsUi.sectionHeader}>Queue behavior</h3>
 	<section class={settingsUi.group} aria-label="Queue behavior">
+		<div class={settingsUi.row}>
+			<span class={settingsUi.rowText}>
+				<span>Shuffle mode</span>
+				<span class={settingsUi.rowDetail}>Balanced spreads artists evenly; True random picks uniformly.</span>
+			</span>
+			<Segmented
+				title="Shuffle mode"
+				value={settings.shuffleMode}
+				options={[
+					['balanced', 'Balanced'],
+					['random', 'True random']
+				]}
+				onchange={(v) => player.setShuffleMode(v as 'balanced' | 'random')}
+			/>
+		</div>
+		<Toggle
+			label="Smart shuffle"
+			detail="Add a third shuffle state (Off → Shuffle → Smart shuffle) that mixes in recommendations."
+			checked={settings.smartShuffleEnabled}
+			onchange={(v) => player.setSmartShuffleEnabled(v)}
+		/>
+		{#if settings.smartShuffleEnabled}
+			<label class={settingsUi.controlRow}>
+				<span>Smart shuffle interval</span>
+				<input
+					type="range"
+					min="1"
+					max="10"
+					step="1"
+					value={settings.smartShuffleInterval}
+					aria-valuetext="Every {settings.smartShuffleInterval} songs"
+					class="h-1.5 min-w-0 flex-1 accent-[var(--ot-seed)]"
+					oninput={(e) => player.setSmartShuffleInterval(Number(e.currentTarget.value))}
+				/>
+				<span class="{settingsUi.value} w-14 text-right tabular-nums">Every {settings.smartShuffleInterval}</span>
+			</label>
+		{/if}
+		<Toggle
+			label="Keep queued songs"
+			detail="Keep songs you added to the queue when playing a different album or playlist."
+			checked={settings.keepQueueOnPlay}
+			onchange={(v) => player.setKeepQueueOnPlay(v)}
+		/>
+		<Toggle
+			label="Add to queue plays next"
+			detail="When on, queued songs play right after the current song in order. When off, they go to the end of the queue."
+			checked={settings.playNextInOrder}
+			onchange={(v) => player.setPlayNextInOrder(v)}
+		/>
+		<Toggle
+			label="Double-click to play (desktop)"
+			detail="Single click highlights a song row; double click or Enter plays it. Mobile always uses single tap."
+			checked={settings.doubleClickToPlay}
+			onchange={(v) => settings.setDoubleClickToPlay(v)}
+		/>
 		<Toggle
 			label="Autoplay"
 			detail="Keep playing similar songs when the queue ends."
@@ -109,6 +164,48 @@
 		{/if}
 	</section>
 
+	<h3 class={settingsUi.sectionHeader}>Speed &amp; effects</h3>
+	<section class={settingsUi.group} aria-label="Speed and effects">
+		<div class={settingsUi.row}>
+			<span class={settingsUi.rowText}>
+				<span>Speed preset</span>
+				<span class={settingsUi.rowDetail}>Slowed and Nightcore shift pitch; Daycore and Sped up keep pitch.</span>
+			</span>
+			<Segmented
+				title="Speed preset"
+				value={settings.speedPreset}
+				options={SPEED_PRESETS.map((p) => [p.id, p.label])}
+				onchange={(v) => player.setSpeedPreset(v as SpeedPreset)}
+			/>
+		</div>
+		<div class={settingsUi.row}>
+			<span class={settingsUi.rowText}>
+				<span>Podcast speed</span>
+				<span class={settingsUi.rowDetail}>Separate playback speed applied automatically to podcast episodes.</span>
+			</span>
+			<Segmented
+				title="Podcast speed"
+				value={String(settings.podcastSpeed)}
+				options={PODCAST_SPEEDS.map((spd) => [String(spd), `${spd}×`])}
+				onchange={(v) => player.setPodcastSpeed(Number(v))}
+			/>
+		</div>
+		<label class={settingsUi.controlRow}>
+			<span>Bass boost</span>
+			<input
+				type="range"
+				min="0"
+				max="12"
+				step="1"
+				value={settings.bassBoostDb}
+				aria-valuetext="Plus {settings.bassBoostDb} decibels"
+				class="h-1.5 min-w-0 flex-1 accent-[var(--ot-seed)]"
+				oninput={(e) => player.setBassBoostDb(Number(e.currentTarget.value))}
+			/>
+			<span class="{settingsUi.value} w-12 text-right tabular-nums">+{settings.bassBoostDb} dB</span>
+		</label>
+	</section>
+
 	<h3 class={settingsUi.sectionHeader}>Audio engine</h3>
 	<section class={settingsUi.group} aria-label="Audio engine">
 		{#each [
@@ -123,6 +220,38 @@
 				<span class={settingsUi.value}>{value}</span>
 			</div>
 		{/each}
+	</section>
+
+	<h3 class={settingsUi.sectionHeader}>Hidden songs &amp; artists</h3>
+	<section class={settingsUi.group} aria-label="Hidden songs and artists">
+		{#if settings.hiddenTracks.length === 0 && settings.hiddenArtists.length === 0}
+			<div class={settingsUi.row}>
+				<span class={settingsUi.rowDetail}>No hidden songs or artists. Use the song menu (⋯) to hide one.</span>
+			</div>
+		{:else}
+			{#each settings.hiddenTracks as item (item.id)}
+				<div class={settingsUi.row}>
+					<span class={settingsUi.rowText}>
+						<span class="truncate">{item.label}</span>
+						<span class={settingsUi.rowDetail}>Hidden song</span>
+					</span>
+					<button type="button" class={settingsUi.inlineButton} onclick={() => settings.unhideTrack(item.id)}>
+						Unhide
+					</button>
+				</div>
+			{/each}
+			{#each settings.hiddenArtists as item (item.id)}
+				<div class={settingsUi.row}>
+					<span class={settingsUi.rowText}>
+						<span class="truncate">{item.label}</span>
+						<span class={settingsUi.rowDetail}>Hidden artist</span>
+					</span>
+					<button type="button" class={settingsUi.inlineButton} onclick={() => settings.unhideArtist(item.id)}>
+						Unhide
+					</button>
+				</div>
+			{/each}
+		{/if}
 	</section>
 
 	<h3 class={settingsUi.sectionHeader}>Data on this device</h3>

@@ -271,10 +271,17 @@ export interface AuthState {
 export type RepeatMode = 'off' | 'all' | 'one';
 export type QueueTier = 'context' | 'user' | 'autoplay';
 
+export interface RadioChip {
+	title: string;
+	playlistId: string;
+	selected: boolean;
+}
+
 export interface QueueEntry {
 	entryId: string;
 	track: Track;
 	tier: QueueTier;
+	smart?: boolean;
 }
 
 export interface QueueSnapshot {
@@ -283,6 +290,7 @@ export interface QueueSnapshot {
 	sourceTitle: string;
 	sourceHref?: string | null;
 	shuffle: boolean;
+	smartShuffle?: boolean;
 	repeat: RepeatMode;
 }
 
@@ -305,6 +313,8 @@ export interface PlayerStateSnapshot {
 	sourceTitle: string;
 	sourceHref?: string | null;
 	shuffle: boolean;
+	smartShuffle?: boolean;
+	radioChips?: RadioChip[];
 	repeat: RepeatMode;
 	error: string | null;
 	/** Master volume 0..1 (persisted). */
@@ -718,6 +728,20 @@ export const api = {
 	playerCycleRepeat: () => invoke<void>('player_cycle_repeat'),
 	playerSetAutoplay: (enabled: boolean) => invoke<void>('player_set_autoplay', { enabled }),
 	playerSetCrossfade: (ms: number) => invoke<void>('player_set_crossfade', { ms }),
+	playerSetShuffleMode: (mode: 'balanced' | 'random') =>
+		invoke<void>('player_set_shuffle_mode', { mode }),
+	playerSetKeepQueued: (keep: boolean) => invoke<void>('player_set_keep_queued', { keep }),
+	playerSetPlayNextInOrder: (enabled: boolean) =>
+		invoke<void>('player_set_play_next_in_order', { enabled }),
+	playerReshuffle: () => invoke<void>('player_reshuffle'),
+	playerSetSmartShuffleEnabled: (enabled: boolean) =>
+		invoke<void>('player_set_smart_shuffle_enabled', { enabled }),
+	playerSetSmartShuffleInterval: (interval: number) =>
+		invoke<void>('player_set_smart_shuffle_interval', { interval }),
+	playerSelectRadioChip: (playlistId: string) =>
+		invoke<void>('player_select_radio_chip', { playlistId }),
+	windowSetAlwaysOnTop: (onTop: boolean) =>
+		invoke<void>('window_set_always_on_top', { onTop }),
 	playerSetVolume: (volume: number, muted?: boolean, persist?: boolean) =>
 		invoke<void>('player_set_volume', { volume, muted, persist }),
 	playerToggleMute: () => invoke<void>('player_toggle_mute'),
@@ -811,6 +835,7 @@ export interface DownloadSettings {
 	smartDownloadMixes: boolean;
 	streamDownloadsWhenOnline: boolean;
 	exportCompatibleDownloads: boolean;
+	saveOpusAsOgg?: boolean;
 	songCacheLimitMb: number;
 }
 

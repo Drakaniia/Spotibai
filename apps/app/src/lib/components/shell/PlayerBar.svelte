@@ -2,6 +2,7 @@
 	import Cast from '@lucide/svelte/icons/cast';
 	import Heart from '@lucide/svelte/icons/heart';
 	import Maximize2 from '@lucide/svelte/icons/maximize-2';
+	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import { cast } from '$lib/state/cast.svelte';
 	import { contextMenu } from '$lib/state/contextMenu.svelte';
 	import { library } from '$lib/state/library.svelte';
@@ -128,12 +129,17 @@
 		<div class="flex items-center gap-3">
 			<button
 				class="{iconBtn} aria-pressed:text-key"
-				aria-label="Shuffle"
+				aria-label={player.smartShuffle ? 'Smart shuffle on' : player.shuffle ? 'Shuffle on' : 'Shuffle off'}
+				title={player.smartShuffle ? 'Smart shuffle' : player.shuffle ? 'Shuffle' : 'Shuffle off'}
 				aria-pressed={player.shuffle}
 				disabled={!track}
 				onclick={() => player.toggleShuffle()}
 			>
-				<ShuffleIcon size={18} />
+				{#if player.smartShuffle}
+					<Sparkles size={16} />
+				{:else}
+					<ShuffleIcon size={18} />
+				{/if}
 			</button>
 			<button class={iconBtn} aria-label="Previous" disabled={!track} onclick={() => player.skip(-1)}>
 				<BackwardIcon size={20} />

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { settings } from '$lib/state/settings.svelte';
 	import {
 		forgetArtworkLoaded,
 		isArtworkLoaded,
@@ -30,8 +31,8 @@
 	let attempt = $state(0);
 	let imgEl = $state<HTMLImageElement | null>(null);
 	let retryTimer: ReturnType<typeof setTimeout> | undefined;
-	const sized = $derived(src ? sizedArtwork(src, width, aspect) : null);
-	const url = $derived(attempt >= 2 || sized === src ? src : sized);
+	const sized = $derived(!settings.hideCoverArt && src ? sizedArtwork(src, width, aspect) : null);
+	const url = $derived(settings.hideCoverArt ? null : attempt >= 2 || sized === src ? src : sized);
 	let loaded = $state(false);
 	let lastSrc: string | null | undefined;
 	let lastUrl: string | null | undefined;

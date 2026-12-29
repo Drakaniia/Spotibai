@@ -16,6 +16,7 @@
 	<section class={settingsUi.group} aria-label="Display">
 		<Toggle label="Word by word" detail="Follow word timings when a source has them." checked={settings.wordHighlight} onchange={(v) => settings.setWordHighlight(v)} />
 		<Toggle label="Larger text" detail="Bigger lines in the full-screen lyrics." checked={settings.lyricsLargeText} onchange={(v) => settings.setLyricsLargeText(v)} />
+		<Toggle label="Hide controls in lyrics" detail="Auto-hide the player controls while lyrics are open; hover near the bottom edge to bring them back." checked={settings.hideBarInLyrics} onchange={(v) => settings.setHideBarInLyrics(v)} />
 	</section>
 
 	<div class="mx-4 mt-7 mb-2 flex items-center justify-between">

@@ -8,6 +8,7 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Disc3 from '@lucide/svelte/icons/disc-3';
 	import Download from '@lucide/svelte/icons/download';
+	import EyeOff from '@lucide/svelte/icons/eye-off';
 	import Heart from '@lucide/svelte/icons/heart';
 	import Info from '@lucide/svelte/icons/info';
 	import ListEnd from '@lucide/svelte/icons/list-end';
@@ -28,6 +29,7 @@
 	import { library } from '$lib/state/library.svelte';
 	import { pins } from '$lib/state/pins.svelte';
 	import { formatTime, player } from '$lib/state/player.svelte';
+	import { settings } from '$lib/state/settings.svelte';
 	import Artwork from '../Artwork.svelte';
 	import ExplicitBadge from './ExplicitBadge.svelte';
 
@@ -244,8 +246,11 @@
 	}
 
 	async function addTrackToPlaylist(playlistId: string, track: Track) {
+		settings.setLastPlaylistId(playlistId);
+		const title = editablePlaylists.find((p) => p.id === playlistId)?.title;
 		closeAndRestoreFocus();
 		await library.addToPlaylist(playlistId, track);
+		if (title) shareNotice = `Added to ${title}`;
 	}
 
 	async function shareTrack(track: Track) {
@@ -442,7 +447,16 @@
 					onmouseenter={() => {
 						if (!narrowScreen) playlistSubOpen = true;
 					}}
-					onclick={openPlaylistPicker}
+					onclick={(e) => {
+						if ((e.ctrlKey || e.metaKey) && settings.lastPlaylistId) {
+							const last = editablePlaylists.find((p) => p.id === settings.lastPlaylistId);
+							if (last) {
+								void addTrackToPlaylist(last.id, track);
+								return;
+							}
+						}
+						openPlaylistPicker();
+					}}
 				>
 					<span class="flex items-center gap-2.5">
 						<Plus size={15} class="shrink-0 text-secondary" />
@@ -612,6 +626,49 @@
 					<Info size={15} class="shrink-0 text-secondary" />
 					<span>View credits</span>
 				</button>
+
+				<button
+					type="button"
+					class={rowCls}
+					role="menuitem"
+					onmouseenter={() => (playlistSubOpen = false)}
+					onclick={() => {
+						if (settings.isTrackHidden(track.videoId)) {
+							settings.unhideTrack(track.videoId);
+							shareNotice = 'Song shown again';
+						} else {
+							settings.hideTrack(track.videoId, track.title || 'Untitled');
+							shareNotice = 'Song hidden';
+						}
+						closeAndRestoreFocus();
+					}}
+				>
+					<EyeOff size={15} class="shrink-0 text-secondary" />
+					<span>{settings.isTrackHidden(track.videoId) ? 'Unhide song' : 'Hide song'}</span>
+				</button>
+
+				{#if primaryArtist}
+					{@const artistKey = primaryArtist.id ?? primaryArtist.name}
+					<button
+						type="button"
+						class={rowCls}
+						role="menuitem"
+						onmouseenter={() => (playlistSubOpen = false)}
+						onclick={() => {
+							if (settings.isArtistHidden(artistKey)) {
+								settings.unhideArtist(artistKey);
+								shareNotice = `Unhid ${primaryArtist.name}`;
+							} else {
+								settings.hideArtist(artistKey, primaryArtist.name);
+								shareNotice = `Hid ${primaryArtist.name}`;
+							}
+							closeAndRestoreFocus();
+						}}
+					>
+						<EyeOff size={15} class="shrink-0 text-secondary" />
+						<span>{settings.isArtistHidden(artistKey) ? 'Unhide artist' : `Hide ${primaryArtist.name}`}</span>
+					</button>
+				{/if}
 
 				{#if target.removable && target.onremove}
 					<div class="my-1 border-t border-[var(--labelDivider)]"></div>

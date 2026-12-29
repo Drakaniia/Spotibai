@@ -468,9 +468,14 @@
   .glass-pill[data-liquid]::before, .ot-arrow[data-liquid] { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: var(--opaqueShelfBG); }
 }
 
-/* Hide scrollbars everywhere (mobile, desktop, all browsers) while keeping scrolling functional. */
-* { scrollbar-width: none; -ms-overflow-style: none; }
-::-webkit-scrollbar { display: none; }
+/* Hide scrollbars by default; Settings > Appearance > Always show scrollbars opts back in. */
+:root:not([data-scrollbars='always']) * { scrollbar-width: none; -ms-overflow-style: none; }
+:root:not([data-scrollbars='always']) ::-webkit-scrollbar { display: none; }
+:root[data-scrollbars='always'] * { scrollbar-width: thin; scrollbar-color: var(--systemQuaternary) transparent; }
+:root[data-scrollbars='always'] ::-webkit-scrollbar { width: 8px; height: 8px; }
+:root[data-scrollbars='always'] ::-webkit-scrollbar-track { background: transparent; }
+:root[data-scrollbars='always'] ::-webkit-scrollbar-thumb { background: var(--systemQuaternary); border-radius: 999px; }
+:root[data-scrollbars='always'] ::-webkit-scrollbar-thumb:hover { background: var(--systemTertiary); }
 
 /* The side panel moving from Up Next to Lyrics or Devices while open: the new one comes in with a
    short fade and lift, as the panel itself slides in when it opens. */

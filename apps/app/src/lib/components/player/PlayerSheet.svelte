@@ -6,6 +6,7 @@
 	import Heart from '@lucide/svelte/icons/heart';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import RotateCw from '@lucide/svelte/icons/rotate-cw';
+	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import Users from '@lucide/svelte/icons/users';
 	import { page } from '$app/state';
 	import {
@@ -92,6 +93,9 @@
 	const liked = $derived(track ? library.isLiked(track.videoId) : false);
 	const playing = $derived(player.playing || player.buffering);
 	const column = $derived(panel !== null);
+	const dualPanel = $derived(panel === 'lyrics' && settings.upNextBesideLyrics);
+	const autoHideControls = $derived(panel === 'lyrics' && settings.hideBarInLyrics);
+	let barRevealed = $state(false);
 	const leavingPanel = $derived(panel === null && shownPanel !== null);
 
 	const transportButton =
@@ -366,7 +370,10 @@
 		data-full-screen
 		data-paused={!playing || undefined}
 		onpointerdown={dragStart}
-		onpointermove={dragMove}
+		onpointermove={(e) => {
+			if (autoHideControls) barRevealed = e.clientY >= window.innerHeight - 160;
+			dragMove(e);
+		}}
 		onpointerup={dragEnd}
 		onpointercancel={dragEnd}
 	>
@@ -414,7 +421,9 @@
 
 		<div
 			class="grid h-full px-6 pb-[calc(var(--safe-bottom,env(safe-area-inset-bottom,0px))+72px)] {column
-				? 'grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] items-stretch gap-y-3 pt-[calc(var(--safe-top,env(safe-area-inset-top,0px))+14px)] md:grid-cols-[minmax(320px,420px)_minmax(320px,520px)] md:grid-rows-[minmax(0,1fr)] md:items-center md:justify-center md:gap-x-12 md:pt-[calc(var(--safe-top,env(safe-area-inset-top,0px))+72px)]'
+				? dualPanel
+					? 'grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] items-stretch gap-y-3 pt-[calc(var(--safe-top,env(safe-area-inset-top,0px))+14px)] md:grid-cols-[minmax(320px,420px)_minmax(320px,520px)] md:grid-rows-[minmax(0,1fr)] md:items-center md:justify-center md:gap-x-10 md:pt-[calc(var(--safe-top,env(safe-area-inset-top,0px))+72px)] xl:grid-cols-[minmax(300px,380px)_minmax(320px,480px)_minmax(280px,340px)]'
+					: 'grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] items-stretch gap-y-3 pt-[calc(var(--safe-top,env(safe-area-inset-top,0px))+14px)] md:grid-cols-[minmax(320px,420px)_minmax(320px,520px)] md:grid-rows-[minmax(0,1fr)] md:items-center md:justify-center md:gap-x-12 md:pt-[calc(var(--safe-top,env(safe-area-inset-top,0px))+72px)]'
 				: 'grid-cols-[var(--art)] items-center justify-center pt-[calc(var(--safe-top,env(safe-area-inset-top,0px))+72px)]'}"
 			data-lyrics={column || undefined}
 		>
@@ -553,7 +562,10 @@
 					</div>
 				</div>
 
-				<div bind:this={controlsEl} class="flex min-w-0 flex-col {column ? 'row-start-3 md:row-start-auto' : ''}">
+				<div
+					bind:this={controlsEl}
+					class="flex min-w-0 flex-col transition-[opacity,transform] duration-250 ease-out {column ? 'row-start-3 md:row-start-auto' : ''} {autoHideControls && !barRevealed ? 'pointer-events-none translate-y-4 opacity-0' : 'translate-y-0 opacity-100'}"
+				>
 					{#if player.error}
 						<p role="status" aria-live="polite" class="mt-2 truncate type-callout text-red">{player.error}</p>
 					{/if}
@@ -573,8 +585,18 @@
 
 					<!-- Shuffle, previous (or -15s for podcasts), play/pause, next (or +30s for podcasts), repeat. -->
 					<div class="mx-auto mt-[clamp(8px,1.6vh,16px)] flex h-17 w-[min(100%,315px)] items-center justify-between" data-morph-fade>
-						<button class={toggle} aria-label="Shuffle" aria-pressed={player.shuffle} onclick={() => player.toggleShuffle()}>
-							<ShuffleIcon size={30} />
+						<button
+							class="{toggle} {player.smartShuffle ? '!text-key' : ''}"
+							aria-label={player.smartShuffle ? 'Smart shuffle on' : player.shuffle ? 'Shuffle on' : 'Shuffle off'}
+							title={player.smartShuffle ? 'Smart shuffle' : player.shuffle ? 'Shuffle' : 'Shuffle off'}
+							aria-pressed={player.shuffle}
+							onclick={() => player.toggleShuffle()}
+						>
+							{#if player.smartShuffle}
+								<Sparkles size={22} />
+							{:else}
+								<ShuffleIcon size={30} />
+							{/if}
 						</button>
 						{#if player.isPodcast}
 							<button class="{skip} flex-col gap-0.5" aria-label="Skip back 15 seconds" onclick={() => player.seekBy(-15)}>
@@ -645,6 +667,15 @@
 						{/if}
 					</section>
 				{/key}
+			{/if}
+			{#if dualPanel && !leavingPanel}
+				<aside
+					class="hidden min-h-0 flex-col xl:flex xl:h-[min(70dvh,560px)] xl:self-center [mask-image:linear-gradient(180deg,#000_calc(100%-60px),transparent)]"
+					aria-label="Up Next beside lyrics"
+					data-morph-fade
+				>
+					<UpNext />
+				</aside>
 			{/if}
 		</div>
 

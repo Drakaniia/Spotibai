@@ -10,6 +10,7 @@
 	import ShelfRow from '$lib/components/ShelfRow.svelte';
 	import { cacheGet, cacheSet } from '$lib/platform/cache';
 	import { api, type BrowsePage, type Category, type ExplorePage } from '$lib/ipc';
+	import { REGIONS, region, regionName } from '$lib/state/region.svelte';
 
 	const chips = ['New', 'Moods & Genres'] as const;
 	const CAT_THUMB_CACHE_KEY = 'explore:cat-thumbs';
@@ -154,12 +155,26 @@
 	</a>
 </div>
 
-<div class="mx-(--body-gutter) mt-4">
+<div class="mx-(--body-gutter) mt-4 flex flex-wrap items-center justify-between gap-3">
 	<div class="ot-segmented" role="radiogroup" aria-label="Show">
 		{#each chips as c (c)}
 			<button role="radio" aria-checked={chip === c} onclick={() => (chip = c)}>{c}</button>
 		{/each}
 	</div>
+	<label class="flex items-center gap-2 type-callout text-secondary">
+		<span>Charts</span>
+		<select
+			class="ot-field ot-select h-9 appearance-none bg-quinary ps-3 pe-7 type-callout text-primary"
+			aria-label="Chart country"
+			value={region.code}
+			onchange={(e) => region.set(e.currentTarget.value)}
+		>
+			<option value="ZZ">Worldwide</option>
+			{#each REGIONS as code (code)}
+				<option value={code}>{regionName(code)}</option>
+			{/each}
+		</select>
+	</label>
 </div>
 
 {#if loading && !data}

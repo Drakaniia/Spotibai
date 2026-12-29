@@ -218,9 +218,10 @@
 		<PageState title="No songs yet" detail={p.isLocal ? 'Add songs from the player’s menu.' : ''} />
 	{:else}
 		<TrackList tracks={p.tracks}>
-			{#snippet children(track)}
+			{#snippet children(track, i)}
 				<TrackRow
 					{track}
+					index={i + 1}
 					removable={p.isLocal || (library.snapshot.isRemote && Boolean(track.setVideoId))}
 					onplay={() => player.play(track, p.tracks, p.title, `/playlist/${encodeURIComponent(p.id)}`)}
 					onremove={() => void removeTrack(track.videoId, track.setVideoId)}

@@ -17,6 +17,7 @@
 	import PageTitle from '$lib/components/PageTitle.svelte';
 	import TrackList from '$lib/components/TrackList.svelte';
 	import TrackRow from '$lib/components/TrackRow.svelte';
+	import { api, type OfflineBackup } from '$lib/ipc';
 	import { auth } from '$lib/state/auth.svelte';
 	import { contextMenu } from '$lib/state/contextMenu.svelte';
 	import { downloads, formatBytes } from '$lib/state/downloads.svelte';
@@ -25,8 +26,20 @@
 	import { player } from '$lib/state/player.svelte';
 	import { spotify } from '$lib/state/spotify.svelte';
 
-	const filters = ['All', 'Songs', 'Playlists', 'Albums', 'Artists'] as const;
+	const filters = ['All', 'Songs', 'Playlists', 'Albums', 'Artists', 'Cached'] as const;
 	let active = $state<(typeof filters)[number]>('All');
+	let cachedBackup = $state<OfflineBackup | null>(null);
+	let cachedLoading = $state(false);
+	$effect(() => {
+		if (active !== 'Cached') return;
+		cachedLoading = true;
+		void api
+			.getOfflineBackup()
+			.then((res) => (cachedBackup = res))
+			.catch(() => (cachedBackup = null))
+			.finally(() => (cachedLoading = false));
+	});
+	const cachedTracks = $derived(cachedBackup?.tracks.map((t) => t.track) ?? []);
 	let creating = $state(false);
 	let newTitle = $state('');
 	let importing = $state(false);
@@ -285,6 +298,41 @@
 				</li>
 			{/each}
 		</ul>
+	{/if}
+
+	{#if active === 'Cached'}
+		<section class="pt-4" aria-label="Cached songs on disk">
+			<div class="mx-(--body-gutter) mb-3.5 flex items-center justify-between gap-2">
+				<div>
+					<h2 class="type-title-2-emphasized">Cached on disk</h2>
+					{#if cachedBackup}
+						<p class="type-callout text-secondary">
+							{cachedBackup.tracks.length} {cachedBackup.tracks.length === 1 ? 'song' : 'songs'} · {formatBytes(cachedBackup.totalBytes)}
+						</p>
+					{/if}
+				</div>
+				{#if cachedTracks.length > 0}
+					<button
+						type="button"
+						class="ot-press rounded-pill bg-quinary px-4 py-1.5 type-callout-emphasized text-primary hover:bg-quaternary"
+						onclick={() => player.shufflePlay(cachedTracks, 'Cached songs', '/library')}
+					>
+						Shuffle
+					</button>
+				{/if}
+			</div>
+			{#if cachedLoading && !cachedBackup}
+				<PageState loading />
+			{:else if cachedTracks.length === 0}
+				<PageState title="No cached songs yet" detail="Songs you stream or download stay available here for offline playback." />
+			{:else}
+				<TrackList tracks={cachedTracks}>
+					{#snippet children(track)}
+						<TrackRow {track} onplay={() => player.play(track, cachedTracks, 'Cached songs', '/library')} />
+					{/snippet}
+				</TrackList>
+			{/if}
+		</section>
 	{/if}
 
 	{#if (active === 'All' || active === 'Songs') && snap.likedSongs.length > 0}

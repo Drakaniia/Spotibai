@@ -179,6 +179,10 @@ let sourceTitle = '';
 let shuffle = false;
 let repeat: RepeatMode = 'off';
 let autoplay = true;
+let keepQueued = true;
+let playNextInOrder = true;
+let smartShuffleEnabled = false;
+let smartShuffle = false;
 let volume = 1;
 let muted = false;
 let playing = false;
@@ -209,6 +213,7 @@ function stateSnap(): PlayerStateSnapshot {
 		durationMs: current() ? durationMs() : 0,
 		sourceTitle,
 		shuffle,
+		smartShuffle,
 		repeat,
 		error: null,
 		volume,
@@ -224,7 +229,7 @@ function stateSnap(): PlayerStateSnapshot {
 }
 
 function queueSnap(): QueueSnapshot {
-	return { entries, currentIndex, sourceTitle, shuffle, repeat };
+	return { entries, currentIndex, sourceTitle, shuffle, smartShuffle, repeat };
 }
 
 function emitState(): void {
@@ -489,7 +494,7 @@ export const handlers: Record<string, (args: any) => unknown> = {
 		startIndex: number;
 		sourceTitle: string;
 	}) => {
-		const user = upcomingUserEntries();
+		const user = keepQueued ? upcomingUserEntries() : [];
 		const start = Math.min(Math.max(startIndex, 0), Math.max(tracks.length - 1, 0));
 		let context = tracks.map((t) => entry(t, 'context'));
 		if (shuffle && context.length) {
@@ -505,7 +510,7 @@ export const handlers: Record<string, (args: any) => unknown> = {
 		startAt(context.length ? start : null);
 	},
 	player_play_track: ({ track, sourceTitle: title }: { track: Track; sourceTitle: string }) => {
-		entries = [entry(track, 'context'), ...upcomingUserEntries()];
+		entries = [entry(track, 'context'), ...(keepQueued ? upcomingUserEntries() : [])];
 		sourceTitle = title;
 		startAt(0);
 	},
@@ -517,10 +522,12 @@ export const handlers: Record<string, (args: any) => unknown> = {
 			return;
 		}
 		if (playNext) entries.splice(currentIndex + 1, 0, e);
-		else {
+		else if (playNextInOrder) {
 			let at = currentIndex + 1;
 			while (at < entries.length && entries[at]!.tier === 'user') at++;
 			entries.splice(at, 0, e);
+		} else {
+			entries.push(e);
 		}
 		entries = [...entries];
 		emit('player://queue', queueSnap());
@@ -576,10 +583,18 @@ export const handlers: Record<string, (args: any) => unknown> = {
 		emitState();
 	},
 	player_toggle_shuffle: () => {
-		shuffle = !shuffle;
-		if (shuffle && currentIndex !== null) {
-			const head = entries.slice(0, currentIndex + 1);
-			entries = [...head, ...shuffled(entries.slice(currentIndex + 1))];
+		if (!shuffle) {
+			shuffle = true;
+			smartShuffle = false;
+			if (currentIndex !== null) {
+				const head = entries.slice(0, currentIndex + 1);
+				entries = [...head, ...shuffled(entries.slice(currentIndex + 1))];
+			}
+		} else if (!smartShuffle && smartShuffleEnabled) {
+			smartShuffle = true;
+		} else {
+			shuffle = false;
+			smartShuffle = false;
 		}
 		emitBoth();
 	},
@@ -595,6 +610,29 @@ export const handlers: Record<string, (args: any) => unknown> = {
 		emitBoth();
 	},
 	player_set_crossfade: () => {},
+	player_set_shuffle_mode: () => {},
+	player_set_keep_queued: ({ keep }: { keep: boolean }) => {
+		keepQueued = keep;
+	},
+	player_set_play_next_in_order: ({ enabled }: { enabled: boolean }) => {
+		playNextInOrder = enabled;
+	},
+	player_reshuffle: () => {
+		if (!shuffle || currentIndex === null) return;
+		const head = entries.slice(0, currentIndex + 1);
+		entries = [...head, ...shuffled(entries.slice(currentIndex + 1))];
+		emitBoth();
+	},
+	player_set_smart_shuffle_enabled: ({ enabled }: { enabled: boolean }) => {
+		smartShuffleEnabled = enabled;
+		if (!enabled && smartShuffle) {
+			smartShuffle = false;
+			emitBoth();
+		}
+	},
+	player_set_smart_shuffle_interval: () => {},
+	player_select_radio_chip: () => {},
+	window_set_always_on_top: () => {},
 	player_set_volume: ({
 		volume: nextVol,
 		muted: nextMuted

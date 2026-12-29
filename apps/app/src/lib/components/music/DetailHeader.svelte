@@ -8,6 +8,7 @@
 	import type { Snippet } from 'svelte';
 	import type { HeaderInfo } from '$lib/ipc';
 	import type { ListDownloadSummary } from '$lib/state/downloads.svelte';
+	import { settings } from '$lib/state/settings.svelte';
 	import { sizedArtwork } from '$lib/visual/artwork';
 	import { usePageTint } from '$lib/visual/usePageTint.svelte';
 	import Artwork from '../Artwork.svelte';
@@ -62,6 +63,13 @@
 		downloadSummary && downloadSummary.total > 0 ? downloadSummary.done / downloadSummary.total : 0
 	);
 	const dlRingDash = 2 * Math.PI * 6;
+	const compact = $derived(settings.compactHeaderActions);
+	const metaLine = $derived(
+		[info.subtitle, info.meta]
+			.filter((part): part is string => Boolean(part && part.trim()))
+			.filter((part, i, arr) => i === 0 || !arr[0]!.includes(part))
+			.join(' · ')
+	);
 </script>
 
 <DetailBar
@@ -114,7 +122,7 @@
 				</div>
 			{/if}
 			<div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 type-callout-emphasized text-secondary max-md:justify-center">
-				<span>{[info.subtitle, info.meta].filter(Boolean).join(' · ')}</span>
+				<span>{metaLine}</span>
 				{#if downloadSummary && (downloadSummary.allDone || downloadSummary.anyActive || downloadSummary.done > 0)}
 					<span
 						class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 type-caption-1 font-semibold tabular-nums {downloadSummary.allDone ? 'bg-key-bg/15 text-key' : 'bg-quinary text-primary'}"
@@ -146,9 +154,17 @@
 			<button class={circle} aria-label="Shuffle" onclick={onshuffle} disabled={!canPlay}>
 				<Shuffle size={18} strokeWidth={2.2} />
 			</button>
-			<button class={pill} onclick={onplay} disabled={!canPlay}>
+			<button
+				class={compact
+					? 'ot-press grid size-10 place-items-center rounded-full bg-pill-bg text-pill shadow-[0_8px_24px_-8px_rgb(0_0_0/0.45)] transition-[scale,filter] disabled:opacity-40 enabled:hover:brightness-110'
+					: pill}
+				aria-label={compact ? 'Play' : undefined}
+				title={compact ? 'Play' : undefined}
+				onclick={onplay}
+				disabled={!canPlay}
+			>
 				<PlayIcon size={18} />
-				<span>Play</span>
+				{#if !compact}<span>Play</span>{/if}
 			</button>
 			{#if saved !== null && ontogglesave}
 				<button
@@ -198,14 +214,16 @@
 					</button>
 				{:else if downloadSummary.allDone}
 					<button
-						class="{dlPill} border-key/40 bg-key-bg/15 text-key hover:bg-key-bg/25"
+						class={compact
+							? 'ot-press grid size-10 place-items-center rounded-full border-[0.75px] border-key/40 bg-key-bg/15 text-key backdrop-blur-xl transition-[scale,background-color] disabled:opacity-40 enabled:hover:bg-key-bg/25'
+							: `${dlPill} border-key/40 bg-key-bg/15 text-key hover:bg-key-bg/25`}
 						aria-label="Downloaded. Click to remove download"
 						title="Downloaded · Click to remove"
 						disabled={!canPlay}
 						onclick={() => onremovedownload?.()}
 					>
 						<Check size={16} strokeWidth={2.6} />
-						<span>Downloaded</span>
+						{#if !compact}<span>Downloaded</span>{/if}
 					</button>
 				{:else}
 					<button

@@ -91,8 +91,14 @@
 		root.dataset.appearance = 'dark';
 		root.dataset.black = String(settings.pureBlack);
 		root.dataset.motion = String(!settings.reducedMotion);
+		root.dataset.scrollbars = settings.alwaysShowScrollbars ? 'always' : 'hidden';
 		root.dataset.homeGlow = 'true';
 		root.style.setProperty('--ot-seed', player.accent);
+	});
+
+	$effect(() => {
+		if (!desktop.current) return;
+		void api.windowSetAlwaysOnTop(settings.alwaysOnTop).catch(() => {});
 	});
 
 	// A new page opens at its top.

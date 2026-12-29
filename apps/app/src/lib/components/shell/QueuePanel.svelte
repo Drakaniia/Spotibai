@@ -47,13 +47,14 @@
 		<div class="mb-1 flex items-center justify-between gap-2">
 			<div class="flex min-w-0 flex-col">
 				<span class="text-[11px] font-semibold tracking-wider text-tertiary uppercase">Queue</span>
-				{#if player.sourceTitle}
+				{#if player.sourceTitle || player.track}
+					{@const label = player.sourceTitle || (player.live ? 'Live radio' : 'Queue')}
 					{#if player.sourceHref}
 						<a href={player.sourceHref} class="ot-link truncate text-[12px] font-medium text-secondary hover:text-primary" onclick={onClose}>
-							From {player.sourceTitle}
+							Playing from {label}
 						</a>
 					{:else}
-						<span class="truncate text-[12px] text-secondary">From {player.sourceTitle}</span>
+						<span class="truncate text-[12px] text-secondary">Playing from {label}</span>
 					{/if}
 				{/if}
 			</div>
@@ -66,7 +67,7 @@
 			</button>
 		</div>
 		<div class="flex min-h-0 flex-1 flex-col">
-			<UpNext />
+			<UpNext showSource={false} />
 		</div>
 	</aside>
 {/if}

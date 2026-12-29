@@ -66,6 +66,42 @@
 			onchange={(v) => settings.setQualityBesideTitle(v)}
 		/>
 		<Toggle
+			label="Show playlist track numbers"
+			detail="Show row numbers beside artwork in playlists."
+			checked={settings.showTrackNumbers}
+			onchange={(v) => settings.setShowTrackNumbers(v)}
+		/>
+		<Toggle
+			label="Compact header buttons"
+			detail="Use compact icon-only Play and Downloaded buttons on album and playlist headers."
+			checked={settings.compactHeaderActions}
+			onchange={(v) => settings.setCompactHeaderActions(v)}
+		/>
+		<Toggle
+			label="Always show scrollbars"
+			detail="Keep thin scrollbars visible instead of hiding them."
+			checked={settings.alwaysShowScrollbars}
+			onchange={(v) => settings.setAlwaysShowScrollbars(v)}
+		/>
+		<Toggle
+			label="Up next beside lyrics"
+			detail="On wide screens, keep Up Next open in a column beside the lyrics in Now Playing."
+			checked={settings.upNextBesideLyrics}
+			onchange={(v) => settings.setUpNextBesideLyrics(v)}
+		/>
+		<Toggle
+			label="Hide cover art"
+			detail="Hide album and track covers and stop fetching them from the network."
+			checked={settings.hideCoverArt}
+			onchange={(v) => settings.setHideCoverArt(v)}
+		/>
+		<Toggle
+			label="Keep window on top (desktop)"
+			detail="Keep the main Spotibai window floating above other apps."
+			checked={settings.alwaysOnTop}
+			onchange={(v) => settings.setAlwaysOnTop(v)}
+		/>
+		<Toggle
 			label="Animations"
 			detail="The moving mesh, the player's waves and page motion. Your system's reduced-motion setting also applies."
 			checked={!settings.reducedMotion}

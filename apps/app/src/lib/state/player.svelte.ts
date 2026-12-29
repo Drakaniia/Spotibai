@@ -15,13 +15,14 @@ import {
 	type PodcastEpisode,
 	type QueueEntry,
 	type QueueSnapshot,
+	type RadioChip,
 	type RadioStation,
 	type RepeatMode,
 	type Track
 } from '$lib/ipc';
-import { startDesktopAudio } from '$lib/audio/desktopAudio';
+import { setDesktopAudioEffects, startDesktopAudio } from '$lib/audio/desktopAudio';
 import { warmPoToken } from '$lib/audio/potoken';
-import { settings } from './settings.svelte';
+import { SPEED_PRESETS, settings, type SpeedPreset } from './settings.svelte';
 
 export class PlayerState {
 	queueEntries = $state<QueueEntry[]>([]);
@@ -37,6 +38,8 @@ export class PlayerState {
 	sourceTitle = $state('');
 	sourceHref = $state<string | null>(null);
 	shuffle = $state(false);
+	smartShuffle = $state(false);
+	radioChips = $state<RadioChip[]>([]);
 	repeat = $state<RepeatMode>('off');
 	autoplay = $state(true);
 	volume = $state(1);
@@ -139,6 +142,8 @@ export class PlayerState {
 				void api.playerSetAutoplay(settings.autoplay).catch(() => {});
 			}
 			this.#syncCrossfade();
+			this.#syncQueuePrefs();
+			this.#syncAudioEffects();
 			void warmPoToken();
 		} catch (e) {
 			this.#initialized = false;
@@ -163,6 +168,10 @@ export class PlayerState {
 		this.sourceTitle = snap.sourceTitle;
 		this.sourceHref = snap.sourceHref ?? null;
 		this.shuffle = snap.shuffle;
+		this.smartShuffle = Boolean(snap.smartShuffle);
+		if (Array.isArray(snap.radioChips)) {
+			this.radioChips = snap.radioChips;
+		}
 		this.repeat = snap.repeat;
 		if (typeof snap.autoplay === 'boolean') {
 			this.autoplay = snap.autoplay;
@@ -175,6 +184,7 @@ export class PlayerState {
 		}
 		this.isPodcast = Boolean(snap.isPodcast);
 		this.live = Boolean(snap.live);
+		this.#syncAudioEffects();
 		this.audioInfo = snap.audioInfo ?? null;
 		this.error = snap.error;
 	}
@@ -186,6 +196,9 @@ export class PlayerState {
 		this.sourceTitle = snap.sourceTitle;
 		this.sourceHref = snap.sourceHref ?? null;
 		this.shuffle = snap.shuffle;
+		if (typeof snap.smartShuffle === 'boolean') {
+			this.smartShuffle = snap.smartShuffle;
+		}
 		this.repeat = snap.repeat;
 		if (snap.currentIndex !== null && snap.entries[snap.currentIndex]) {
 			const next = snap.entries[snap.currentIndex]!.track;
@@ -323,6 +336,81 @@ export class PlayerState {
 	setCrossfade(enabled: boolean, sec?: number) {
 		settings.setCrossfade(enabled, sec);
 		this.#syncCrossfade();
+	}
+
+	setShuffleMode(mode: 'balanced' | 'random') {
+		settings.setShuffleMode(mode);
+		void api.playerSetShuffleMode(mode).catch((e) => (this.error = String(e)));
+	}
+
+	setKeepQueueOnPlay(enabled: boolean) {
+		settings.setKeepQueueOnPlay(enabled);
+		void api.playerSetKeepQueued(enabled).catch((e) => (this.error = String(e)));
+	}
+
+	setPlayNextInOrder(enabled: boolean) {
+		settings.setPlayNextInOrder(enabled);
+		void api.playerSetPlayNextInOrder(enabled).catch((e) => (this.error = String(e)));
+	}
+
+	reshuffle() {
+		void api.playerReshuffle().catch((e) => (this.error = String(e)));
+	}
+
+	setSmartShuffleEnabled(enabled: boolean) {
+		settings.setSmartShuffleEnabled(enabled);
+		void api.playerSetSmartShuffleEnabled(enabled).catch((e) => (this.error = String(e)));
+	}
+
+	setSmartShuffleInterval(interval: number) {
+		settings.setSmartShuffleInterval(interval);
+		void api
+			.playerSetSmartShuffleInterval(settings.smartShuffleInterval)
+			.catch((e) => (this.error = String(e)));
+	}
+
+	selectRadioChip(playlistId: string) {
+		void api.playerSelectRadioChip(playlistId).catch((e) => (this.error = String(e)));
+	}
+
+	setSpeedPreset(preset: SpeedPreset) {
+		settings.setSpeedPreset(preset);
+		this.#syncAudioEffects();
+	}
+
+	setPodcastSpeed(speed: number) {
+		settings.setPodcastSpeed(speed);
+		this.#syncAudioEffects();
+	}
+
+	setBassBoostDb(db: number) {
+		settings.setBassBoostDb(db);
+		this.#syncAudioEffects();
+	}
+
+	#syncAudioEffects() {
+		if (this.isPodcast) {
+			setDesktopAudioEffects({
+				rate: settings.podcastSpeed,
+				preservesPitch: true,
+				bassBoostDb: settings.bassBoostDb
+			});
+			return;
+		}
+		const spec = SPEED_PRESETS.find((p) => p.id === settings.speedPreset) ?? SPEED_PRESETS[0]!;
+		setDesktopAudioEffects({
+			rate: spec.rate,
+			preservesPitch: spec.preservesPitch,
+			bassBoostDb: settings.bassBoostDb
+		});
+	}
+
+	#syncQueuePrefs() {
+		void api.playerSetShuffleMode(settings.shuffleMode).catch(() => {});
+		void api.playerSetKeepQueued(settings.keepQueueOnPlay).catch(() => {});
+		void api.playerSetPlayNextInOrder(settings.playNextInOrder).catch(() => {});
+		void api.playerSetSmartShuffleEnabled(settings.smartShuffleEnabled).catch(() => {});
+		void api.playerSetSmartShuffleInterval(settings.smartShuffleInterval).catch(() => {});
 	}
 
 	/** The sleep timer's "end of song" needs the song to finish, so it holds crossfade off. */

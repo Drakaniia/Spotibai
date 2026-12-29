@@ -41,10 +41,16 @@ export const LYRICS_SOURCES: readonly LyricsSourceMeta[] = [
 		wordSynced: true
 	},
 	{
+		id: 'youtube-music',
+		label: 'YouTube Music',
+		detail: 'Synced or plain lyrics from the playing video’s Lyrics tab',
+		wordSynced: false
+	},
+	{
 		id: 'lrclib',
 		label: 'LRCLIB',
-		detail: 'Line-synced fallback, high availability',
-		wordSynced: false
+		detail: 'Word- or line-synced fallback, high availability',
+		wordSynced: true
 	}
 ];
 
@@ -58,6 +64,25 @@ export const SEED_COLORS: readonly { name: string; hex: string }[] = [
 ];
 
 export type PageTone = 'auto' | 'dark' | 'light';
+export type ShuffleMode = 'balanced' | 'random';
+export type SpeedPreset = 'normal' | 'slowed' | 'daycore' | 'nightcore' | 'spedup';
+
+export interface SpeedPresetSpec {
+	id: SpeedPreset;
+	label: string;
+	rate: number;
+	preservesPitch: boolean;
+}
+
+export const SPEED_PRESETS: readonly SpeedPresetSpec[] = [
+	{ id: 'normal', label: 'Normal', rate: 1.0, preservesPitch: true },
+	{ id: 'slowed', label: 'Slowed', rate: 0.85, preservesPitch: false },
+	{ id: 'daycore', label: 'Daycore', rate: 0.85, preservesPitch: true },
+	{ id: 'nightcore', label: 'Nightcore', rate: 1.2, preservesPitch: false },
+	{ id: 'spedup', label: 'Sped up', rate: 1.2, preservesPitch: true }
+];
+
+export const PODCAST_SPEEDS = [0.8, 1, 1.25, 1.5, 2] as const;
 
 export const SPECTRUM_STYLES = ['waves', 'bars', 'mirror', 'dots'] as const;
 export type SpectrumStyle = (typeof SPECTRUM_STYLES)[number];
@@ -65,6 +90,11 @@ export type SpectrumStyle = (typeof SPECTRUM_STYLES)[number];
 export const SPECTRUM_LEADS_MS = [0, 150, 300, 450] as const;
 
 export type OnboardingAppearance = Pick<PersistedSettings, 'pureBlack' | 'liquidGlass' | 'artworkAccent' | 'seedColor'>;
+
+export interface HiddenEntry {
+	id: string;
+	label: string;
+}
 
 export interface PersistedSettings {
 	pureBlack: boolean;
@@ -87,11 +117,30 @@ export interface PersistedSettings {
 	lyricsDisabled: string[];
 	wordHighlight: boolean;
 	lyricsLargeText: boolean;
+	hideBarInLyrics: boolean;
 	/** Show audio quality pill beside the song title instead of below/above controls. */
 	qualityBesideTitle: boolean;
 	autoplay: boolean;
 	crossfade: boolean;
 	crossfadeSec: number;
+	shuffleMode: ShuffleMode;
+	keepQueueOnPlay: boolean;
+	playNextInOrder: boolean;
+	showTrackNumbers: boolean;
+	compactHeaderActions: boolean;
+	doubleClickToPlay: boolean;
+	alwaysShowScrollbars: boolean;
+	smartShuffleEnabled: boolean;
+	smartShuffleInterval: number;
+	upNextBesideLyrics: boolean;
+	speedPreset: SpeedPreset;
+	podcastSpeed: number;
+	bassBoostDb: number;
+	hideCoverArt: boolean;
+	alwaysOnTop: boolean;
+	hiddenTracks: HiddenEntry[];
+	hiddenArtists: HiddenEntry[];
+	lastPlaylistId: string | null;
 }
 
 const STORAGE_KEY = 'spotibai.settings.v1';
@@ -116,10 +165,29 @@ export function defaultSettings(): PersistedSettings {
 		lyricsDisabled: [],
 		wordHighlight: true,
 		lyricsLargeText: false,
+		hideBarInLyrics: false,
 		qualityBesideTitle: false,
 		autoplay: true,
 		crossfade: false,
-		crossfadeSec: 6
+		crossfadeSec: 6,
+		shuffleMode: 'balanced',
+		keepQueueOnPlay: true,
+		playNextInOrder: true,
+		showTrackNumbers: false,
+		compactHeaderActions: false,
+		doubleClickToPlay: false,
+		alwaysShowScrollbars: false,
+		smartShuffleEnabled: false,
+		smartShuffleInterval: 3,
+		upNextBesideLyrics: false,
+		speedPreset: 'normal',
+		podcastSpeed: 1,
+		bassBoostDb: 0,
+		hideCoverArt: false,
+		alwaysOnTop: false,
+		hiddenTracks: [],
+		hiddenArtists: [],
+		lastPlaylistId: null
 	};
 }
 
@@ -191,13 +259,73 @@ function loadFromStorage(): PersistedSettings {
 				typeof parsed.lyricsLargeText === 'boolean'
 					? parsed.lyricsLargeText
 					: base.lyricsLargeText,
+			hideBarInLyrics:
+				typeof parsed.hideBarInLyrics === 'boolean'
+					? parsed.hideBarInLyrics
+					: base.hideBarInLyrics,
 			qualityBesideTitle:
 				typeof parsed.qualityBesideTitle === 'boolean'
 					? parsed.qualityBesideTitle
 					: base.qualityBesideTitle,
 			autoplay: typeof parsed.autoplay === 'boolean' ? parsed.autoplay : base.autoplay,
 			crossfade: typeof parsed.crossfade === 'boolean' ? parsed.crossfade : base.crossfade,
-			crossfadeSec: clampCrossfadeSec(parsed.crossfadeSec)
+			crossfadeSec: clampCrossfadeSec(parsed.crossfadeSec),
+			shuffleMode: parsed.shuffleMode === 'random' ? 'random' : 'balanced',
+			keepQueueOnPlay:
+				typeof parsed.keepQueueOnPlay === 'boolean' ? parsed.keepQueueOnPlay : base.keepQueueOnPlay,
+			playNextInOrder:
+				typeof parsed.playNextInOrder === 'boolean' ? parsed.playNextInOrder : base.playNextInOrder,
+			showTrackNumbers:
+				typeof parsed.showTrackNumbers === 'boolean' ? parsed.showTrackNumbers : base.showTrackNumbers,
+			compactHeaderActions:
+				typeof parsed.compactHeaderActions === 'boolean'
+					? parsed.compactHeaderActions
+					: base.compactHeaderActions,
+			doubleClickToPlay:
+				typeof parsed.doubleClickToPlay === 'boolean'
+					? parsed.doubleClickToPlay
+					: base.doubleClickToPlay,
+			alwaysShowScrollbars:
+				typeof parsed.alwaysShowScrollbars === 'boolean'
+					? parsed.alwaysShowScrollbars
+					: base.alwaysShowScrollbars,
+			smartShuffleEnabled:
+				typeof parsed.smartShuffleEnabled === 'boolean'
+					? parsed.smartShuffleEnabled
+					: base.smartShuffleEnabled,
+			smartShuffleInterval:
+				typeof parsed.smartShuffleInterval === 'number' && Number.isFinite(parsed.smartShuffleInterval)
+					? Math.min(10, Math.max(1, Math.round(parsed.smartShuffleInterval)))
+					: base.smartShuffleInterval,
+			upNextBesideLyrics:
+				typeof parsed.upNextBesideLyrics === 'boolean'
+					? parsed.upNextBesideLyrics
+					: base.upNextBesideLyrics,
+			speedPreset: SPEED_PRESETS.some((p) => p.id === parsed.speedPreset)
+				? (parsed.speedPreset as SpeedPreset)
+				: base.speedPreset,
+			podcastSpeed:
+				typeof parsed.podcastSpeed === 'number' && Number.isFinite(parsed.podcastSpeed)
+					? Math.min(3, Math.max(0.5, parsed.podcastSpeed))
+					: base.podcastSpeed,
+			bassBoostDb:
+				typeof parsed.bassBoostDb === 'number' && Number.isFinite(parsed.bassBoostDb)
+					? Math.min(12, Math.max(0, Math.round(parsed.bassBoostDb)))
+					: base.bassBoostDb,
+			hideCoverArt:
+				typeof parsed.hideCoverArt === 'boolean' ? parsed.hideCoverArt : base.hideCoverArt,
+			alwaysOnTop:
+				typeof parsed.alwaysOnTop === 'boolean' ? parsed.alwaysOnTop : base.alwaysOnTop,
+			hiddenTracks: Array.isArray(parsed.hiddenTracks)
+				? parsed.hiddenTracks.filter((x): x is HiddenEntry => Boolean(x && typeof x.id === 'string' && typeof x.label === 'string'))
+				: [],
+			hiddenArtists: Array.isArray(parsed.hiddenArtists)
+				? parsed.hiddenArtists.filter((x): x is HiddenEntry => Boolean(x && typeof x.id === 'string' && typeof x.label === 'string'))
+				: [],
+			lastPlaylistId:
+				typeof parsed.lastPlaylistId === 'string' && parsed.lastPlaylistId.trim()
+					? parsed.lastPlaylistId
+					: null
 		};
 	} catch {
 		return base;
@@ -221,10 +349,29 @@ export class SettingsState {
 	lyricsDisabled = $state<string[]>([]);
 	wordHighlight = $state(true);
 	lyricsLargeText = $state(false);
+	hideBarInLyrics = $state(false);
 	qualityBesideTitle = $state(false);
 	autoplay = $state(true);
 	crossfade = $state(false);
 	crossfadeSec = $state(6);
+	shuffleMode = $state<ShuffleMode>('balanced');
+	keepQueueOnPlay = $state(true);
+	playNextInOrder = $state(true);
+	showTrackNumbers = $state(false);
+	compactHeaderActions = $state(false);
+	doubleClickToPlay = $state(false);
+	alwaysShowScrollbars = $state(false);
+	smartShuffleEnabled = $state(false);
+	smartShuffleInterval = $state(3);
+	upNextBesideLyrics = $state(false);
+	speedPreset = $state<SpeedPreset>('normal');
+	podcastSpeed = $state(1);
+	bassBoostDb = $state(0);
+	hideCoverArt = $state(false);
+	alwaysOnTop = $state(false);
+	hiddenTracks = $state<HiddenEntry[]>([]);
+	hiddenArtists = $state<HiddenEntry[]>([]);
+	lastPlaylistId = $state<string | null>(null);
 
 	constructor() {
 		this.hydrate();
@@ -248,10 +395,29 @@ export class SettingsState {
 		this.lyricsDisabled = s.lyricsDisabled;
 		this.wordHighlight = s.wordHighlight;
 		this.lyricsLargeText = s.lyricsLargeText;
+		this.hideBarInLyrics = s.hideBarInLyrics;
 		this.qualityBesideTitle = s.qualityBesideTitle;
 		this.autoplay = s.autoplay;
 		this.crossfade = s.crossfade;
 		this.crossfadeSec = s.crossfadeSec;
+		this.shuffleMode = s.shuffleMode;
+		this.keepQueueOnPlay = s.keepQueueOnPlay;
+		this.playNextInOrder = s.playNextInOrder;
+		this.showTrackNumbers = s.showTrackNumbers;
+		this.compactHeaderActions = s.compactHeaderActions;
+		this.doubleClickToPlay = s.doubleClickToPlay;
+		this.alwaysShowScrollbars = s.alwaysShowScrollbars;
+		this.smartShuffleEnabled = s.smartShuffleEnabled;
+		this.smartShuffleInterval = s.smartShuffleInterval;
+		this.upNextBesideLyrics = s.upNextBesideLyrics;
+		this.speedPreset = s.speedPreset;
+		this.podcastSpeed = s.podcastSpeed;
+		this.bassBoostDb = s.bassBoostDb;
+		this.hideCoverArt = s.hideCoverArt;
+		this.alwaysOnTop = s.alwaysOnTop;
+		this.hiddenTracks = s.hiddenTracks;
+		this.hiddenArtists = s.hiddenArtists;
+		this.lastPlaylistId = s.lastPlaylistId;
 	}
 
 	#save() {
@@ -273,10 +439,29 @@ export class SettingsState {
 			lyricsDisabled: [...this.lyricsDisabled],
 			wordHighlight: this.wordHighlight,
 			lyricsLargeText: this.lyricsLargeText,
+			hideBarInLyrics: this.hideBarInLyrics,
 			qualityBesideTitle: this.qualityBesideTitle,
 			autoplay: this.autoplay,
 			crossfade: this.crossfade,
-			crossfadeSec: this.crossfadeSec
+			crossfadeSec: this.crossfadeSec,
+			shuffleMode: this.shuffleMode,
+			keepQueueOnPlay: this.keepQueueOnPlay,
+			playNextInOrder: this.playNextInOrder,
+			showTrackNumbers: this.showTrackNumbers,
+			compactHeaderActions: this.compactHeaderActions,
+			doubleClickToPlay: this.doubleClickToPlay,
+			alwaysShowScrollbars: this.alwaysShowScrollbars,
+			smartShuffleEnabled: this.smartShuffleEnabled,
+			smartShuffleInterval: this.smartShuffleInterval,
+			upNextBesideLyrics: this.upNextBesideLyrics,
+			speedPreset: this.speedPreset,
+			podcastSpeed: this.podcastSpeed,
+			bassBoostDb: this.bassBoostDb,
+			hideCoverArt: this.hideCoverArt,
+			alwaysOnTop: this.alwaysOnTop,
+			hiddenTracks: this.hiddenTracks.map((x) => ({ ...x })),
+			hiddenArtists: this.hiddenArtists.map((x) => ({ ...x })),
+			lastPlaylistId: this.lastPlaylistId
 		};
 		try {
 			localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
@@ -363,6 +548,11 @@ export class SettingsState {
 		this.#save();
 	}
 
+	setHideBarInLyrics(value: boolean) {
+		this.hideBarInLyrics = value;
+		this.#save();
+	}
+
 	setQualityBesideTitle(value: boolean) {
 		this.qualityBesideTitle = value;
 		this.#save();
@@ -376,6 +566,124 @@ export class SettingsState {
 	setCrossfade(enabled: boolean, sec = this.crossfadeSec) {
 		this.crossfade = enabled;
 		this.crossfadeSec = clampCrossfadeSec(sec);
+		this.#save();
+	}
+
+	setShuffleMode(value: ShuffleMode) {
+		this.shuffleMode = value;
+		this.#save();
+	}
+
+	setKeepQueueOnPlay(value: boolean) {
+		this.keepQueueOnPlay = value;
+		this.#save();
+	}
+
+	setPlayNextInOrder(value: boolean) {
+		this.playNextInOrder = value;
+		this.#save();
+	}
+
+	setShowTrackNumbers(value: boolean) {
+		this.showTrackNumbers = value;
+		this.#save();
+	}
+
+	setCompactHeaderActions(value: boolean) {
+		this.compactHeaderActions = value;
+		this.#save();
+	}
+
+	setDoubleClickToPlay(value: boolean) {
+		this.doubleClickToPlay = value;
+		this.#save();
+	}
+
+	setAlwaysShowScrollbars(value: boolean) {
+		this.alwaysShowScrollbars = value;
+		this.#save();
+	}
+
+	setSmartShuffleEnabled(value: boolean) {
+		this.smartShuffleEnabled = value;
+		this.#save();
+	}
+
+	setSmartShuffleInterval(value: number) {
+		this.smartShuffleInterval = Math.min(10, Math.max(1, Math.round(value)));
+		this.#save();
+	}
+
+	setUpNextBesideLyrics(value: boolean) {
+		this.upNextBesideLyrics = value;
+		this.#save();
+	}
+
+	setSpeedPreset(value: SpeedPreset) {
+		this.speedPreset = value;
+		this.#save();
+	}
+
+	setPodcastSpeed(value: number) {
+		this.podcastSpeed = Math.min(3, Math.max(0.5, value));
+		this.#save();
+	}
+
+	setBassBoostDb(value: number) {
+		this.bassBoostDb = Math.min(12, Math.max(0, Math.round(value)));
+		this.#save();
+	}
+
+	setHideCoverArt(value: boolean) {
+		this.hideCoverArt = value;
+		this.#save();
+	}
+
+	setAlwaysOnTop(value: boolean) {
+		this.alwaysOnTop = value;
+		this.#save();
+	}
+
+	setLastPlaylistId(id: string | null) {
+		this.lastPlaylistId = id;
+		this.#save();
+	}
+
+	isTrackHidden(id: string): boolean {
+		return this.hiddenTracks.some((t) => t.id === id);
+	}
+
+	isArtistHidden(idOrName: string): boolean {
+		const norm = idOrName.trim().toLowerCase();
+		return this.hiddenArtists.some((a) => a.id === idOrName || a.label.trim().toLowerCase() === norm);
+	}
+
+	isHidden(track: { videoId: string; artists: readonly { id: string | null; name: string }[] }): boolean {
+		if (this.isTrackHidden(track.videoId)) return true;
+		return track.artists.some((a) => (a.id && this.isArtistHidden(a.id)) || this.isArtistHidden(a.name));
+	}
+
+	hideTrack(id: string, label: string) {
+		if (!this.isTrackHidden(id)) {
+			this.hiddenTracks = [...this.hiddenTracks, { id, label }];
+			this.#save();
+		}
+	}
+
+	unhideTrack(id: string) {
+		this.hiddenTracks = this.hiddenTracks.filter((t) => t.id !== id);
+		this.#save();
+	}
+
+	hideArtist(id: string, label: string) {
+		if (!this.isArtistHidden(id)) {
+			this.hiddenArtists = [...this.hiddenArtists, { id, label }];
+			this.#save();
+		}
+	}
+
+	unhideArtist(id: string) {
+		this.hiddenArtists = this.hiddenArtists.filter((a) => a.id !== id);
 		this.#save();
 	}
 
