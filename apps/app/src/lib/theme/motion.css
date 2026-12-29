@@ -14,102 +14,321 @@
 
 /* A page arriving: a short fade and a few pixels of rise, done before the eye waits on it.
    Opacity and translate only, so it stays on the compositor however heavy the page. */
-.ot-page { animation: ot-page-in 0.32s var(--ot-ease-emph) both; }
-@keyframes ot-page-in { from { opacity: 0; translate: 0 10px; } }
+.ot-page {
+  animation: ot-page-in 0.32s var(--ot-ease-emph) both;
+}
+@keyframes ot-page-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
 
 /* A shelf's first cards rise in one after another when they arrive in place of the skeleton.
    Only the first ten: the rest are off to the side, and none of them replay as the shelf scrolls. */
-.ot-shelf > li:nth-child(-n+10) { animation: ot-item-in 0.5s var(--ot-ease-emph) both; }
-.ot-shelf > li:nth-child(2) { animation-delay: 35ms; }
-.ot-shelf > li:nth-child(3) { animation-delay: 70ms; }
-.ot-shelf > li:nth-child(4) { animation-delay: 105ms; }
-.ot-shelf > li:nth-child(5) { animation-delay: 140ms; }
-.ot-shelf > li:nth-child(6) { animation-delay: 175ms; }
-.ot-shelf > li:nth-child(7) { animation-delay: 210ms; }
-.ot-shelf > li:nth-child(n+8):nth-child(-n+10) { animation-delay: 245ms; }
-@keyframes ot-item-in { from { opacity: 0; translate: 0 12px; } }
+.ot-shelf > li:nth-child(-n + 10) {
+  animation: ot-item-in 0.5s var(--ot-ease-emph) both;
+}
+.ot-shelf > li:nth-child(2) {
+  animation-delay: 35ms;
+}
+.ot-shelf > li:nth-child(3) {
+  animation-delay: 70ms;
+}
+.ot-shelf > li:nth-child(4) {
+  animation-delay: 105ms;
+}
+.ot-shelf > li:nth-child(5) {
+  animation-delay: 140ms;
+}
+.ot-shelf > li:nth-child(6) {
+  animation-delay: 175ms;
+}
+.ot-shelf > li:nth-child(7) {
+  animation-delay: 210ms;
+}
+.ot-shelf > li:nth-child(n + 8):nth-child(-n + 10) {
+  animation-delay: 245ms;
+}
+@keyframes ot-item-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
 
 /* An album or playlist header: the cover rises and settles, the names and buttons follow it. */
-.ot-detail-cover { animation: ot-cover-rise 0.65s var(--ot-ease-emph) both; }
-@keyframes ot-cover-rise { from { opacity: 0; scale: 0.92; translate: 0 16px; } }
-.ot-detail-text { animation: ot-rise 0.5s 0.07s var(--ot-ease-emph) both; }
-.ot-detail-actions { animation: ot-rise 0.5s 0.14s var(--ot-ease-emph) both; }
-@keyframes ot-rise { from { opacity: 0; translate: 0 10px; } }
-.ot-home-heading { animation: ot-rise 0.5s var(--ot-ease-emph) both; }
+.ot-detail-cover {
+  animation: ot-cover-rise 0.65s var(--ot-ease-emph) both;
+}
+@keyframes ot-cover-rise {
+  from {
+    opacity: 0;
+    scale: 0.92;
+    translate: 0 16px;
+  }
+}
+.ot-detail-text {
+  animation: ot-rise 0.5s 0.07s var(--ot-ease-emph) both;
+}
+.ot-detail-actions {
+  animation: ot-rise 0.5s 0.14s var(--ot-ease-emph) both;
+}
+@keyframes ot-rise {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+.ot-home-heading {
+  animation: ot-rise 0.5s var(--ot-ease-emph) both;
+}
 
 /* On phones, show the destination on its first frame. Keep feedback on the dock. */
 @media (width < 768px) {
-  .ot-page, .ot-shelf > li:nth-child(-n+10), .ot-home-heading,
-  .ot-detail-cover, .ot-detail-text, .ot-detail-actions { animation: none; }
-  .ot-bottom-nav a:active { background-color: var(--navSidebarSelectedState); }
+  .ot-page,
+  .ot-shelf > li:nth-child(-n + 10),
+  .ot-home-heading,
+  .ot-detail-cover,
+  .ot-detail-text,
+  .ot-detail-actions {
+    animation: none;
+  }
+  .ot-bottom-nav a:active {
+    background-color: var(--navSidebarSelectedState);
+  }
 }
 
 /* The artist's photograph drifts down and in a little as the page scrolls over it, where the
    browser can tie an animation to scrolling; elsewhere it stays put. */
 @supports (animation-timeline: scroll()) {
-  .ot-parallax { animation: ot-parallax linear both; animation-timeline: scroll(nearest block); animation-range: 0px 640px; }
-  @keyframes ot-parallax { to { translate: 0 28%; scale: 1.08; } }
+  .ot-parallax {
+    animation: ot-parallax linear both;
+    animation-timeline: scroll(nearest block);
+    animation-range: 0px 640px;
+  }
+  @keyframes ot-parallax {
+    to {
+      translate: 0 28%;
+      scale: 1.08;
+    }
+  }
 }
 
 /* A new song's names and cover slide in where the old ones were. */
-.ot-swap-in { animation: ot-swap-in 0.28s var(--ot-ease-emph) both; }
-@keyframes ot-swap-in { from { opacity: 0; translate: 0 6px; } }
+.ot-swap-in {
+  animation: ot-swap-in 0.28s var(--ot-ease-emph) both;
+}
+@keyframes ot-swap-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
 /* Now Playing cover slides in from the side it was skipped toward. */
-.ot-slide-next { animation: ot-slide-in 0.32s var(--ot-ease-emph) both; --ot-slide-from: 60%; }
-.ot-slide-prev { animation: ot-slide-in 0.32s var(--ot-ease-emph) both; --ot-slide-from: -60%; }
-@keyframes ot-slide-in { from { opacity: 0; translate: var(--ot-slide-from) 0; } }
-.ot-cover-in { animation: ot-cover-in 0.45s var(--ot-ease-emph) both; }
+.ot-slide-next {
+  animation: ot-slide-in 0.32s var(--ot-ease-emph) both;
+  --ot-slide-from: 60%;
+}
+.ot-slide-prev {
+  animation: ot-slide-in 0.32s var(--ot-ease-emph) both;
+  --ot-slide-from: -60%;
+}
+@keyframes ot-slide-in {
+  from {
+    opacity: 0;
+    translate: var(--ot-slide-from) 0;
+  }
+}
+.ot-cover-in {
+  animation: ot-cover-in 0.45s var(--ot-ease-emph) both;
+}
 /* An artist's header photograph, once chosen: a fade, no movement, over the frame's own colour. */
-.ot-hero-in { animation: ot-hero-in 0.35s ease-out both; }
-@keyframes ot-hero-in { from { opacity: 0; } }
-@keyframes ot-cover-in { from { opacity: 0; scale: 0.94; } }
+.ot-hero-in {
+  animation: ot-hero-in 0.35s ease-out both;
+}
+@keyframes ot-hero-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ot-cover-in {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+}
 
 /* Pressed things give a little. */
-.ot-press { transition: scale 0.16s var(--ot-ease-settle); }
-.ot-press:not(:disabled):active { scale: 0.92; transition-duration: 0.08s; }
+.ot-press {
+  transition: scale 0.16s var(--ot-ease-settle);
+}
+.ot-press:not(:disabled):active {
+  scale: 0.92;
+  transition-duration: 0.08s;
+}
 
 /* The Morph play button: a disc whose edge turns into slow waves while music plays. */
-.ot-morph { position: relative; display: grid; place-items: center; border-radius: 50%; color: var(--ot-key-on-dark); }
-.ot-morph > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; animation: ot-turn 14s linear infinite paused; }
-.ot-morph[data-playing] > svg { animation-play-state: running; }
-.ot-morph[data-buffering] > svg { animation-duration: 2.4s; animation-play-state: running; }
-.ot-morph > span { position: absolute; display: grid; place-items: center; color: #26110d; transition: opacity 0.22s, scale 0.32s var(--ot-ease-settle), rotate 0.32s var(--ot-ease-settle); }
-.ot-morph > span[data-hidden] { opacity: 0; scale: 0.6; rotate: -40deg; }
-@media (hover: hover) { .ot-morph:hover > svg { filter: brightness(1.08); } }
-@keyframes ot-turn { to { rotate: 360deg; } }
+.ot-morph {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--ot-key-on-dark);
+}
+.ot-morph > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  animation: ot-turn 14s linear infinite paused;
+}
+.ot-morph[data-playing] > svg {
+  animation-play-state: running;
+}
+.ot-morph[data-buffering] > svg {
+  animation-duration: 2.4s;
+  animation-play-state: running;
+}
+.ot-morph > span {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  color: #26110d;
+  transition:
+    opacity 0.22s,
+    scale 0.32s var(--ot-ease-settle),
+    rotate 0.32s var(--ot-ease-settle);
+}
+.ot-morph > span[data-hidden] {
+  opacity: 0;
+  scale: 0.6;
+  rotate: -40deg;
+}
+@media (hover: hover) {
+  .ot-morph:hover > svg {
+    filter: brightness(1.08);
+  }
+}
+@keyframes ot-turn {
+  to {
+    rotate: 360deg;
+  }
+}
 
 /* The played and remaining tracks meet on the centerline at the playhead. */
-.ot-wave { position: relative; flex: 1; height: 14px; --thick: 0.5; }
-.ot-wave > * { position: absolute; inset-inline: 0; top: 50%; }
-.ot-wave-rest { translate: 0 -50%; border-radius: 999px; background: var(--systemQuaternary); clip-path: inset(0 0 0 calc(var(--progress) * 100%)); }
+.ot-wave {
+  position: relative;
+  flex: 1;
+  height: 14px;
+  --thick: 0.5;
+}
+.ot-wave > * {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+}
+.ot-wave-rest {
+  translate: 0 -50%;
+  border-radius: 999px;
+  background: var(--systemQuaternary);
+  clip-path: inset(0 0 0 calc(var(--progress) * 100%));
+}
 /* The line is drawn 8px tall and scaled to half: hovering thickens it on the compositor. */
-.ot-wave-rest, .ot-wave-flat { height: 8px; scale: 1 var(--thick); transition: scale 0.16s var(--ot-ease-emph); }
-.ot-wave-flat, .ot-wave-line { color: var(--systemSecondary); translate: 0 -50%; }
-.ot-wave-flat { border-radius: 999px; background: currentColor; clip-path: inset(0 calc((1 - var(--progress)) * 100%) 0 0); transition: color 0.12s, scale 0.16s var(--ot-ease-emph); }
-.ot-wave-line { display: none; stroke-width: calc(8px * var(--thick)); transition: color 0.12s, stroke-width 0.16s var(--ot-ease-emph); }
-.ot-wave[data-wavy] .ot-wave-line { display: block; }
-.ot-wave[data-wavy] .ot-wave-flat { visibility: hidden; }
+.ot-wave-rest,
+.ot-wave-flat {
+  height: 8px;
+  scale: 1 var(--thick);
+  transition: scale 0.16s var(--ot-ease-emph);
+}
+.ot-wave-flat,
+.ot-wave-line {
+  color: var(--systemSecondary);
+  translate: 0 -50%;
+}
+.ot-wave-flat {
+  border-radius: 999px;
+  background: currentColor;
+  clip-path: inset(0 calc((1 - var(--progress)) * 100%) 0 0);
+  transition:
+    color 0.12s,
+    scale 0.16s var(--ot-ease-emph);
+}
+.ot-wave-line {
+  display: none;
+  stroke-width: calc(8px * var(--thick));
+  transition:
+    color 0.12s,
+    stroke-width 0.16s var(--ot-ease-emph);
+}
+.ot-wave[data-wavy] .ot-wave-line {
+  display: block;
+}
+.ot-wave[data-wavy] .ot-wave-flat {
+  visibility: hidden;
+}
 .ot-wave-spectrum {
   display: none;
   overflow: visible;
   translate: 0 -50%;
-  -webkit-mask-image: linear-gradient(to right, transparent 0px, #000 32px, #000 calc(100% - 32px), transparent 100%);
-  mask-image: linear-gradient(to right, transparent 0px, #000 32px, #000 calc(100% - 32px), transparent 100%);
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0px,
+    #000 32px,
+    #000 calc(100% - 32px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0px,
+    #000 32px,
+    #000 calc(100% - 32px),
+    transparent 100%
+  );
 }
-.ot-wave[data-spectrum] .ot-wave-spectrum { display: block; }
+.ot-wave[data-spectrum] .ot-wave-spectrum {
+  display: block;
+}
 .ot-wave[data-spectrum] .ot-wave-flat,
 .ot-wave[data-spectrum] .ot-wave-line,
-.ot-wave[data-spectrum] .ot-wave-rest { display: none; }
-.ot-wave-layer-1 { color: color-mix(in srgb, var(--ot-seed) 55%, var(--systemPrimary)); opacity: 0.35; }
-.ot-wave-layer-2 { color: color-mix(in srgb, var(--keyColor) 70%, var(--ot-seed)); opacity: 0.65; }
-.ot-wave-layer-3 { color: var(--keyColor); opacity: 0.92; }
-[data-full-screen] .ot-wave-layer-3 { color: var(--ot-key-on-dark); }
-.ot-wave-spectrum path { fill: currentColor; }
+.ot-wave[data-spectrum] .ot-wave-rest {
+  display: none;
+}
+.ot-wave-layer-1 {
+  color: color-mix(in srgb, var(--ot-seed) 55%, var(--systemPrimary));
+  opacity: 0.35;
+}
+.ot-wave-layer-2 {
+  color: color-mix(in srgb, var(--keyColor) 70%, var(--ot-seed));
+  opacity: 0.65;
+}
+.ot-wave-layer-3 {
+  color: var(--keyColor);
+  opacity: 0.92;
+}
+[data-full-screen] .ot-wave-layer-3 {
+  color: var(--ot-key-on-dark);
+}
+.ot-wave-spectrum path {
+  fill: currentColor;
+}
 /* Bars and dots are round-capped strokes: a zero-length cap is a dot. */
-.ot-wave-spectrum:is([data-style='bars'], [data-style='dots']) path { fill: none; stroke: currentColor; stroke-width: calc(var(--sw) * 1px); stroke-linecap: round; }
-.ot-wave-spectrum[data-style='dots'] .ot-wave-layer-1 { opacity: 0.22; }
-.ot-wave-spectrum[data-style='bars'] .ot-wave-layer-2 { opacity: 0.9; }
-.ot-wave-spectrum[data-style='mirror'] .ot-wave-layer-1 { opacity: 0.28; }
+.ot-wave-spectrum:is([data-style="bars"], [data-style="dots"]) path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: calc(var(--sw) * 1px);
+  stroke-linecap: round;
+}
+.ot-wave-spectrum[data-style="dots"] .ot-wave-layer-1 {
+  opacity: 0.22;
+}
+.ot-wave-spectrum[data-style="bars"] .ot-wave-layer-2 {
+  opacity: 0.9;
+}
+.ot-wave-spectrum[data-style="mirror"] .ot-wave-layer-1 {
+  opacity: 0.28;
+}
 /* With the spectrum spanning the whole bar, a playhead carries progress instead. */
 .ot-wave-head {
   display: none;
@@ -120,51 +339,189 @@
   translate: -50% -50%;
   border-radius: 999px;
   background: var(--systemPrimary);
-  box-shadow: 0 0 0 1.5px rgb(0 0 0 / 0.35), 0 1px 6px rgb(0 0 0 / 0.35);
-  transition: height 0.16s var(--ot-ease-emph), width 0.16s var(--ot-ease-emph);
+  box-shadow:
+    0 0 0 1.5px rgb(0 0 0 / 0.35),
+    0 1px 6px rgb(0 0 0 / 0.35);
+  transition:
+    height 0.16s var(--ot-ease-emph),
+    width 0.16s var(--ot-ease-emph);
 }
-.ot-wave[data-spectrum] .ot-wave-head { display: block; }
-.ot-wave[data-dragging] .ot-wave-head { width: 6px; height: 22px; }
+.ot-wave[data-spectrum] .ot-wave-head {
+  display: block;
+}
+.ot-wave[data-dragging] .ot-wave-head {
+  width: 6px;
+  height: 22px;
+}
 /* The full-screen player's spectrum: faint, fading out toward the artwork. */
-.ot-spectrum-backdrop { -webkit-mask-image: linear-gradient(to top, #000 35%, transparent); mask-image: linear-gradient(to top, #000 35%, transparent); }
-.ot-spectrum-backdrop svg { overflow: visible; opacity: 0.32; }
-.ot-spectrum-backdrop path { fill: currentColor; }
-.ot-spectrum-backdrop svg:is([data-style='bars'], [data-style='dots']) path { fill: none; stroke: currentColor; stroke-width: calc(var(--sw) * 1px); stroke-linecap: round; }
-.ot-spectrum-back { color: var(--systemPrimary); opacity: 0.4; }
-.ot-spectrum-middle { color: color-mix(in srgb, var(--ot-key-on-dark) 70%, var(--systemPrimary)); opacity: 0.8; }
-.ot-spectrum-front { color: var(--ot-key-on-dark); }
-.ot-spectrum-backdrop svg[data-style='dots'] .ot-spectrum-back { opacity: 0.15; }
+.ot-spectrum-backdrop {
+  -webkit-mask-image: linear-gradient(to top, #000 35%, transparent);
+  mask-image: linear-gradient(to top, #000 35%, transparent);
+}
+.ot-spectrum-backdrop svg {
+  overflow: visible;
+  opacity: 0.32;
+}
+.ot-spectrum-backdrop path {
+  fill: currentColor;
+}
+.ot-spectrum-backdrop svg:is([data-style="bars"], [data-style="dots"]) path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: calc(var(--sw) * 1px);
+  stroke-linecap: round;
+}
+.ot-spectrum-back {
+  color: var(--systemPrimary);
+  opacity: 0.4;
+}
+.ot-spectrum-middle {
+  color: color-mix(in srgb, var(--ot-key-on-dark) 70%, var(--systemPrimary));
+  opacity: 0.8;
+}
+.ot-spectrum-front {
+  color: var(--ot-key-on-dark);
+}
+.ot-spectrum-backdrop svg[data-style="dots"] .ot-spectrum-back {
+  opacity: 0.15;
+}
 /* The artwork ring sits on the cover, so a soft shadow keeps it readable on light art. */
-.ot-spectrum-ring svg { overflow: visible; opacity: 0.85; filter: drop-shadow(0 0 3px rgb(0 0 0 / 0.45)); }
-.ot-spectrum-ring path { fill: currentColor; fill-rule: evenodd; }
-.ot-spectrum-ring svg:is([data-style='bars'], [data-style='dots']) path { fill: none; stroke: currentColor; stroke-width: calc(var(--sw) * 1px); stroke-linecap: round; }
-.ot-spectrum-ring svg[data-style='dots'] .ot-spectrum-back { opacity: 0.2; }
-.ot-wave[data-dragging] { --thick: 1; }
-@media (hover: hover) { .ot-wave:hover { --thick: 1; } }
-.ot-wave[data-dragging] > :not(.ot-wave-rest) { color: var(--systemPrimary); }
-@media (hover: hover) { .ot-wave:hover > :not(.ot-wave-rest) { color: var(--systemPrimary); } }
+.ot-spectrum-ring svg {
+  overflow: visible;
+  opacity: 0.85;
+  filter: drop-shadow(0 0 3px rgb(0 0 0 / 0.45));
+}
+.ot-spectrum-ring path {
+  fill: currentColor;
+  fill-rule: evenodd;
+}
+.ot-spectrum-ring svg:is([data-style="bars"], [data-style="dots"]) path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: calc(var(--sw) * 1px);
+  stroke-linecap: round;
+}
+.ot-spectrum-ring svg[data-style="dots"] .ot-spectrum-back {
+  opacity: 0.2;
+}
+.ot-wave[data-dragging] {
+  --thick: 1;
+}
+@media (hover: hover) {
+  .ot-wave:hover {
+    --thick: 1;
+  }
+}
+.ot-wave[data-dragging] > :not(.ot-wave-rest) {
+  color: var(--systemPrimary);
+}
+@media (hover: hover) {
+  .ot-wave:hover > :not(.ot-wave-rest) {
+    color: var(--systemPrimary);
+  }
+}
 
 /* The favourite star pops and throws sparks when it's turned on. */
-.ot-fav { position: relative; transition: color 0.9s ease; }
-.ot-fav[data-burst][aria-pressed='true'] svg { animation: ot-pop 0.5s var(--ot-ease-settle); }
-.ot-burst { position: absolute; inset: 0; pointer-events: none; }
-.ot-burst i { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: var(--ot-key-on-dark); animation: ot-spark 0.6s var(--ot-ease-emph) forwards; }
-.ot-burst i:nth-child(even) { width: 3px; height: 3px; background: currentColor; }
-@keyframes ot-pop { 0% { scale: 0.4; } 60% { scale: 1.25; } }
+.ot-fav {
+  position: relative;
+  transition: color 0.9s ease;
+}
+.ot-fav[data-burst][aria-pressed="true"] svg {
+  animation: ot-pop 0.5s var(--ot-ease-settle);
+}
+.ot-burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ot-burst i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px;
+  border-radius: 50%;
+  background: var(--ot-key-on-dark);
+  animation: ot-spark 0.6s var(--ot-ease-emph) forwards;
+}
+.ot-burst i:nth-child(even) {
+  width: 3px;
+  height: 3px;
+  background: currentColor;
+}
+@keyframes ot-pop {
+  0% {
+    scale: 0.4;
+  }
+  60% {
+    scale: 1.25;
+  }
+}
 @keyframes ot-spark {
-  from { transform: rotate(var(--a)) translateY(-4px) scale(1); opacity: 1; }
-  to { transform: rotate(var(--a)) translateY(-20px) scale(0); opacity: 0; }
+  from {
+    transform: rotate(var(--a)) translateY(-4px) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: rotate(var(--a)) translateY(-20px) scale(0);
+    opacity: 0;
+  }
 }
 
 /* The mobile dock's selection slides between tabs instead of jumping. */
-.ot-dock-pill { position: absolute; inset-block: 0; left: 0; width: var(--tab-width); translate: calc(var(--i) * 100%) 0; border-radius: 28px; background: var(--navSidebarSelectedState); transition: translate .14s var(--ot-ease-settle), opacity .12s; pointer-events: none; }
-.ot-dock-pill[data-none] { opacity: 0; }
+.ot-dock-pill {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: var(--tab-width);
+  translate: calc(var(--i) * 100%) 0;
+  border-radius: 28px;
+  background: var(--navSidebarSelectedState);
+  transition:
+    translate 0.14s var(--ot-ease-settle),
+    opacity 0.12s;
+  pointer-events: none;
+}
+.ot-dock-pill[data-none] {
+  opacity: 0;
+}
 
 /* Full player: a touch drag pulls the whole sheet down with the finger. */
-[data-full-screen][data-dragging] { transition: none; }
-[data-full-screen][data-settling] { transition: translate 0.32s var(--ot-ease-settle), scale 0.32s var(--ot-ease-settle), border-radius 0.32s; }
+[data-full-screen][data-dragging] {
+  transition: none;
+}
+[data-full-screen][data-settling] {
+  transition:
+    translate 0.32s var(--ot-ease-settle),
+    scale 0.32s var(--ot-ease-settle),
+    border-radius 0.32s;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .ot-lockup-art, .ot-lockup-art img, .ot-circle-lockup > div:first-child, .ot-circle-lockup > div:first-child img { transition: none !important; translate: none !important; scale: none !important; }
-  .ot-page, .ot-shelf > li, .ot-home-heading, .ot-parallax, .ot-detail-cover, .ot-detail-text, .ot-detail-actions, .ot-swap-in, .ot-slide-next, .ot-slide-prev, .ot-cover-in, .ot-hero-in, .ot-morph > svg, .ot-fav svg, .ot-burst { animation: none !important; }
+  .ot-lockup-art,
+  .ot-lockup-art img,
+  .ot-circle-lockup > div:first-child,
+  .ot-circle-lockup > div:first-child img {
+    transition: none !important;
+    translate: none !important;
+    scale: none !important;
+  }
+  .ot-page,
+  .ot-shelf > li,
+  .ot-home-heading,
+  .ot-parallax,
+  .ot-detail-cover,
+  .ot-detail-text,
+  .ot-detail-actions,
+  .ot-swap-in,
+  .ot-slide-next,
+  .ot-slide-prev,
+  .ot-cover-in,
+  .ot-hero-in,
+  .ot-morph > svg,
+  .ot-fav svg,
+  .ot-burst {
+    animation: none !important;
+  }
 }

@@ -11,8 +11,9 @@
 type Brands = { brands?: { brand: string }[] };
 
 export function liquidGlassSupported(): boolean {
-  const data = (navigator as Navigator & { userAgentData?: Brands }).userAgentData;
-  return !!data?.brands?.some((b) => b.brand === 'Chromium');
+  const data = (navigator as Navigator & { userAgentData?: Brands })
+    .userAgentData;
+  return !!data?.brands?.some((b) => b.brand === "Chromium");
 }
 
 /**
@@ -23,7 +24,12 @@ export function liquidGlassSupported(): boolean {
  * inner side, steeply at the rim, as light through a rounded slab of glass.
  * Offsets are in units of the filter's largest shift.
  */
-export function displacementPixels(width: number, height: number, radius: number, bezel: number): Uint8ClampedArray<ArrayBuffer> {
+export function displacementPixels(
+  width: number,
+  height: number,
+  radius: number,
+  bezel: number,
+): Uint8ClampedArray<ArrayBuffer> {
   const data = new Uint8ClampedArray(width * height * 4);
   const hx = width / 2;
   const hy = height / 2;
@@ -63,38 +69,58 @@ export function displacementPixels(width: number, height: number, radius: number
   return data;
 }
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
+const SVG_NS = "http://www.w3.org/2000/svg";
 const MAX_CACHED_FILTERS = 12;
 let host: SVGSVGElement | null = null;
-const filters = new Map<string, { id: string; node: SVGFilterElement; users: number }>();
+const filters = new Map<
+  string,
+  { id: string; node: SVGFilterElement; users: number }
+>();
 let next = 0;
 
 function svgHost(): SVGSVGElement {
   if (host?.isConnected) return host;
-  host = document.createElementNS(SVG_NS, 'svg');
+  host = document.createElementNS(SVG_NS, "svg");
   // Not display:none, which would stop the filters being found at all.
-  host.setAttribute('width', '0');
-  host.setAttribute('height', '0');
-  host.setAttribute('aria-hidden', 'true');
-  host.style.position = 'absolute';
-  host.style.pointerEvents = 'none';
+  host.setAttribute("width", "0");
+  host.setAttribute("height", "0");
+  host.setAttribute("aria-hidden", "true");
+  host.style.position = "absolute";
+  host.style.pointerEvents = "none";
   document.body.append(host);
   return host;
 }
 
-function mapUrl(width: number, height: number, radius: number, bezel: number): string {
-  const canvas = document.createElement('canvas');
+function mapUrl(
+  width: number,
+  height: number,
+  radius: number,
+  bezel: number,
+): string {
+  const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
-  const context = canvas.getContext('2d');
-  if (!context) return '';
-  context.putImageData(new ImageData(displacementPixels(width, height, radius, bezel), width, height), 0, 0);
+  const context = canvas.getContext("2d");
+  if (!context) return "";
+  context.putImageData(
+    new ImageData(
+      displacementPixels(width, height, radius, bezel),
+      width,
+      height,
+    ),
+    0,
+    0,
+  );
   return canvas.toDataURL();
 }
 
-function el<K extends keyof SVGElementTagNameMap>(name: K, attributes: Record<string, string | number>): SVGElementTagNameMap[K] {
+function el<K extends keyof SVGElementTagNameMap>(
+  name: K,
+  attributes: Record<string, string | number>,
+): SVGElementTagNameMap[K] {
   const node = document.createElementNS(SVG_NS, name);
-  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, String(value));
+  for (const [key, value] of Object.entries(attributes))
+    node.setAttribute(key, String(value));
   return node;
 }
 
@@ -102,7 +128,13 @@ function el<K extends keyof SVGElementTagNameMap>(name: K, attributes: Record<st
  * One filter per size and shape, shared by everything that size (all of a
  * page's shelf arrows use one) and removed when the last user lets go.
  */
-function acquire(width: number, height: number, radius: number, bezel: number, depth: number): string {
+function acquire(
+  width: number,
+  height: number,
+  radius: number,
+  bezel: number,
+  depth: number,
+): string {
   const key = `${width}x${height}r${radius}b${bezel}d${depth}`;
   const known = filters.get(key);
   if (known) {
@@ -114,23 +146,54 @@ function acquire(width: number, height: number, radius: number, bezel: number, d
   }
   const id = `ot-liquid-${next++}`;
   // objectBoundingBox lets the existing lens stretch with the pill during a resize instead of clipping.
-  const filter = el('filter', { id, x: 0, y: 0, width: 1, height: 1, filterUnits: 'objectBoundingBox', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' });
-  const image = el('feImage', { x: '0%', y: '0%', width: '100%', height: '100%', result: 'map', preserveAspectRatio: 'none' });
-  image.setAttribute('href', mapUrl(width, height, radius, bezel));
+  const filter = el("filter", {
+    id,
+    x: 0,
+    y: 0,
+    width: 1,
+    height: 1,
+    filterUnits: "objectBoundingBox",
+    primitiveUnits: "userSpaceOnUse",
+    "color-interpolation-filters": "sRGB",
+  });
+  const image = el("feImage", {
+    x: "0%",
+    y: "0%",
+    width: "100%",
+    height: "100%",
+    result: "map",
+    preserveAspectRatio: "none",
+  });
+  image.setAttribute("href", mapUrl(width, height, radius, bezel));
   filter.append(image);
   // Red, green and blue each bent a little less than the last: the rim's colour fringe.
   const channels = [
-    ['r', 1, '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0'],
-    ['g', 0.93, '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0'],
-    ['b', 0.86, '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0'],
+    ["r", 1, "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"],
+    ["g", 0.93, "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0"],
+    ["b", 0.86, "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"],
   ] as const;
   for (const [name, part, matrix] of channels) {
     filter.append(
-      el('feDisplacementMap', { in: 'SourceGraphic', in2: 'map', scale: depth * 2 * part, xChannelSelector: 'R', yChannelSelector: 'G', result: `${name}-bent` }),
-      el('feColorMatrix', { in: `${name}-bent`, type: 'matrix', values: matrix, result: name }),
+      el("feDisplacementMap", {
+        in: "SourceGraphic",
+        in2: "map",
+        scale: depth * 2 * part,
+        xChannelSelector: "R",
+        yChannelSelector: "G",
+        result: `${name}-bent`,
+      }),
+      el("feColorMatrix", {
+        in: `${name}-bent`,
+        type: "matrix",
+        values: matrix,
+        result: name,
+      }),
     );
   }
-  filter.append(el('feBlend', { in: 'r', in2: 'g', mode: 'screen', result: 'rg' }), el('feBlend', { in: 'rg', in2: 'b', mode: 'screen' }));
+  filter.append(
+    el("feBlend", { in: "r", in2: "g", mode: "screen", result: "rg" }),
+    el("feBlend", { in: "rg", in2: "b", mode: "screen" }),
+  );
   svgHost().append(filter);
   filters.set(key, { id, node: filter, users: 1 });
   return key;
@@ -172,7 +235,7 @@ export function liquidGlass(node: HTMLElement, options: LiquidGlassOptions) {
   const stop = () => {
     clearTimeout(resizeTimer);
     if (onTransitionEnd) {
-      node.removeEventListener('transitionend', onTransitionEnd);
+      node.removeEventListener("transitionend", onTransitionEnd);
       onTransitionEnd = null;
     }
     observer?.disconnect();
@@ -181,33 +244,52 @@ export function liquidGlass(node: HTMLElement, options: LiquidGlassOptions) {
     lastHeight = 0;
     if (held) release(held);
     held = null;
-    node.style.removeProperty('--liquid-filter');
+    node.style.removeProperty("--liquid-filter");
     delete node.dataset.liquid;
   };
 
-  const start = ({ enabled, bezel = 22, depth = 22, resizeDelay = 0 }: LiquidGlassOptions) => {
+  const start = ({
+    enabled,
+    bezel = 22,
+    depth = 22,
+    resizeDelay = 0,
+  }: LiquidGlassOptions) => {
     stop();
     if (!enabled || !liquidGlassSupported()) return;
     const apply = () => {
       clearTimeout(resizeTimer);
       const width = Math.round(node.offsetWidth);
       const height = Math.round(node.offsetHeight);
-      if (!width || !height || (width === lastWidth && height === lastHeight)) return;
+      if (!width || !height || (width === lastWidth && height === lastHeight))
+        return;
       lastWidth = width;
       lastHeight = height;
-      const radius = Math.round(Math.min(Number.parseFloat(getComputedStyle(node).borderTopLeftRadius) || 0, width / 2, height / 2));
+      const radius = Math.round(
+        Math.min(
+          Number.parseFloat(getComputedStyle(node).borderTopLeftRadius) || 0,
+          width / 2,
+          height / 2,
+        ),
+      );
       const key = acquire(width, height, radius, bezel, depth);
       if (held) release(held);
       held = key;
-      node.style.setProperty('--liquid-filter', `url(#${filters.get(key)!.id})`);
-      node.dataset.liquid = '';
+      node.style.setProperty(
+        "--liquid-filter",
+        `url(#${filters.get(key)!.id})`,
+      );
+      node.dataset.liquid = "";
     };
     apply();
     if (resizeDelay > 0) {
       onTransitionEnd = (e: TransitionEvent) => {
-        if (e.target === node && (e.propertyName === 'width' || e.propertyName === 'height')) apply();
+        if (
+          e.target === node &&
+          (e.propertyName === "width" || e.propertyName === "height")
+        )
+          apply();
       };
-      node.addEventListener('transitionend', onTransitionEnd);
+      node.addEventListener("transitionend", onTransitionEnd);
     }
     observer = new ResizeObserver(() => {
       if (!resizeDelay) {

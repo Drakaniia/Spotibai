@@ -1,9 +1,11 @@
-import { GRID, type Rgb } from './meshPalette';
+import { GRID, type Rgb } from "./meshPalette";
 
 export const FRAME_MS = 1000 / 30;
 export const FADE_MS = 1200;
 /** Before the artwork is read, and when it can't be: a neutral dark grey. */
-export const FALLBACK: Rgb[] = Array.from({ length: GRID * GRID }, () => [52, 52, 56]);
+export const FALLBACK: Rgb[] = Array.from({ length: GRID * GRID }, () => [
+  52, 52, 56,
+]);
 /**
  * Each cell's blob: where it sits and how it drifts. The grid is turned a
  * quarter: the colours keep their neighbours and proportions, but don't line
@@ -15,12 +17,21 @@ const BLOBS = Array.from({ length: GRID * GRID }, (_, i) => {
   const col = i % GRID;
   const spread = (n: number) => -0.1 + ((n + 0.5) / GRID) * 1.2;
   // A fixed pseudo-random phase per cell, so every track drifts the same way.
-  const seed = (n: number) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1;
+  const seed = (n: number) =>
+    (((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1) + 1) % 1;
   return {
     x: spread(GRID - 1 - row),
     y: spread(col),
-    phase: [seed(1), seed(2), seed(3)].map((v) => v * Math.PI * 2) as [number, number, number],
-    speed: [0.07 + seed(4) * 0.06, 0.06 + seed(5) * 0.06, 0.05 + seed(6) * 0.04] as [number, number, number],
+    phase: [seed(1), seed(2), seed(3)].map((v) => v * Math.PI * 2) as [
+      number,
+      number,
+      number,
+    ],
+    speed: [
+      0.07 + seed(4) * 0.06,
+      0.06 + seed(5) * 0.06,
+      0.05 + seed(6) * 0.04,
+    ] as [number, number, number],
   };
 });
 
@@ -34,11 +45,16 @@ function blobsAt(seconds: number): [number, number, number][] {
 }
 
 export function mix(from: Rgb[], to: Rgb[], k: number): Rgb[] {
-  return to.map((c, i) => c.map((v, j) => from[i]![j]! + (v - from[i]![j]!) * k) as Rgb);
+  return to.map(
+    (c, i) => c.map((v, j) => from[i]![j]! + (v - from[i]![j]!) * k) as Rgb,
+  );
 }
 
 function average(cells: Rgb[]): Rgb {
-  const sum = cells.reduce<Rgb>((a, c) => [a[0] + c[0], a[1] + c[1], a[2] + c[2]], [0, 0, 0]);
+  const sum = cells.reduce<Rgb>(
+    (a, c) => [a[0] + c[0], a[1] + c[1], a[2] + c[2]],
+    [0, 0, 0],
+  );
   return sum.map((v) => v / cells.length) as Rgb;
 }
 
@@ -86,7 +102,12 @@ void main() {
 }`;
 
 export function webglRenderer(canvas: HTMLCanvasElement): Renderer | null {
-  const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, powerPreference: 'low-power' });
+  const gl = canvas.getContext("webgl", {
+    alpha: false,
+    antialias: false,
+    depth: false,
+    powerPreference: "low-power",
+  });
   if (!gl) return null;
   const shader = (type: number, source: string) => {
     const s = gl.createShader(type)!;
@@ -106,13 +127,23 @@ export function webglRenderer(canvas: HTMLCanvasElement): Renderer | null {
 
   const buffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const position = gl.getAttribLocation(program, 'p');
+  gl.bufferData(
+    gl.ARRAY_BUFFER,
+    new Float32Array([-1, -1, 3, -1, -1, 3]),
+    gl.STATIC_DRAW,
+  );
+  const position = gl.getAttribLocation(program, "p");
   gl.enableVertexAttribArray(position);
   gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
 
   const at = (name: string) => gl.getUniformLocation(program, name);
-  const [uRes, uBase, uCol, uBlob, uFrame] = ['uRes', 'uBase', 'uCol', 'uBlob', 'uFrame'].map(at);
+  const [uRes, uBase, uCol, uBlob, uFrame] = [
+    "uRes",
+    "uBase",
+    "uCol",
+    "uBlob",
+    "uFrame",
+  ].map(at);
   let frame = 0;
 
   return {
@@ -127,8 +158,14 @@ export function webglRenderer(canvas: HTMLCanvasElement): Renderer | null {
       }
       gl.viewport(0, 0, width, height);
       gl.uniform2f(uRes!, width, height);
-      gl.uniform3fv(uBase!, average(cells).map((v) => v / 255));
-      gl.uniform3fv(uCol!, cells.flatMap((c) => c.map((v) => v / 255)));
+      gl.uniform3fv(
+        uBase!,
+        average(cells).map((v) => v / 255),
+      );
+      gl.uniform3fv(
+        uCol!,
+        cells.flatMap((c) => c.map((v) => v / 255)),
+      );
       gl.uniform3fv(uBlob!, blobsAt(seconds).flat());
       gl.uniform1f(uFrame!, (frame = (frame + 1) % 1024));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -148,9 +185,10 @@ export function webglRenderer(canvas: HTMLCanvasElement): Renderer | null {
  */
 const SMALL_WIDTH = 64;
 const SMALL_HEIGHT = 40;
-const css = ([r, g, b]: Rgb, a: number) => `rgb(${r | 0} ${g | 0} ${b | 0} / ${a})`;
+const css = ([r, g, b]: Rgb, a: number) =>
+  `rgb(${r | 0} ${g | 0} ${b | 0} / ${a})`;
 export function canvasRenderer(canvas: HTMLCanvasElement): Renderer | null {
-  const context = canvas.getContext('2d', { alpha: false });
+  const context = canvas.getContext("2d", { alpha: false });
   if (!context) return null;
   canvas.width = SMALL_WIDTH;
   canvas.height = SMALL_HEIGHT;
@@ -163,7 +201,14 @@ export function canvasRenderer(canvas: HTMLCanvasElement): Renderer | null {
         const x = bx * SMALL_WIDTH;
         const y = by * SMALL_HEIGHT;
         const color = cells[i]!;
-        const gradient = context.createRadialGradient(x, y, 0, x, y, reach * side);
+        const gradient = context.createRadialGradient(
+          x,
+          y,
+          0,
+          x,
+          y,
+          reach * side,
+        );
         gradient.addColorStop(0, css(color, 0.9));
         gradient.addColorStop(0.55, css(color, 0.35));
         gradient.addColorStop(1, css(color, 0));

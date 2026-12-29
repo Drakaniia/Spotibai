@@ -11,7 +11,9 @@
 
 :root {
   /* ---- Type ------------------------------------------------------------ */
-  --font-family: 'DM Sans Variable', 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-family:
+    "DM Sans Variable", "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
 
   /* font: <weight> <size>/<line-height> (report §10) */
   --header-emphasized: 700 34px / 40px var(--font-family);
@@ -157,12 +159,12 @@
    every element (they all inherit it), which made the movement stutter. The sidebar eases its own
    width and the page and pill slide into place on the compositor. */
 @property --web-navigation-width {
-  syntax: '<length>';
+  syntax: "<length>";
   inherits: true;
   initial-value: 260px;
 }
 @media (min-width: 484px) {
-  :root[data-sidebar='collapsed'] {
+  :root[data-sidebar="collapsed"] {
     --web-navigation-width: 72px;
   }
 }
@@ -253,7 +255,7 @@
  * Artwork tint on album and playlist pages (lib/usePageTint.ts): the page's
  * labels recoloured for the artwork's own background.
  */
-[data-tint='dark'] {
+[data-tint="dark"] {
   --systemPrimary: #ffffffeb;
   --systemSecondary: color-mix(in srgb, #ffffff 64%, var(--page-tint));
   --systemTertiary: color-mix(in srgb, #ffffff 40%, var(--page-tint));
@@ -266,7 +268,7 @@
   --genericJoeColor: color-mix(in srgb, #ffffff 10%, var(--page-tint));
 }
 
-[data-tint='light'] {
+[data-tint="light"] {
   --systemPrimary: #000000e0;
   --systemSecondary: color-mix(in srgb, #000000 60%, var(--page-tint));
   --systemTertiary: color-mix(in srgb, #000000 40%, var(--page-tint));
@@ -292,4 +294,3 @@
   --systemQuaternary: #ffffff2e;
   --systemQuinary: #ffffff1a;
 }
-

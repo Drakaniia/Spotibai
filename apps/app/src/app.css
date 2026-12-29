@@ -8,20 +8,24 @@
  */
 @layer theme, base, components, utilities;
 
-@import 'tailwindcss/theme.css' layer(theme);
-@import 'tailwindcss/utilities.css' layer(utilities);
-@import '@fontsource-variable/dm-sans/opsz.css' layer(base);
-@import '@fontsource-variable/dm-sans/opsz-italic.css' layer(base);
-@import './lib/theme/tokens.css' layer(base);
-@import './lib/theme/opentune.css';
-@import './lib/theme/motion.css';
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "@fontsource-variable/dm-sans/opsz.css" layer(base);
+@import "@fontsource-variable/dm-sans/opsz-italic.css" layer(base);
+@import "./lib/theme/tokens.css" layer(base);
+@import "./lib/theme/opentune.css";
+@import "./lib/theme/motion.css";
 
 @source './';
 
 /* Row menus hide until hover or focus for mouse and TV remote (D-pad) users; touch keeps them shown. */
 @custom-variant conceal {
-  @media (hover: hover), (pointer: none) { @slot; }
-  &:where(:root[data-keyboard] *) { @slot; }
+  @media (hover: hover), (pointer: none) {
+    @slot;
+  }
+  &:where(:root[data-keyboard] *) {
+    @slot;
+  }
 }
 
 @theme {
@@ -46,7 +50,8 @@
 
   --animate-*: initial;
   --animate-menu-in: menu-in 0.16s var(--ot-ease-emph);
-  --animate-slide-in: slide-in var(--duration-panel) var(--ease-out-panel) forwards;
+  --animate-slide-in: slide-in var(--duration-panel) var(--ease-out-panel)
+    forwards;
   --animate-slide-out: slide-out 0.22s var(--ot-ease-exit) forwards;
   --animate-fade: fade 0.15s ease-out;
   --animate-zoom: zoom 0.2s ease-out;
@@ -225,7 +230,7 @@
   overflow: hidden;
 
   &::after {
-    content: '';
+    content: "";
     position: absolute;
     inset: 0;
     background: linear-gradient(
@@ -261,7 +266,7 @@
 
   &::before,
   &::after {
-    content: '';
+    content: "";
     position: absolute;
     inset: 0;
     border-radius: inherit;
@@ -272,7 +277,11 @@
     z-index: -1;
     background-color: var(--glassMaterialBackground);
     /* A faint sheen across the top half, as light catching the glass. */
-    background-image: linear-gradient(180deg, rgb(255 255 255 / 0.07), transparent 55%);
+    background-image: linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.07),
+      transparent 55%
+    );
     -webkit-backdrop-filter: saturate(1.9) blur(28px);
     backdrop-filter: saturate(1.9) blur(28px);
     box-shadow: 0 14px 44px var(--glassMaterialShadowColor);
@@ -291,7 +300,7 @@
 /* Artwork's 0.5px inner stroke (report §1, "Inner stroke"), Apple's "has-borders". */
 @utility artwork-stroke {
   &::after {
-    content: '';
+    content: "";
     position: absolute;
     inset: 0;
     border-radius: inherit;
@@ -311,7 +320,7 @@
  */
 @utility hairline-* {
   & + &::before {
-    content: '';
+    content: "";
     position: absolute;
     top: 0;
     left: --value([length]);
@@ -387,12 +396,12 @@
   /* No 300ms double-tap-zoom wait; controls are never text-selectable on long-press. */
   button,
   a,
-  [role='button'] {
+  [role="button"] {
     touch-action: manipulation;
   }
 
   button,
-  [role='button'] {
+  [role="button"] {
     user-select: none;
     -webkit-user-select: none;
   }
@@ -462,4 +471,3 @@
     }
   }
 }
-

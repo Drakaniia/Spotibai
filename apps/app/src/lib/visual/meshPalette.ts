@@ -1,4 +1,4 @@
-import { artworkAtPixels } from './artwork';
+import { artworkAtPixels } from "./artwork";
 
 export type Rgb = [number, number, number];
 
@@ -17,7 +17,9 @@ function shape([r, g, b]: Rgb): Rgb {
   const saturated = [r, g, b].map((v) => gray + (v - gray) * 1.3) as Rgb;
   const luminance = gray / 255;
   const k = luminance > 0.38 ? 0.38 / luminance : 1;
-  return saturated.map((v) => Math.round(Math.min(255, Math.max(0, v * k)))) as Rgb;
+  return saturated.map((v) =>
+    Math.round(Math.min(255, Math.max(0, v * k))),
+  ) as Rgb;
 }
 
 /**
@@ -29,16 +31,16 @@ function shape([r, g, b]: Rgb): Rgb {
  */
 async function measure(url: string): Promise<Rgb[]> {
   const image = new Image();
-  image.crossOrigin = 'anonymous';
-  image.referrerPolicy = 'no-referrer';
-  image.decoding = 'async';
+  image.crossOrigin = "anonymous";
+  image.referrerPolicy = "no-referrer";
+  image.decoding = "async";
   // 60px: a size YouTube's pages request, so the CDN has it cached (lib/artwork.ts).
   image.src = artworkAtPixels(url, 60);
   await image.decode();
   const side = GRID * 3;
-  const canvas = document.createElement('canvas');
+  const canvas = document.createElement("canvas");
   canvas.width = canvas.height = side;
-  const context = canvas.getContext('2d', { willReadFrequently: true })!;
+  const context = canvas.getContext("2d", { willReadFrequently: true })!;
   context.drawImage(image, 0, 0, side, side);
   const { data } = context.getImageData(0, 0, side, side);
   const cells: Rgb[] = [];
