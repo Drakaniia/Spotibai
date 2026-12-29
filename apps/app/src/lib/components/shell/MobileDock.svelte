@@ -3,7 +3,8 @@
 	import House from '@lucide/svelte/icons/house';
 	import Library from '@lucide/svelte/icons/library';
 	import Search from '@lucide/svelte/icons/search';
-	import { tick } from 'svelte';
+	import { onMount, tick } from 'svelte';
+	import { preloadCode } from '$app/navigation';
 	import { page } from '$app/state';
 	import { sizedArtwork } from '$lib/visual/artwork';
 	import { liquidGlass } from '$lib/visual/liquidGlass';
@@ -31,6 +32,13 @@
 	const glass = $derived({ enabled: settings.liquidGlass, bezel: 20, depth: 20, resizeDelay: 350 });
 
 	let startY = 0;
+
+	// The dock mounts after the onboarding check, after the router's initial link scan.
+	onMount(() => {
+		for (const route of [...TABS.map(([, to]) => to), '/search'] as const) {
+			if (route !== path) void preloadCode(route).catch(() => {});
+		}
+	});
 
 	$effect(() => {
 		if (tab >= 0) lastTab = tab;
