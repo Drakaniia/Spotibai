@@ -193,11 +193,6 @@
   letter-spacing: -0.03em;
   text-wrap: balance;
 }
-.ot-home-heading > div:last-child {
-  display: flex;
-  gap: 8px;
-  flex-shrink: 0;
-}
 .ot-circle-button {
   width: 44px;
   height: 44px;

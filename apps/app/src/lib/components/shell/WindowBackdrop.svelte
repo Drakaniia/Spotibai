@@ -19,7 +19,7 @@
 					src={cover}
 					alt=""
 					decoding="async"
-					class="ot-window-backdrop-img absolute -inset-12 h-[calc(100%+96px)] w-[calc(100%+96px)] object-cover opacity-[0.38] blur-[96px] saturate-[1.35]"
+					class="ot-window-backdrop-img absolute -inset-12 h-[calc(100%+96px)] w-[calc(100%+96px)] max-w-none object-cover opacity-[0.38] blur-[96px] saturate-[1.35]"
 				/>
 			{/key}
 		{/if}

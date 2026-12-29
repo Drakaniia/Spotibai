@@ -12,49 +12,10 @@
   --ot-ease-exit: cubic-bezier(0.4, 0, 1, 1);
 }
 
-/* A page arriving: a short fade and a few pixels of rise, done before the eye waits on it.
-   Opacity and translate only, so it stays on the compositor however heavy the page. */
-.ot-page {
-  animation: ot-page-in 0.32s var(--ot-ease-emph) both;
-}
-@keyframes ot-page-in {
-  from {
-    opacity: 0;
-    translate: 0 10px;
-  }
-}
-
-/* A shelf's first cards rise in one after another when they arrive in place of the skeleton.
-   Only the first ten: the rest are off to the side, and none of them replay as the shelf scrolls. */
+/* Keep page and shelf mounts visible on frame 1 so tab switches and scroll hydration don't blink. */
+.ot-page,
 .ot-shelf > li:nth-child(-n + 10) {
-  animation: ot-item-in 0.5s var(--ot-ease-emph) both;
-}
-.ot-shelf > li:nth-child(2) {
-  animation-delay: 35ms;
-}
-.ot-shelf > li:nth-child(3) {
-  animation-delay: 70ms;
-}
-.ot-shelf > li:nth-child(4) {
-  animation-delay: 105ms;
-}
-.ot-shelf > li:nth-child(5) {
-  animation-delay: 140ms;
-}
-.ot-shelf > li:nth-child(6) {
-  animation-delay: 175ms;
-}
-.ot-shelf > li:nth-child(7) {
-  animation-delay: 210ms;
-}
-.ot-shelf > li:nth-child(n + 8):nth-child(-n + 10) {
-  animation-delay: 245ms;
-}
-@keyframes ot-item-in {
-  from {
-    opacity: 0;
-    translate: 0 12px;
-  }
+  animation: none;
 }
 
 /* An album or playlist header: the cover rises and settles, the names and buttons follow it. */
@@ -424,7 +385,7 @@
 /* The favourite star pops and throws sparks when it's turned on. */
 .ot-fav {
   position: relative;
-  transition: color 0.9s ease;
+  transition: color 0.15s ease;
 }
 .ot-fav[data-burst][aria-pressed="true"] svg {
   animation: ot-pop 0.5s var(--ot-ease-settle);
