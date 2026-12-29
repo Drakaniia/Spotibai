@@ -14,7 +14,7 @@ export class SelectionState {
 	entries = $state<Map<string, SelectedEntry>>(new Map());
 	anchorKey = $state<string | null>(null);
 	listTracks = $state<Track[]>([]);
-	listRemovers = $state<Map<string, () => void>>(new Map());
+	listRemovers = new Map<string, () => void>();
 
 	get count(): number {
 		return this.entries.size;
@@ -45,11 +45,12 @@ export class SelectionState {
 		this.listTracks = tracks;
 	}
 
-	registerRemover(key: string, onremove?: () => void) {
+	registerRemover(key: string, onremove?: () => void): (() => void) | undefined {
 		if (!onremove) return;
-		const next = new Map(this.listRemovers);
-		next.set(key, onremove);
-		this.listRemovers = next;
+		this.listRemovers.set(key, onremove);
+		return () => {
+			if (this.listRemovers.get(key) === onremove) this.listRemovers.delete(key);
+		};
 	}
 
 	toggle(track: Track, onremove?: () => void) {

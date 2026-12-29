@@ -57,7 +57,7 @@
 	const selected = $derived((doubleClickMode && selectedRowKey === menuKey) || multiSelected);
 	const showLeadingNumber = $derived(showArtwork && settings.showTrackNumbers && index !== null);
 	$effect(() => {
-		if (removable && onremove) selection.registerRemover(itemKey, onremove);
+		if (removable && onremove) return selection.registerRemover(itemKey, onremove);
 	});
 	const play = () => (current ? player.toggle() : onplay());
 	const toggleSelect = (e?: MouseEvent) => {
