@@ -801,6 +801,10 @@ impl LibraryStore {
     pub fn save_recognized(&self, item: &RecognizedTrack) -> Result<i64, LibraryError> {
         let conn = self.lock()?;
         conn.execute(
+            "DELETE FROM recognized_tracks WHERE LOWER(title) = LOWER(?1) AND LOWER(artist) = LOWER(?2)",
+            params![item.title, item.artist],
+        )?;
+        conn.execute(
             "INSERT INTO recognized_tracks
              (title, artist, album, cover_url, shazam_url, video_id, found_at)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
@@ -815,6 +819,12 @@ impl LibraryStore {
             ],
         )?;
         Ok(conn.last_insert_rowid())
+    }
+
+    pub fn delete_recognized(&self, id: i64) -> Result<(), LibraryError> {
+        let conn = self.lock()?;
+        conn.execute("DELETE FROM recognized_tracks WHERE id = ?1", params![id])?;
+        Ok(())
     }
 
     pub fn list_recognized(&self, limit: usize) -> Result<Vec<RecognizedTrack>, LibraryError> {
@@ -1668,5 +1678,54 @@ mod tests {
         let track = sample_track("yt1", "One More Time");
         store.put_spotify_match("sp1", &track).unwrap();
         assert_eq!(store.get_spotify_match("sp1").unwrap(), Some(track));
+    }
+
+    #[test]
+    fn recognized_tracks_dedupe_and_delete() {
+        let store = LibraryStore::open_in_memory().unwrap();
+        let first = RecognizedTrack {
+            id: None,
+            title: "Instant Crush".into(),
+            artist: "Daft Punk".into(),
+            album: Some("RAM".into()),
+            cover_url: None,
+            shazam_url: None,
+            video_id: Some("vid1".into()),
+            found_at: 100,
+        };
+        let second = RecognizedTrack {
+            id: None,
+            title: "instant crush".into(),
+            artist: "daft punk".into(),
+            album: Some("Random Access Memories".into()),
+            cover_url: None,
+            shazam_url: None,
+            video_id: Some("vid1".into()),
+            found_at: 200,
+        };
+        let other = RecognizedTrack {
+            id: None,
+            title: "Veridis Quo".into(),
+            artist: "Daft Punk".into(),
+            album: None,
+            cover_url: None,
+            shazam_url: None,
+            video_id: Some("vid2".into()),
+            found_at: 150,
+        };
+        let _ = store.save_recognized(&first).unwrap();
+        let other_id = store.save_recognized(&other).unwrap();
+        let latest_id = store.save_recognized(&second).unwrap();
+
+        let rows = store.list_recognized(10).unwrap();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].id, Some(latest_id));
+        assert_eq!(rows[0].found_at, 200);
+        assert_eq!(rows[1].id, Some(other_id));
+
+        store.delete_recognized(latest_id).unwrap();
+        let after = store.list_recognized(10).unwrap();
+        assert_eq!(after.len(), 1);
+        assert_eq!(after[0].id, Some(other_id));
     }
 }

@@ -632,18 +632,30 @@ async fn recognize_audio(
         return Ok(None);
     };
 
-    // Best-effort catalog match so the UI can play the track immediately.
+    // Best-effort catalog match so the UI can play the track immediately and file it in "Recognized".
     let q = if found.artist.is_empty() {
         found.title.clone()
     } else {
         format!("{} {}", found.title, found.artist)
     };
     if let Ok(res) = state.catalog.search(&q).await {
-        found.video_id = res
-            .songs
-            .first()
-            .or_else(|| res.videos.first())
-            .map(|item| item.id.clone());
+        if let Some(item) = res.songs.first().or_else(|| res.videos.first()) {
+            found.video_id = Some(item.id.clone());
+            let track = spotibai_core::catalog::types::Track {
+                video_id: item.id.clone(),
+                title: item.title.clone(),
+                artists: item.artists.clone(),
+                album: item.album.clone(),
+                duration_sec: item.duration_sec,
+                explicit: item.explicit,
+                thumbnail: item.thumbnail.clone().or_else(|| found.cover_url.clone()),
+                index: None,
+                plays: None,
+                set_video_id: None,
+                source: None,
+            };
+            let _ = save_to_recognized_playlist(&state, track).await;
+        }
     }
     if let Ok(id) = state.library.save_recognized(&found) {
         found.id = Some(id);
@@ -651,9 +663,59 @@ async fn recognize_audio(
     Ok(Some(found))
 }
 
+async fn save_to_recognized_playlist(state: &AppState, track: Track) -> Result<(), String> {
+    const TITLE: &str = "Recognized";
+    let snap = state.auth.get_library(false).await?;
+    let existing_id = if snap.is_remote {
+        snap.saved_playlists
+            .iter()
+            .find(|p| p.title.eq_ignore_ascii_case(TITLE))
+            .map(|p| p.id.clone())
+    } else {
+        snap.local_playlists
+            .iter()
+            .find(|p| p.title.eq_ignore_ascii_case(TITLE))
+            .map(|p| p.id.clone())
+    };
+    let playlist_id = match existing_id {
+        Some(id) => id,
+        None => {
+            state
+                .auth
+                .create_playlist(TITLE.to_string(), Some("Songs identified by Spotibai".to_string()))
+                .await?
+                .id
+        }
+    };
+    let already_in = if playlist_id.starts_with("local_") {
+        state
+            .library
+            .get_local_playlist(&playlist_id)
+            .ok()
+            .flatten()
+            .is_some_and(|p| p.tracks.iter().any(|t| t.video_id == track.video_id))
+    } else {
+        state
+            .catalog
+            .playlist(&playlist_id)
+            .await
+            .ok()
+            .is_some_and(|p| p.tracks.iter().any(|t| t.video_id == track.video_id))
+    };
+    if !already_in {
+        state.auth.add_to_playlist(playlist_id, track).await?;
+    }
+    Ok(())
+}
+
 #[tauri::command]
 fn recognize_history(state: State<'_, AppState>) -> Result<Vec<RecognizedTrack>, String> {
     state.library.list_recognized(30).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn recognize_delete_history(state: State<'_, AppState>, id: i64) -> Result<(), String> {
+    state.library.delete_recognized(id).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -1549,6 +1611,7 @@ pub fn run() {
             open_release_url,
             recognize_audio,
             recognize_history,
+            recognize_delete_history,
             recognize_clear_history,
         ])
         .run(tauri::generate_context!())
