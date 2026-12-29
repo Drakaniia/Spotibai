@@ -1,10 +1,10 @@
 {
-	"extends": "$app/tsconfig",
-	"include": ["src", "*"],
-	"compilerOptions": {
-		"paths": {
-			"#lib/*": ["./src/lib/*"]
-		},
-		"strict": true
-	}
+  "extends": "$app/tsconfig",
+  "include": ["src", "*"],
+  "compilerOptions": {
+    "paths": {
+      "#lib/*": ["./src/lib/*"]
+    },
+    "strict": true
+  }
 }
