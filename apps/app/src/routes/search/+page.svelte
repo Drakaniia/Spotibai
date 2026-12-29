@@ -6,6 +6,7 @@
 
 <script lang="ts">
 	import Clock from '@lucide/svelte/icons/clock';
+	import Mic from '@lucide/svelte/icons/mic';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import { page } from '$app/state';
 	import X from '@lucide/svelte/icons/x';
@@ -178,13 +179,20 @@
 			oninput={onInput}
 			placeholder="Artists, Songs, Albums and More"
 			aria-label="Search"
-			class="h-11 w-full rounded-pill border border-search-border bg-page pr-10 pl-9 type-body text-primary placeholder:text-tertiary [&::-webkit-search-cancel-button]:hidden"
+			class="h-11 w-full rounded-pill border border-search-border bg-page pr-18 pl-9 type-body text-primary placeholder:text-tertiary [&::-webkit-search-cancel-button]:hidden"
 		/>
 		{#if query}
-			<button type="button" aria-label="Clear search" class="absolute right-2.5 grid size-5 place-items-center after:absolute after:-inset-2.5 after:content-[''] rounded-full bg-tertiary text-page" onclick={clearQuery}>
+			<button type="button" aria-label="Clear search" class="absolute right-10 grid size-5 place-items-center after:absolute after:-inset-2.5 after:content-[''] rounded-full bg-tertiary text-page" onclick={clearQuery}>
 				<X size={12} strokeWidth={3} />
 			</button>
 		{/if}
+		<a
+			href="/recognize?listen=1"
+			aria-label="Recognize song"
+			class="absolute right-2 grid size-7 place-items-center rounded-full text-secondary active:bg-quinary hover:text-primary"
+		>
+			<Mic size={17} />
+		</a>
 	</form>
 </div>
 

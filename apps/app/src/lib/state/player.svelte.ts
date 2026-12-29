@@ -240,6 +240,16 @@ export class PlayerState {
 		void api.playerTogglePlay().catch((e) => (this.error = String(e)));
 	}
 
+	pause() {
+		if (!this.playing) return;
+		void api.playerPause().catch((e) => (this.error = String(e)));
+	}
+
+	resume() {
+		if (!this.currentTrack || this.playing) return;
+		void api.playerResume().catch((e) => (this.error = String(e)));
+	}
+
 	play(track: Track, list?: Track[], sourceTitle?: string, sourceHref?: string | null) {
 		const title = sourceTitle ?? track.album?.name ?? 'Queue';
 		const href = sourceHref ?? (track.album?.id && !sourceTitle ? `/album/${encodeURIComponent(track.album.id)}` : null);

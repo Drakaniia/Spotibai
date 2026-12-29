@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import Mic from '@lucide/svelte/icons/mic';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import X from '@lucide/svelte/icons/x';
 	import Artwork from '$lib/components/Artwork.svelte';
@@ -82,13 +83,13 @@
 			}}
 			placeholder="Search (Ctrl K)"
 			aria-label="Search"
-			class="h-9 w-full rounded-pill border border-search-border bg-quinary pr-9 pl-9 type-body text-primary placeholder:text-tertiary [&::-webkit-search-cancel-button]:hidden"
+			class="h-9 w-full rounded-pill border border-search-border bg-quinary pr-16 pl-9 type-body text-primary placeholder:text-tertiary [&::-webkit-search-cancel-button]:hidden"
 		/>
 		{#if query}
 			<button
 				type="button"
 				aria-label="Clear search"
-				class="absolute top-1/2 right-2.5 grid size-5 -translate-y-1/2 place-items-center rounded-full bg-tertiary text-page"
+				class="absolute top-1/2 right-9 grid size-5 -translate-y-1/2 place-items-center rounded-full bg-tertiary text-page"
 				onclick={() => {
 					query = '';
 					suggestions = { queries: [], items: [] };
@@ -98,6 +99,14 @@
 				<X size={12} strokeWidth={3} />
 			</button>
 		{/if}
+		<a
+			href="/recognize?listen=1"
+			aria-label="Recognize song"
+			title="Recognize song"
+			class="absolute top-1/2 right-2 grid size-6 -translate-y-1/2 place-items-center rounded-full text-secondary hover:bg-quaternary hover:text-primary"
+		>
+			<Mic size={15} />
+		</a>
 
 		{#if open && query.trim() && hasSuggestions}
 			<ul class="absolute top-full right-0 left-0 mt-2 max-h-[60vh] overflow-y-auto overscroll-none rounded-[12px] border border-search-border bg-page p-1 shadow-lg">

@@ -19,6 +19,16 @@ let castState: CastSnapshot = {
 };
 
 let recognized: RecognizedTrack[] = [];
+let nextRecognizedId = 1;
+
+const MOCK_RECOGNIZED: Omit<RecognizedTrack, 'id' | 'foundAt'> = {
+	title: 'Instant Crush',
+	artist: 'Daft Punk feat. Julian Casablancas',
+	album: 'Random Access Memories',
+	coverUrl: 'https://lh3.googleusercontent.com/eA6xT1l2w6v8K3c7j9y8n6m5b4v3c2x1z=w544-h544-l90-rj',
+	shazamUrl: 'https://www.shazam.com/track/87373284/instant-crush-feat-julian-casablancas',
+	videoId: 'a5uQMwRMHcs'
+};
 
 const emptyReplay = (range: ReplayRange): ReplaySummary => ({
 	range,
@@ -80,8 +90,37 @@ export const handlers = {
 		castState = { ...castState, status: { ...castState.status, volume: level } };
 	},
 
-	recognize_audio: (): RecognizedTrack | null => null,
+	recognize_audio: async ({
+		samples,
+		sampleRate
+	}: {
+		samples: number[];
+		sampleRate: number;
+	}): Promise<RecognizedTrack | null> => {
+		const durationSec = sampleRate > 0 ? samples.length / sampleRate : 0;
+		await new Promise((r) => setTimeout(r, 900));
+		if (durationSec < 6.5) return null;
+		const hit: RecognizedTrack = {
+			...MOCK_RECOGNIZED,
+			id: nextRecognizedId++,
+			foundAt: Date.now()
+		};
+		recognized = [
+			hit,
+			...recognized.filter(
+				(item) =>
+					!(
+						item.title.toLowerCase() === hit.title.toLowerCase() &&
+						item.artist.toLowerCase() === hit.artist.toLowerCase()
+					)
+			)
+		].slice(0, 30);
+		return hit;
+	},
 	recognize_history: () => recognized,
+	recognize_delete_history: ({ id }: { id: number }) => {
+		recognized = recognized.filter((item) => item.id !== id);
+	},
 	recognize_clear_history: () => {
 		recognized = [];
 	}

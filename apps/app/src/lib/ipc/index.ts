@@ -818,6 +818,7 @@ export const api = {
 	recognizeAudio: (samples: number[], sampleRate: number) =>
 		invoke<RecognizedTrack | null>('recognize_audio', { samples, sampleRate }),
 	recognizeHistory: () => invoke<RecognizedTrack[]>('recognize_history'),
+	recognizeDeleteHistory: (id: number) => invoke<void>('recognize_delete_history', { id }),
 	recognizeClearHistory: () => invoke<void>('recognize_clear_history')
 };
 
