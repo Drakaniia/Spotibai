@@ -105,6 +105,7 @@ describe('updater', () => {
 	});
 
 	it('invokes app command apk_download_and_install and opens release page on Android', async () => {
+		const sampleDigest = 'a'.repeat(64);
 		vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Linux; Android 14)' });
 		vi.stubGlobal('__APP_VERSION__', '0.20.0');
 		vi.stubGlobal(
@@ -119,7 +120,8 @@ describe('updater', () => {
 						{
 							name: 'spotibai-universal.apk',
 							browser_download_url:
-								'https://github.com/Drakaniia/Spotibai/releases/download/v0.20.1/spotibai-universal.apk'
+								'https://github.com/Drakaniia/Spotibai/releases/download/v0.20.1/spotibai-universal.apk',
+							digest: `sha256:${sampleDigest}`
 						}
 					]
 				})
@@ -127,13 +129,16 @@ describe('updater', () => {
 		);
 		invokeMock.mockResolvedValue(undefined);
 
-		const { updater } = await import('./updater.svelte');
+		const { updater, parseSha256Digest } = await import('./updater.svelte');
+		expect(parseSha256Digest(`sha256:${sampleDigest.toUpperCase()}`)).toBe(sampleDigest);
+		expect(parseSha256Digest('not-a-digest')).toBeNull();
 		expect(await updater.check()).toBe(true);
 		expect(updater.releaseUrl).toBe('https://github.com/Drakaniia/Spotibai/releases/tag/v0.20.1');
 
 		await updater.install();
 		expect(invokeMock).toHaveBeenCalledWith('apk_download_and_install', {
-			url: 'https://github.com/Drakaniia/Spotibai/releases/download/v0.20.1/spotibai-universal.apk'
+			url: 'https://github.com/Drakaniia/Spotibai/releases/download/v0.20.1/spotibai-universal.apk',
+			expectedSha256: sampleDigest
 		});
 
 		await updater.openReleasePage();

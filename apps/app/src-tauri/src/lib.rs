@@ -76,7 +76,10 @@ async fn get_home(state: State<'_, AppState>, params: Option<String>) -> Result<
     match state.recs.home(state.catalog.client(), &state.library).await {
         Ok(page) if !page.shelves.is_empty() => return Ok(page),
         Ok(_) => {}
-        Err(e) => eprintln!("home recommendations failed: {e}"),
+        Err(e) => eprintln!(
+            "home recommendations failed: {}",
+            spotibai_core::util::redact_log_text(&e.to_string())
+        ),
     }
     state.catalog.home().await.map_err(|e| e.to_string())
 }
@@ -1034,6 +1037,60 @@ fn player_set_crossfade(state: State<'_, AppState>, ms: i64) {
 }
 
 #[tauri::command]
+fn player_set_shuffle_mode(
+    state: State<'_, AppState>,
+    mode: spotibai_core::queue::shuffle::ShuffleMode,
+) {
+    state.playback.set_shuffle_mode(mode);
+}
+
+#[tauri::command]
+fn player_set_keep_queued(state: State<'_, AppState>, keep: bool) {
+    state.playback.set_keep_queued(keep);
+}
+
+#[tauri::command]
+fn player_set_play_next_in_order(state: State<'_, AppState>, enabled: bool) {
+    state.playback.set_play_next_in_order(enabled);
+}
+
+#[tauri::command]
+async fn player_reshuffle(state: State<'_, AppState>) -> Result<(), String> {
+    state.playback.reshuffle().await
+}
+
+#[tauri::command]
+fn player_set_smart_shuffle_enabled(state: State<'_, AppState>, enabled: bool) {
+    state.playback.set_smart_shuffle_enabled(enabled);
+}
+
+#[tauri::command]
+fn player_set_smart_shuffle_interval(state: State<'_, AppState>, interval: usize) {
+    state.playback.set_smart_shuffle_interval(interval);
+}
+
+#[tauri::command]
+async fn player_select_radio_chip(
+    state: State<'_, AppState>,
+    playlist_id: String,
+) -> Result<(), String> {
+    state.playback.select_radio_chip(playlist_id).await
+}
+
+#[tauri::command]
+fn window_set_always_on_top(window: tauri::WebviewWindow, on_top: bool) -> Result<(), String> {
+    #[cfg(desktop)]
+    {
+        window.set_always_on_top(on_top).map_err(|e| e.to_string())?;
+    }
+    #[cfg(not(desktop))]
+    {
+        let _ = (window, on_top);
+    }
+    Ok(())
+}
+
+#[tauri::command]
 fn player_set_volume(
     state: State<'_, AppState>,
     volume: f64,
@@ -1248,8 +1305,12 @@ async fn generate_integrity_token(
 }
 
 #[tauri::command]
-async fn apk_download_and_install(app: tauri::AppHandle, url: String) -> Result<(), String> {
-    apk_installer::download_and_install(app, url).await
+async fn apk_download_and_install(
+    app: tauri::AppHandle,
+    url: String,
+    expected_sha256: Option<String>,
+) -> Result<(), String> {
+    apk_installer::download_and_install(app, url, expected_sha256).await
 }
 
 fn is_spotibai_github_url(raw: &str) -> bool {
@@ -1288,11 +1349,17 @@ pub fn run() {
         .plugin(tauri_plugin_spotibai_secure_store::init())
         .setup(|app| {
             spotify::setup(app)?;
-            let db_path = app
+            let data_dir = app
                 .path()
                 .app_data_dir()
-                .map_err(|e| format!("app_data_dir: {e}"))?
-                .join("spotibai.db");
+                .map_err(|e| format!("app_data_dir: {e}"))?;
+            let _ = std::fs::create_dir_all(&data_dir);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let _ = std::fs::set_permissions(&data_dir, std::fs::Permissions::from_mode(0o700));
+            }
+            let db_path = data_dir.join("spotibai.db");
             let library = Arc::new(
                 LibraryStore::open(&db_path)
                     .map_err(|e| format!("library startup migration failed: {e}"))?,
@@ -1331,7 +1398,10 @@ pub fn run() {
                 app.handle().plugin(tauri_plugin_updater::Builder::new().build())?;
                 app.handle().plugin(tauri_plugin_process::init())?;
                 if let Err(err) = tray::setup(app.handle()) {
-                    eprintln!("[spotibai] failed to set up tray icon: {err}");
+                    eprintln!(
+                    "[spotibai] failed to set up tray icon: {}",
+                    spotibai_core::util::redact_log_text(&err.to_string())
+                );
                 }
             }
             Ok(())
@@ -1403,6 +1473,14 @@ pub fn run() {
             player_cycle_repeat,
             player_set_autoplay,
             player_set_crossfade,
+            player_set_shuffle_mode,
+            player_set_keep_queued,
+            player_set_play_next_in_order,
+            player_reshuffle,
+            player_set_smart_shuffle_enabled,
+            player_set_smart_shuffle_interval,
+            player_select_radio_chip,
+            window_set_always_on_top,
             player_set_volume,
             player_toggle_mute,
             player_set_po_token,

@@ -16,7 +16,7 @@ pub mod recs;
 pub mod spotify;
 pub mod stats;
 pub mod together;
-pub(crate) mod util;
+pub mod util;
 
 #[cfg(test)]
 mod ported_integration_tests {

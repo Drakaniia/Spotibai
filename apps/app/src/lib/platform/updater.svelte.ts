@@ -32,6 +32,13 @@ interface AndroidRelease {
 	notes: string | null;
 	url: string;
 	pageUrl: string;
+	expectedSha256: string | null;
+}
+
+export function parseSha256Digest(raw: unknown): string | null {
+	if (typeof raw !== 'string') return null;
+	const clean = raw.trim().replace(/^sha256:/i, '').toLowerCase();
+	return /^[0-9a-f]{64}$/.test(clean) ? clean : null;
 }
 
 export interface ReleaseNoteSegment {
@@ -92,7 +99,7 @@ async function findAndroidRelease(): Promise<AndroidRelease | null> {
 		tag_name?: string;
 		body?: string;
 		html_url?: string;
-		assets?: Array<{ name?: string; browser_download_url?: string }>;
+		assets?: Array<{ name?: string; browser_download_url?: string; digest?: string | null }>;
 	};
 	const version = (rel.tag_name ?? '').replace(/^v/i, '');
 	const apks = (rel.assets ?? []).filter((a) => a.name?.endsWith('.apk') && a.browser_download_url);
@@ -100,7 +107,13 @@ async function findAndroidRelease(): Promise<AndroidRelease | null> {
 	if (!version || !apk?.browser_download_url || !isNewer(version, __APP_VERSION__)) return null;
 	const fallbackPage = `${REPO_URL_PREFIX}releases/tag/v${encodeURIComponent(version)}`;
 	const pageUrl = rel.html_url && isSpotibaiGithubUrl(rel.html_url) ? rel.html_url : fallbackPage;
-	return { version, notes: rel.body?.trim() || null, url: apk.browser_download_url, pageUrl };
+	return {
+		version,
+		notes: rel.body?.trim() || null,
+		url: apk.browser_download_url,
+		pageUrl,
+		expectedSha256: parseSha256Digest(apk.digest)
+	};
 }
 
 /** Resolves once the player has been paused/stopped for IDLE_BEFORE_INSTALL_MS. */
@@ -220,7 +233,10 @@ async function installAndroid(release: AndroidRelease): Promise<void> {
 			progress = payload;
 			if (payload >= 100) status = 'installing';
 		});
-		await invoke('apk_download_and_install', { url: release.url });
+		await invoke('apk_download_and_install', {
+			url: release.url,
+			expectedSha256: release.expectedSha256
+		});
 		status = 'ready'; // the system installer is open; this app is replaced when the user confirms
 	} catch (e) {
 		const msg = e instanceof Error ? e.message : String(e);

@@ -50,10 +50,28 @@ fn is_release_asset_url(raw: &str) -> bool {
 }
 
 #[cfg(target_os = "android")]
-pub async fn download_and_install<R: Runtime>(app: AppHandle<R>, url: String) -> Result<(), String> {
+pub async fn download_and_install<R: Runtime>(
+    app: AppHandle<R>,
+    url: String,
+    expected_sha256: Option<String>,
+) -> Result<(), String> {
     if !is_release_asset_url(&url) {
         return Err("update url is not a Spotibai release asset".into());
     }
+    let expected_hex = match expected_sha256 {
+        Some(raw) => {
+            let clean = raw
+                .trim()
+                .strip_prefix("sha256:")
+                .unwrap_or(raw.trim())
+                .to_ascii_lowercase();
+            if clean.len() != 64 || !clean.bytes().all(|b| b.is_ascii_hexdigit()) {
+                return Err("update SHA-256 digest is invalid".into());
+            }
+            Some(clean)
+        }
+        None => None,
+    };
     let dir = app
         .path()
         .cache_dir()
@@ -84,8 +102,10 @@ pub async fn download_and_install<R: Runtime>(app: AppHandle<R>, url: String) ->
         .map_err(|e| format!("download failed: {e}"))?;
     let total = resp.content_length().filter(|t| *t > 0);
     let mut file = tokio::fs::File::create(&temp_path).await.map_err(|e| e.to_string())?;
+    let mut hasher = spotibai_core::util::Sha256Hasher::new();
     let (mut received, mut last_pct) = (0u64, 0u64);
     while let Some(chunk) = resp.chunk().await.map_err(|e| format!("download failed: {e}"))? {
+        hasher.update(&chunk);
         file.write_all(&chunk).await.map_err(|e| e.to_string())?;
         received += chunk.len() as u64;
         if let Some(total) = total {
@@ -98,6 +118,13 @@ pub async fn download_and_install<R: Runtime>(app: AppHandle<R>, url: String) ->
     }
     file.flush().await.map_err(|e| e.to_string())?;
     drop(file);
+    if let Some(expected) = expected_hex {
+        let actual = hasher.finalize_hex();
+        if actual != expected {
+            let _ = tokio::fs::remove_file(&temp_path).await;
+            return Err("update integrity check failed (SHA-256 mismatch)".into());
+        }
+    }
     tokio::fs::rename(&temp_path, &path).await.map_err(|e| e.to_string())?;
     let _ = app.emit(PROGRESS_EVENT, 100u64);
 
@@ -119,6 +146,7 @@ pub async fn download_and_install<R: Runtime>(app: AppHandle<R>, url: String) ->
 pub async fn download_and_install<R: tauri::Runtime>(
     _app: tauri::AppHandle<R>,
     _url: String,
+    _expected_sha256: Option<String>,
 ) -> Result<(), String> {
     Err("APK updates require Android.".into())
 }
