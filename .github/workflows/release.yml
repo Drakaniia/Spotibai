@@ -77,7 +77,36 @@ jobs:
             }
           ' "$VER"
 
-      # Unsigned: no signing secrets wired yet.
+      # Signs Windows binaries/installers only when certificate secrets exist.
+      - name: Import Windows code-signing certificate
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrEmpty($env:WINDOWS_CERTIFICATE)) {
+            Write-Host "WINDOWS_CERTIFICATE not set; building unsigned."
+            return
+          }
+          $pfxPath = Join-Path $env:RUNNER_TEMP "release.pfx"
+          try {
+            [System.IO.File]::WriteAllBytes($pfxPath, [System.Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
+            $password = ConvertTo-SecureString -String $env:WINDOWS_CERTIFICATE_PASSWORD -Force -AsPlainText
+            $imported = Import-PfxCertificate -FilePath $pfxPath -CertStoreLocation "Cert:\CurrentUser\My" -Password $password
+            $cert = $imported | Where-Object { $_.HasPrivateKey } | Select-Object -First 1
+            if (-not $cert) {
+              throw "Imported PFX does not contain a certificate with a private key."
+            }
+            $configPath = "apps/app/src-tauri/tauri.conf.json"
+            $cfg = Get-Content -Raw $configPath | ConvertFrom-Json
+            $cfg.bundle.windows | Add-Member -NotePropertyName certificateThumbprint -NotePropertyValue $cert.Thumbprint -Force
+            $cfg | ConvertTo-Json -Depth 20 | Set-Content -Path $configPath -Encoding utf8NoBOM
+          } finally {
+            Remove-Item -Path $pfxPath -Force -ErrorAction SilentlyContinue
+          }
+
+      # Windows Authenticode signing runs only when WINDOWS_CERTIFICATE is set; macOS stays unsigned.
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
