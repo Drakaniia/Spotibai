@@ -83,6 +83,8 @@ pub struct DownloadSettings {
     pub stream_downloads_when_online: bool,
     #[serde(default)]
     pub export_compatible_downloads: bool,
+    #[serde(default)]
+    pub save_opus_as_ogg: bool,
     #[serde(default = "default_cache_limit_mb")]
     pub song_cache_limit_mb: u64,
 }
@@ -120,6 +122,7 @@ impl Default for DownloadSettings {
             smart_download_mixes: false,
             stream_downloads_when_online: false,
             export_compatible_downloads: false,
+            save_opus_as_ogg: false,
             song_cache_limit_mb: default_cache_limit_mb(),
         }
     }

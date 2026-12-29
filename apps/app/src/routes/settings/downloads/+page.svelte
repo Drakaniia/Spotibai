@@ -91,6 +91,12 @@
 			checked={s.exportCompatibleDownloads}
 			onchange={(exportCompatibleDownloads) => void downloads.updateSettings({ exportCompatibleDownloads })}
 		/>
+		<Toggle
+			label="Save Opus downloads as .ogg"
+			detail="Use the .ogg extension instead of .webm for Opus audio files"
+			checked={s.saveOpusAsOgg ?? false}
+			onchange={(saveOpusAsOgg) => void downloads.updateSettings({ saveOpusAsOgg })}
+		/>
 	</section>
 
 	<h3 class={settingsUi.sectionHeader}>Smart downloads</h3>

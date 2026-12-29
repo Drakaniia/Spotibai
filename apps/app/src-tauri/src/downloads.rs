@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use spotibai_core::catalog::types::Track;
-use spotibai_core::downloads::{DownloadClient, extension_for_mime, sanitize_filename, sniff_audio_container};
+use spotibai_core::downloads::{DownloadClient, extension_for_download, sanitize_filename, sniff_audio_container};
 use spotibai_core::innertube::InnertubeClient;
 use spotibai_core::innertube::potoken::PoTokenPair;
 use spotibai_core::library::{
@@ -486,7 +486,11 @@ impl DownloadManager {
 
             if let Ok((bytes, mime, magic, magic_len)) = res {
                 if sniff_audio_container(&magic[..magic_len]).is_some() {
-                    let ext = extension_for_mime(mime.as_deref(), &magic[..magic_len]);
+                    let ext = extension_for_download(
+                    mime.as_deref(),
+                    &magic[..magic_len],
+                    settings.save_opus_as_ogg,
+                );
                     let final_path = mgr.inner.cache_dir.join(format!("{video_id}.{ext}"));
                     if tokio::fs::rename(&part_path, &final_path).await.is_ok() {
                         let path_str = final_path.to_string_lossy().to_string();
@@ -643,7 +647,11 @@ impl DownloadManager {
                     return;
                 }
 
-                let ext = extension_for_mime(mime.as_deref(), &magic[..magic_len]);
+                let ext = extension_for_download(
+                    mime.as_deref(),
+                    &magic[..magic_len],
+                    settings.save_opus_as_ogg,
+                );
                 let final_path = self.inner.downloads_dir.join(format!("{video_id}.{ext}"));
                 if let Err(e) = tokio::fs::rename(&part_path, &final_path).await {
                     let _ = tokio::fs::remove_file(&part_path).await;

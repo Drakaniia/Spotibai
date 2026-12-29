@@ -35,10 +35,22 @@ pub fn sniff_audio_container(header: &[u8]) -> Option<&'static str> {
 }
 
 pub fn extension_for_mime(mime: Option<&str>, header: &[u8]) -> &'static str {
+    extension_for_download(mime, header, false)
+}
+
+/// Resolves the saved audio extension; when `save_opus_as_ogg` is on, Opus streams save as `.ogg`.
+pub fn extension_for_download(
+    mime: Option<&str>,
+    header: &[u8],
+    save_opus_as_ogg: bool,
+) -> &'static str {
+    let m = mime.unwrap_or("").to_ascii_lowercase();
+    if save_opus_as_ogg && m.contains("opus") {
+        return "ogg";
+    }
     if let Some(ext) = sniff_audio_container(header) {
         return ext;
     }
-    let m = mime.unwrap_or("").to_ascii_lowercase();
     if m.contains("mp4") || m.contains("m4a") || m.contains("aac") {
         "m4a"
     } else if m.contains("webm") || m.contains("matroska") {
@@ -329,6 +341,19 @@ mod tests {
         assert_eq!(sniff_audio_container(b"fLaC\x00\x00"), Some("flac"));
         assert_eq!(sniff_audio_container(b"<!DOCTYPE html>"), None);
         assert_eq!(sanitize_filename("Artist: Song / Remix?"), "Artist_ Song _ Remix_");
+    }
+
+    #[test]
+    fn opus_extension_respects_save_as_ogg() {
+        let webm_magic = [0x1A, 0x45, 0xDF, 0xA3, 0x9F];
+        assert_eq!(
+            extension_for_download(Some("audio/webm; codecs=opus"), &webm_magic, false),
+            "webm"
+        );
+        assert_eq!(
+            extension_for_download(Some("audio/webm; codecs=opus"), &webm_magic, true),
+            "ogg"
+        );
     }
 
     #[test]
