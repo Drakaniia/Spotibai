@@ -1,4 +1,4 @@
 packages:
   - "apps/*"
 minimumReleaseAgeExclude:
-  - '@lucide/svelte@1.88.0'
+  - "@lucide/svelte@1.88.0"
