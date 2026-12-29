@@ -248,5 +248,10 @@ describe('LibraryState', () => {
 		expect(lib.isLiked('other')).toBe(false);
 		expect(lib.isSaved('playlist', 'PL999')).toBe(true);
 		expect(lib.isSaved('playlist', 'VLPL999')).toBe(true);
+
+		mocks.api.getLibrary.mockResolvedValue({ ...snap, likedSongs: [{ ...TRACK, videoId: 'other' }] });
+		await lib.refresh();
+		expect(lib.isLiked('abc123')).toBe(false);
+		expect(lib.isLiked('other')).toBe(true);
 	});
 });

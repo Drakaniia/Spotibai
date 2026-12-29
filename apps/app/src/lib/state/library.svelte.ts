@@ -22,6 +22,7 @@ export class LibraryState {
 	refreshing = $state(false);
 	error = $state<string | null>(null);
 	#listening = false;
+	#likedIds = $derived(new Set(this.snapshot.likedSongs.map((track) => track.videoId)));
 
 	#setSnapshot(snap: LibrarySnapshot) {
 		this.snapshot = snap;
@@ -69,7 +70,7 @@ export class LibraryState {
 	}
 
 	isLiked(videoId: string): boolean {
-		return this.snapshot.likedSongs.some((t) => t.videoId === videoId);
+		return this.#likedIds.has(videoId);
 	}
 
 	isSaved(kind: 'album' | 'artist' | 'playlist', id: string): boolean {
