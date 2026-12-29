@@ -1,8 +1,9 @@
 <script lang="ts">
 	import Download from '@lucide/svelte/icons/download';
-	import { updater } from '$lib/platform/updater.svelte';
+	import { parseReleaseNoteLines, updater } from '$lib/platform/updater.svelte';
 
 	const working = $derived(updater.status === 'downloading' || updater.status === 'installing');
+	const noteLines = $derived(updater.notes ? parseReleaseNoteLines(updater.notes) : []);
 	const label = $derived(
 		updater.status === 'downloading'
 			? `Downloading… ${updater.progress ?? 0}%`
@@ -31,8 +32,32 @@
 			<p class="type-callout text-secondary">
 				Spotibai v{updater.availableVersion} is ready. You have v{__APP_VERSION__}.
 			</p>
-			{#if updater.notes}
-				<p class="mt-3 max-h-40 overflow-y-auto overscroll-none whitespace-pre-line text-[12px] text-secondary">{updater.notes}</p>
+			{#if noteLines.length > 0}
+				<div class="mt-3 max-h-40 overflow-y-auto overscroll-none space-y-1 text-[12px] text-secondary">
+					{#each noteLines as line, i (i)}
+						{#if line.length === 0}
+							<div class="h-1"></div>
+						{:else}
+							<p class="break-words">
+								{#each line as seg, j (j)}
+									{#if seg.href}
+										<button
+											type="button"
+											class="cursor-pointer break-all text-left text-key underline underline-offset-2"
+											onclick={() => void updater.openReleasePage(seg.href)}
+										>
+											{seg.text}
+										</button>
+									{:else if seg.bold}
+										<strong class="font-semibold text-primary">{seg.text}</strong>
+									{:else}
+										{seg.text}
+									{/if}
+								{/each}
+							</p>
+						{/if}
+					{/each}
+				</div>
 			{/if}
 			{#if working}
 				<div class="mt-4 h-1.5 overflow-hidden rounded-full bg-quinary" aria-hidden="true">
@@ -41,6 +66,13 @@
 			{/if}
 			{#if updater.error}
 				<p role="alert" class="mt-3 rounded-lg bg-red/10 px-3 py-2 text-[12px] text-red">{updater.error}</p>
+				<button
+					type="button"
+					class="mt-2 cursor-pointer text-[12px] text-key underline underline-offset-2"
+					onclick={() => void updater.openReleasePage()}
+				>
+					Download from GitHub
+				</button>
 			{/if}
 			<div class="mt-5 flex justify-end gap-2">
 				<button
