@@ -36,10 +36,37 @@ impl PlaybackController {
             route.on_play_when_ready(false);
         }
         self.emit_state(snap);
+        self.persist_session_now();
         Ok(())
     }
 
     pub async fn resume(&self) -> Result<(), String> {
+        let initial = {
+            let mut st = self.inner.state.lock().unwrap();
+            if st.needs_initial_load {
+                if let Some(track) = st.queue.current_track().cloned() {
+                    st.needs_initial_load = false;
+                    st.playback_gen += 1;
+                    st.ended_gen = None;
+                    st.retried_this_track = false;
+                    st.buffering = true;
+                    st.error = None;
+                    let resume_ms = (st.position_ms > 0 && !st.is_live()).then_some(st.position_ms);
+                    Some((track, st.playback_gen, resume_ms, st.snapshot()))
+                } else {
+                    st.needs_initial_load = false;
+                    None
+                }
+            } else {
+                None
+            }
+        };
+        if let Some((track, gen_id, resume_ms, snap)) = initial {
+            self.emit_state(snap);
+            self.spawn_resolve_and_play(gen_id, track, resume_ms, false);
+            return Ok(());
+        }
+
         let status = self
             .inner
             .app
@@ -64,6 +91,7 @@ impl PlaybackController {
         let _ = self.inner.app.player().stop().await;
         let (snap, flushed) = {
             let mut st = self.inner.state.lock().unwrap();
+            st.needs_initial_load = false;
             st.playback_gen += 1;
             st.playing = false;
             st.buffering = false;
@@ -77,11 +105,32 @@ impl PlaybackController {
             route.on_stop();
         }
         self.emit_state(snap);
+        self.persist_session_now();
         Ok(())
     }
 
     pub async fn seek(&self, position_ms: i64) -> Result<(), String> {
         let clamped = position_ms.max(0);
+        let deferred = {
+            let mut st = self.inner.state.lock().unwrap();
+            if st.needs_initial_load {
+                let target = if st.duration_ms > 0 {
+                    clamped.min(st.duration_ms)
+                } else {
+                    clamped
+                };
+                st.position_ms = target;
+                Some(st.snapshot())
+            } else {
+                None
+            }
+        };
+        if let Some(snap) = deferred {
+            self.emit_state(snap);
+            self.persist_session_now();
+            return Ok(());
+        }
+
         let status = self
             .inner
             .app
@@ -104,6 +153,7 @@ impl PlaybackController {
             route.on_seek(pos);
         }
         self.emit_state(snap);
+        self.persist_session_now();
         Ok(())
     }
 
@@ -118,6 +168,7 @@ impl PlaybackController {
             match st.queue.previous(pos_sec) {
                 QueueStep::RestartCurrent => Some(Err(true)),
                 QueueStep::Play { track, .. } => {
+                    st.needs_initial_load = false;
                     st.playback_gen += 1;
                     st.ended_gen = None;
                     st.retried_this_track = false;

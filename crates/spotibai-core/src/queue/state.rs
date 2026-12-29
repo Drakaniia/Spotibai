@@ -77,7 +77,8 @@ pub enum QueueStep {
 pub const SMART_MIX_EVERY: usize = 3;
 
 /// Rust-owned playback queue (SPEC §7), backed by the gated `queue::timeline` ordering rules.
-#[derive(Debug)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
 pub struct QueueState {
     entries: Vec<QueueEntry>,
     current_index: Option<usize>,
@@ -115,6 +116,16 @@ impl Default for QueueState {
             repeat: RepeatMode::Off,
             next_id: 0,
         }
+    }
+}
+
+impl QueueState {
+    /// Repairs indices/counters if a persisted queue snapshot was partially stale.
+    pub fn sanitize_after_restore(&mut self) {
+        if self.current_index.is_some_and(|i| i >= self.entries.len()) {
+            self.current_index = if self.entries.is_empty() { None } else { Some(0) };
+        }
+        self.next_id = self.next_id.max(self.entries.len() as u64);
     }
 }
 

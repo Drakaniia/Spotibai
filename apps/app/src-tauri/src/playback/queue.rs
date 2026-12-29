@@ -20,7 +20,7 @@ impl PlaybackController {
             st.autoplay_fetching = false;
             match st.queue.play_context(tracks, start_index, source_title) {
                 Some(track) => {
-                    st.playback_gen += 1;
+                    st.needs_initial_load = false; st.playback_gen += 1;
                     st.ended_gen = None;
                     st.retried_this_track = false;
                     st.playing = false;
@@ -65,7 +65,7 @@ impl PlaybackController {
             st.queue.set_source_href(source_href);
             match res {
                 Some(track) => {
-                    st.playback_gen += 1;
+                    st.needs_initial_load = false; st.playback_gen += 1;
                     st.ended_gen = None;
                     st.retried_this_track = false;
                     st.playing = false;
@@ -81,7 +81,7 @@ impl PlaybackController {
                     st.position_ms = 0;
                     st.duration_ms = 0;
                     st.error = None;
-                    st.playback_gen += 1;
+                    st.needs_initial_load = false; st.playback_gen += 1;
                     None
                 }
             }
@@ -113,7 +113,7 @@ impl PlaybackController {
             st.radio_chips.clear();
             let track = st.queue.play_one_off(track, source_title);
             st.queue.set_source_href(source_href);
-            st.playback_gen += 1;
+            st.needs_initial_load = false; st.playback_gen += 1;
             st.ended_gen = None;
             st.retried_this_track = false;
             st.playing = false;
@@ -158,7 +158,7 @@ impl PlaybackController {
             st.last_saved_progress_ms = resume_ms.unwrap_or(0);
             st.queue_gen += 1;
             st.autoplay_fetching = false;
-            st.playback_gen += 1;
+            st.needs_initial_load = false; st.playback_gen += 1;
             st.ended_gen = None;
             st.retried_this_track = false;
             st.playing = false;
@@ -221,7 +221,7 @@ impl PlaybackController {
                     .and_then(|e| e.track.duration_sec);
             }
             if let Some(first) = st.queue.enqueue(track, play_next) {
-                st.playback_gen += 1;
+                st.needs_initial_load = false; st.playback_gen += 1;
                 st.ended_gen = None;
                 st.retried_this_track = false;
                 st.playing = false;
@@ -250,7 +250,7 @@ impl PlaybackController {
             let Some(track) = st.queue.jump(target_index) else {
                 return Ok(());
             };
-            st.playback_gen += 1;
+            st.needs_initial_load = false; st.playback_gen += 1;
             st.ended_gen = None;
             st.retried_this_track = false;
             st.playing = false;
@@ -272,7 +272,7 @@ impl PlaybackController {
             let step = st.queue.remove(index);
             match step {
                 Some(QueueStep::Play { track, .. }) => {
-                    st.playback_gen += 1;
+                    st.needs_initial_load = false; st.playback_gen += 1;
                     st.ended_gen = None;
                     st.retried_this_track = false;
                     st.playing = false;
@@ -283,7 +283,7 @@ impl PlaybackController {
                     Some(Ok((track, st.playback_gen)))
                 }
                 Some(QueueStep::Stop) => {
-                    st.playback_gen += 1;
+                    st.needs_initial_load = false; st.playback_gen += 1;
                     st.playing = false;
                     st.buffering = false;
                     st.position_ms = 0;

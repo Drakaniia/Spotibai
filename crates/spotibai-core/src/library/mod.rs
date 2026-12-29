@@ -300,7 +300,18 @@ const MIGRATIONS: &[(i64, &str)] = &[(
         updated_at INTEGER NOT NULL
     );
     "#,
-)];
+),
+(
+    11,
+    r#"
+    CREATE TABLE playback_session (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        session_json TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+    );
+    "#,
+),
+];
 
 fn now_secs() -> i64 {
     SystemTime::now()
@@ -1172,6 +1183,34 @@ impl LibraryStore {
         Ok(None)
     }
 
+    pub fn get_playback_session(&self) -> Result<Option<String>, LibraryError> {
+        let conn = self.lock()?;
+        conn.query_row(
+            "SELECT session_json FROM playback_session WHERE id = 1",
+            [],
+            |r| r.get::<_, String>(0),
+        )
+        .optional()
+        .map_err(Into::into)
+    }
+
+    pub fn set_playback_session(&self, session_json: Option<&str>) -> Result<(), LibraryError> {
+        let conn = self.lock()?;
+        match session_json {
+            Some(json) => {
+                conn.execute(
+                    "INSERT INTO playback_session (id, session_json, updated_at) VALUES (1, ?1, ?2)
+                     ON CONFLICT(id) DO UPDATE SET session_json = excluded.session_json, updated_at = excluded.updated_at",
+                    params![json, now_millis()],
+                )?;
+            }
+            None => {
+                conn.execute("DELETE FROM playback_session WHERE id = 1", [])?;
+            }
+        }
+        Ok(())
+    }
+
     pub fn get_volume(&self) -> Result<(f64, bool), LibraryError> {
         let conn = self.lock()?;
         let row: Option<(f64, i64)> = conn
@@ -1657,6 +1696,19 @@ mod tests {
 
         assert!(!store.toggle_radio_favorite(&st).unwrap());
         assert!(store.list_radio_favorites().unwrap().is_empty());
+    }
+
+    #[test]
+    fn playback_session_round_trip() {
+        let store = LibraryStore::open_in_memory().unwrap();
+        assert_eq!(store.get_playback_session().unwrap(), None);
+        store.set_playback_session(Some("{\"positionMs\":1234}")).unwrap();
+        assert_eq!(
+            store.get_playback_session().unwrap().as_deref(),
+            Some("{\"positionMs\":1234}")
+        );
+        store.set_playback_session(None).unwrap();
+        assert_eq!(store.get_playback_session().unwrap(), None);
     }
 
     #[test]

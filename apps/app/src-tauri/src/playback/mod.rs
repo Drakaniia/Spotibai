@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spotibai_core::catalog::types::{Track, TrackSource};
 use spotibai_core::innertube::InnertubeClient;
 use spotibai_core::innertube::potoken::PoTokenPair;
@@ -30,7 +30,7 @@ mod queue;
 mod state;
 mod transport;
 
-use state::{FailureRecovery, PlaybackState};
+use state::{FailureRecovery, PersistedPlaybackSession, PlaybackState};
 pub use state::{PlayerHydration, PlayerStateSnapshot};
 
 #[derive(Clone)]
@@ -55,17 +55,42 @@ impl PlaybackController {
         downloads: DownloadManager,
     ) -> Self {
         let (volume, muted) = library.get_volume().unwrap_or((1.0, false));
+        let mut initial_state = PlaybackState {
+            volume,
+            muted,
+            ..PlaybackState::default()
+        };
+        if let Ok(Some(raw)) = library.get_playback_session() {
+            if let Ok(mut session) = serde_json::from_str::<PersistedPlaybackSession>(&raw) {
+                session.queue.sanitize_after_restore();
+                if let Some(cur) = session.queue.current_track() {
+                    let fallback_dur = cur.duration_sec.map(|s| s as i64 * 1000).unwrap_or(0);
+                    let dur = if session.duration_ms > 0 {
+                        session.duration_ms
+                    } else {
+                        fallback_dur
+                    };
+                    let pos = if dur > 0 {
+                        session.position_ms.clamp(0, dur)
+                    } else {
+                        session.position_ms.max(0)
+                    };
+                    initial_state.queue = session.queue;
+                    initial_state.position_ms = pos;
+                    initial_state.duration_ms = dur;
+                    initial_state.active_episode = session.active_episode;
+                    initial_state.last_saved_session_ms = pos;
+                    initial_state.needs_initial_load = true;
+                }
+            }
+        }
         let controller = Self {
             inner: Arc::new(PlaybackInner {
                 app,
                 innertube,
                 library,
                 downloads,
-                state: Mutex::new(PlaybackState {
-                    volume,
-                    muted,
-                    ..PlaybackState::default()
-                }),
+                state: Mutex::new(initial_state),
                 output_route: Mutex::new(None),
             }),
         };
@@ -187,8 +212,19 @@ impl PlaybackController {
         let _ = self.inner.app.emit("player://state", snap);
     }
 
+    pub fn persist_session_now(&self) {
+        let payload = {
+            let mut st = self.inner.state.lock().unwrap();
+            st.last_saved_session_ms = st.position_ms;
+            st.to_persisted()
+                .and_then(|s| serde_json::to_string(&s).ok())
+        };
+        let _ = self.inner.library.set_playback_session(payload.as_deref());
+    }
+
     fn emit_queue(&self, snap: QueueSnapshot) {
         let _ = self.inner.app.emit("player://queue", snap);
+        self.persist_session_now();
     }
 
     fn emit_both(&self) {

@@ -58,6 +58,8 @@ pub(super) struct PlaybackState {
     pub(super) po_token: Option<PoTokenPair>,
     pub(super) active_episode: Option<PodcastEpisode>,
     pub(super) last_saved_progress_ms: i64,
+    pub(super) last_saved_session_ms: i64,
+    pub(super) needs_initial_load: bool,
     pub(super) recorder: ListenRecorder,
     pub(super) prefetched_streams: std::collections::HashMap<
         String,
@@ -91,11 +93,23 @@ impl Default for PlaybackState {
             po_token: None,
             active_episode: None,
             last_saved_progress_ms: 0,
+            last_saved_session_ms: 0,
+            needs_initial_load: false,
             recorder: ListenRecorder::new(),
             prefetched_streams: std::collections::HashMap::new(),
             prefetching_ids: std::collections::HashSet::new(),
         }
     }
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct PersistedPlaybackSession {
+    pub queue: QueueState,
+    pub position_ms: i64,
+    pub duration_ms: i64,
+    #[serde(default)]
+    pub active_episode: Option<PodcastEpisode>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -159,7 +173,7 @@ impl PlaybackState {
             .is_some_and(|(t, ep)| t.video_id == ep.video_id)
     }
 
-    fn is_live(&self) -> bool {
+    pub(super) fn is_live(&self) -> bool {
         self.queue.current_track().is_some_and(|t| {
             is_radio_id(&t.video_id)
                 || matches!(t.source, Some(TrackSource::Url { live: true, .. }))
@@ -179,6 +193,16 @@ impl PlaybackState {
             && self.queue.has_next()
             && !self.is_podcast()
             && !self.is_live()
+    }
+
+    pub(super) fn to_persisted(&self) -> Option<PersistedPlaybackSession> {
+        self.queue.current_track()?;
+        Some(PersistedPlaybackSession {
+            queue: self.queue.clone(),
+            position_ms: self.position_ms.max(0),
+            duration_ms: self.duration_ms.max(0),
+            active_episode: self.active_episode.clone(),
+        })
     }
 
     pub(super) fn snapshot(&self) -> PlayerStateSnapshot {
