@@ -4,6 +4,7 @@ use std::collections::HashSet;
 use std::sync::LazyLock;
 
 use regex::Regex;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::catalog::types::{
@@ -1611,6 +1612,57 @@ pub fn parse_browse(fallback_title: &str, resp: &Value) -> BrowsePage {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RadioChip {
+    pub title: String,
+    pub playlist_id: String,
+    pub selected: bool,
+}
+
+/// Extracts YouTube Music radio mood/filter chips (`All`, `Familiar`, `Discover`, etc.).
+pub fn parse_radio_chips(resp: &Value) -> Vec<RadioChip> {
+    let mut clouds = Vec::new();
+    collect_renderers(resp, "musicQueueRenderer", &mut clouds);
+    let mut out = Vec::new();
+    for q in clouds {
+        let Some(chips) = q
+            .pointer("/subHeaderChipCloud/chipCloudRenderer/chips")
+            .and_then(Value::as_array)
+        else {
+            continue;
+        };
+        for c in chips {
+            let Some(renderer) = c.get("chipCloudChipRenderer") else {
+                continue;
+            };
+            let Some(playlist_id) = renderer
+                .pointer("/navigationEndpoint/queueUpdateCommand/fetchContentsCommand/watchEndpoint/playlistId")
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+            else {
+                continue;
+            };
+            let title = runs_text(renderer.get("text"));
+            if title.is_empty() {
+                continue;
+            }
+            out.push(RadioChip {
+                title,
+                playlist_id: playlist_id.to_string(),
+                selected: renderer
+                    .get("isSelected")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
+            });
+        }
+        if !out.is_empty() {
+            break;
+        }
+    }
+    out
+}
+
 pub fn parse_watch_queue(resp: &Value) -> Vec<Track> {
     let mut panels = Vec::new();
     collect_renderers(resp, "playlistPanelVideoRenderer", &mut panels);
@@ -2430,5 +2482,42 @@ mod tests {
         let tracks = parse_watch_queue(&queue);
         assert_eq!(tracks.len(), 1);
         assert_eq!(tracks[0].video_id, "q_ok");
+    }
+
+    #[test]
+    fn parses_radio_chips_and_skips_non_mix_items() {
+        let chip = |title: &str, selected: bool, nav: Value| {
+            serde_json::json!({
+                "chipCloudChipRenderer": {
+                    "text": { "runs": [{ "text": title }] },
+                    "isSelected": selected,
+                    "navigationEndpoint": nav
+                }
+            })
+        };
+        let mix = |id: &str| {
+            serde_json::json!({
+                "queueUpdateCommand": { "fetchContentsCommand": { "watchEndpoint": { "playlistId": id } } }
+            })
+        };
+        let resp = serde_json::json!({
+            "musicQueueRenderer": {
+                "subHeaderChipCloud": {
+                    "chipCloudRenderer": {
+                        "chips": [
+                            chip("All", true, mix("RDAMVM123")),
+                            chip("Discover", false, mix("RDATiX123")),
+                            chip("Skip", false, serde_json::json!({ "browseEndpoint": { "browseId": "FEmusic_home" } }))
+                        ]
+                    }
+                }
+            }
+        });
+        let chips = parse_radio_chips(&resp);
+        assert_eq!(chips.len(), 2);
+        assert_eq!(chips[0].title, "All");
+        assert!(chips[0].selected);
+        assert_eq!(chips[1].playlist_id, "RDATiX123");
+        assert!(!chips[1].selected);
     }
 }

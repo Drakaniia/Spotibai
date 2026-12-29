@@ -146,14 +146,56 @@ impl PlaybackController {
     }
 
     pub async fn toggle_shuffle(&self) -> Result<(), String> {
-        {
+        let smart = {
             let mut st = self.inner.state.lock().unwrap();
             st.queue.toggle_shuffle();
-        }
+            st.queue.smart_shuffle()
+        };
         self.emit_both();
         self.sync_navigation().await;
+        if smart {
+            self.maybe_fill_smart_shuffle();
+        }
         self.maybe_prefetch_next();
         Ok(())
+    }
+
+    pub async fn reshuffle(&self) -> Result<(), String> {
+        let changed = {
+            let mut st = self.inner.state.lock().unwrap();
+            let seed = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos() as u64)
+                .unwrap_or(0x5EED_CAFE);
+            st.queue.reshuffle_with_seed(seed)
+        };
+        if changed {
+            self.emit_both();
+            self.sync_navigation().await;
+            self.maybe_prefetch_next();
+        }
+        Ok(())
+    }
+
+    pub fn set_smart_shuffle_enabled(&self, enabled: bool) {
+        let changed = {
+            let mut st = self.inner.state.lock().unwrap();
+            let was_smart = st.queue.smart_shuffle();
+            st.queue.set_smart_shuffle_enabled(enabled);
+            was_smart != st.queue.smart_shuffle()
+        };
+        if changed {
+            self.emit_both();
+        }
+    }
+
+    pub fn set_smart_shuffle_interval(&self, interval: usize) {
+        self.inner
+            .state
+            .lock()
+            .unwrap()
+            .queue
+            .set_smart_interval(interval);
     }
 
     pub async fn cycle_repeat(&self) -> Result<(), String> {
@@ -188,6 +230,23 @@ impl PlaybackController {
 
     pub fn set_crossfade(&self, ms: i64) {
         self.inner.state.lock().unwrap().crossfade_ms = ms.clamp(0, 12_000);
+    }
+
+    pub fn set_shuffle_mode(&self, mode: spotibai_core::queue::shuffle::ShuffleMode) {
+        self.inner.state.lock().unwrap().queue.set_shuffle_mode(mode);
+    }
+
+    pub fn set_keep_queued(&self, keep: bool) {
+        self.inner.state.lock().unwrap().queue.set_keep_queued(keep);
+    }
+
+    pub fn set_play_next_in_order(&self, enabled: bool) {
+        self.inner
+            .state
+            .lock()
+            .unwrap()
+            .queue
+            .set_play_next_in_order(enabled);
     }
 
     pub fn set_volume(

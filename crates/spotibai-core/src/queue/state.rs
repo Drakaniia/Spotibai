@@ -4,7 +4,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 use crate::catalog::types::Track;
-use crate::queue::shuffle::dithered_order;
+use crate::queue::shuffle::{ShuffleMode, shuffle_order};
 use crate::queue::timeline::{BACK_RESTARTS_AFTER_SEC, compute_jump_order, sectioned_order};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -50,6 +50,8 @@ pub struct QueueEntry {
     pub entry_id: String,
     pub track: Track,
     pub tier: QueueTier,
+    #[serde(default)]
+    pub smart: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -60,6 +62,7 @@ pub struct QueueSnapshot {
     pub source_title: String,
     pub source_href: Option<String>,
     pub shuffle: bool,
+    pub smart_shuffle: bool,
     pub repeat: RepeatMode,
 }
 
@@ -74,17 +77,45 @@ pub enum QueueStep {
 pub const SMART_MIX_EVERY: usize = 3;
 
 /// Rust-owned playback queue (SPEC §7), backed by the gated `queue::timeline` ordering rules.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct QueueState {
     entries: Vec<QueueEntry>,
     current_index: Option<usize>,
     source_title: String,
     source_href: Option<String>,
     shuffle: bool,
+    shuffle_mode: ShuffleMode,
+    smart_shuffle_enabled: bool,
+    smart_shuffle: bool,
+    smart_interval: usize,
+    keep_queued: bool,
+    play_next_in_order: bool,
     unshuffled_order: Vec<String>,
     mixed_ids: HashSet<String>,
     repeat: RepeatMode,
     next_id: u64,
+}
+
+impl Default for QueueState {
+    fn default() -> Self {
+        Self {
+            entries: Vec::new(),
+            current_index: None,
+            source_title: String::new(),
+            source_href: None,
+            shuffle: false,
+            shuffle_mode: ShuffleMode::Balanced,
+            smart_shuffle_enabled: false,
+            smart_shuffle: false,
+            smart_interval: SMART_MIX_EVERY,
+            keep_queued: true,
+            play_next_in_order: true,
+            unshuffled_order: Vec::new(),
+            mixed_ids: HashSet::new(),
+            repeat: RepeatMode::Off,
+            next_id: 0,
+        }
+    }
 }
 
 impl QueueState {
@@ -123,6 +154,46 @@ impl QueueState {
 
     pub fn shuffle(&self) -> bool {
         self.shuffle
+    }
+
+    pub fn smart_shuffle(&self) -> bool {
+        self.smart_shuffle
+    }
+
+    pub fn smart_shuffle_enabled(&self) -> bool {
+        self.smart_shuffle_enabled
+    }
+
+    pub fn set_smart_shuffle_enabled(&mut self, enabled: bool) {
+        self.smart_shuffle_enabled = enabled;
+        if !enabled && self.smart_shuffle {
+            self.smart_shuffle = false;
+            self.drop_mixed();
+        }
+    }
+
+    pub fn smart_interval(&self) -> usize {
+        self.smart_interval
+    }
+
+    pub fn set_smart_interval(&mut self, every: usize) {
+        self.smart_interval = every.clamp(1, 10);
+    }
+
+    pub fn shuffle_mode(&self) -> ShuffleMode {
+        self.shuffle_mode
+    }
+
+    pub fn set_shuffle_mode(&mut self, mode: ShuffleMode) {
+        self.shuffle_mode = mode;
+    }
+
+    pub fn set_keep_queued(&mut self, keep: bool) {
+        self.keep_queued = keep;
+    }
+
+    pub fn set_play_next_in_order(&mut self, enabled: bool) {
+        self.play_next_in_order = enabled;
     }
 
     pub fn repeat(&self) -> RepeatMode {
@@ -184,6 +255,7 @@ impl QueueState {
                 entry_id,
                 track,
                 tier: QueueTier::Autoplay,
+                smart: false,
             });
         }
     }
@@ -212,6 +284,7 @@ impl QueueState {
             source_title: self.source_title.clone(),
             source_href: self.source_href.clone(),
             shuffle: self.shuffle,
+            smart_shuffle: self.smart_shuffle,
             repeat: self.repeat,
         }
     }
@@ -245,13 +318,18 @@ impl QueueState {
             self.unshuffled_order.clear();
             return None;
         }
-        let kept = self.upcoming_user_entries();
+        let kept = if self.keep_queued {
+            self.upcoming_user_entries()
+        } else {
+            Vec::new()
+        };
         let mut context_entries: Vec<QueueEntry> = tracks
             .into_iter()
             .map(|track| QueueEntry {
                 entry_id: self.alloc_id(),
                 track,
                 tier: QueueTier::Context,
+                smart: false,
             })
             .collect();
         let at = start_index.min(context_entries.len() - 1);
@@ -273,13 +351,18 @@ impl QueueState {
         self.current_track().cloned()
     }
 
-    /// Starts a single track while preserving upcoming user-queued tracks.
+    /// Starts a single track, keeping upcoming user-queued tracks when `keep_queued` is enabled.
     pub fn play_one_off(&mut self, track: Track, source_title: String) -> Track {
-        let kept = self.upcoming_user_entries();
+        let kept = if self.keep_queued {
+            self.upcoming_user_entries()
+        } else {
+            Vec::new()
+        };
         let first = QueueEntry {
             entry_id: self.alloc_id(),
             track: track.clone(),
             tier: QueueTier::Context,
+            smart: false,
         };
         self.entries = Vec::with_capacity(1 + kept.len());
         self.entries.push(first);
@@ -300,6 +383,7 @@ impl QueueState {
             entry_id: self.alloc_id(),
             track: track.clone(),
             tier: QueueTier::User,
+            smart: false,
         };
         if self.entries.is_empty() || self.current_index.is_none() {
             self.entries.clear();
@@ -314,12 +398,14 @@ impl QueueState {
         let start = (cur + 1).min(self.entries.len());
         let insert_at = if play_next {
             start
-        } else {
+        } else if self.play_next_in_order {
             let mut i = start;
             while i < self.entries.len() && self.entries[i].tier == QueueTier::User {
                 i += 1;
             }
             i
+        } else {
+            self.entries.len()
         };
         self.entries.insert(insert_at, entry);
         None
@@ -459,7 +545,12 @@ impl QueueState {
     }
 
     pub fn toggle_shuffle_with_seed(&mut self, seed: u64) -> bool {
+        if self.smart_shuffle_enabled {
+            self.cycle_shuffle_with_seed(seed);
+            return self.shuffle;
+        }
         self.shuffle = !self.shuffle;
+        self.smart_shuffle = false;
         if self.shuffle {
             self.apply_shuffle(seed);
         } else {
@@ -469,13 +560,99 @@ impl QueueState {
         self.shuffle
     }
 
+    /// 3-state shuffle cycle when Smart Shuffle is enabled: Off -> On -> Smart -> Off.
+    pub fn cycle_shuffle_with_seed(&mut self, seed: u64) -> (bool, bool) {
+        if !self.shuffle {
+            self.shuffle = true;
+            self.smart_shuffle = false;
+            self.apply_shuffle(seed);
+        } else if !self.smart_shuffle && self.smart_shuffle_enabled {
+            self.smart_shuffle = true;
+        } else {
+            self.shuffle = false;
+            self.smart_shuffle = false;
+            self.drop_mixed();
+            self.restore_unshuffled();
+        }
+        (self.shuffle, self.smart_shuffle)
+    }
+
+    /// Freshly shuffles upcoming context songs without turning shuffle off or moving
+    /// manually queued, autoplay, or Smart Shuffle tracks out of their slots.
+    pub fn reshuffle_with_seed(&mut self, seed: u64) -> bool {
+        let Some(cur) = self.current_index.filter(|_| self.shuffle) else {
+            return false;
+        };
+        let upcoming_start = cur + 1;
+        let slots: Vec<usize> = (upcoming_start..self.entries.len())
+            .filter(|&i| {
+                self.entries[i].tier == QueueTier::Context
+                    && !self.mixed_ids.contains(&self.entries[i].entry_id)
+            })
+            .collect();
+        if slots.len() <= 1 {
+            return false;
+        }
+        let tracks: Vec<&Track> = slots.iter().map(|&p| &self.entries[p].track).collect();
+        let before: Vec<&Track> = self.entries[..=cur].iter().map(|e| &e.track).collect();
+        let order = shuffle_order(self.shuffle_mode, &tracks, &before, seed);
+        let snap: Vec<QueueEntry> = slots.iter().map(|&p| self.entries[p].clone()).collect();
+        for (slot, src_idx) in slots.into_iter().zip(order) {
+            self.entries[slot] = snap[src_idx].clone();
+        }
+        true
+    }
+
+    /// Replaces upcoming non-user songs (radio / autoplay) while keeping the current track
+    /// and any manually queued items in place.
+    pub fn replace_radio_upcoming(&mut self, tracks: Vec<Track>) {
+        let Some(cur) = self.current_index else {
+            return;
+        };
+        let mut kept_user = Vec::new();
+        for entry in self.entries.drain(cur + 1..) {
+            if entry.tier == QueueTier::User {
+                kept_user.push(entry);
+            } else {
+                self.mixed_ids.remove(&entry.entry_id);
+            }
+        }
+        self.unshuffled_order.clear();
+        self.entries.extend(kept_user);
+        let current_id = self.entries[cur].track.video_id.clone();
+        let mut seen: HashSet<String> = self
+            .entries
+            .iter()
+            .map(|e| e.track.video_id.clone())
+            .collect();
+        seen.insert(current_id);
+        for track in tracks {
+            if !seen.insert(track.video_id.clone()) {
+                continue;
+            }
+            let entry_id = self.alloc_id();
+            self.entries.push(QueueEntry {
+                entry_id,
+                track,
+                tier: QueueTier::Autoplay,
+                smart: false,
+            });
+        }
+    }
+
     /// Smart Shuffle (ported from Aeri `Queue::mix_in`): interleaves `tracks` into the
-    /// upcoming queue while shuffle is on, one after every `SMART_MIX_EVERY` songs past
+    /// upcoming queue while shuffle is on, one after every `smart_interval` songs past
     /// the next track (which may already be loading), skipping duplicates already queued.
     pub fn mix_in(&mut self, tracks: Vec<Track>) -> usize {
+        self.mix_in_every(tracks, self.smart_interval)
+    }
+
+    /// Same as `mix_in`, using a custom spacing (`1..=10` songs between recommendations).
+    pub fn mix_in_every(&mut self, tracks: Vec<Track>, every: usize) -> usize {
         let Some(cur) = self.current_index.filter(|_| self.shuffle) else {
             return 0;
         };
+        let step = every.clamp(1, 10);
         let mut have: HashSet<String> = self
             .entries
             .iter()
@@ -487,7 +664,7 @@ impl QueueState {
             if !have.insert(track.video_id.clone()) {
                 continue;
             }
-            at += SMART_MIX_EVERY;
+            at += step;
             if at > self.entries.len() {
                 break;
             }
@@ -499,6 +676,7 @@ impl QueueState {
                     entry_id,
                     track,
                     tier: QueueTier::Context,
+                    smart: true,
                 },
             );
             at += 1;
@@ -560,7 +738,7 @@ impl QueueState {
             .map(|&p| &self.entries[p].track)
             .collect();
         let before_tracks: Vec<&Track> = self.entries[..=cur].iter().map(|e| &e.track).collect();
-        let order = dithered_order(&ctx_tracks, &before_tracks, seed);
+        let order = shuffle_order(self.shuffle_mode, &ctx_tracks, &before_tracks, seed);
         let snapshot_ctx: Vec<QueueEntry> = ctx_positions
             .iter()
             .map(|&p| self.entries[p].clone())
@@ -894,5 +1072,96 @@ mod tests {
         assert_eq!(q.current_track().unwrap().video_id, "m1");
         assert_eq!(q.drop_mixed(), 0);
         assert_eq!(q.current_track().unwrap().video_id, "m1");
+    }
+
+    #[test]
+    fn keep_queued_false_drops_user_entries_on_new_context() {
+        let mut q = QueueState::new();
+        q.set_keep_queued(false);
+        q.play_context(vec![track("a"), track("b")], 0, "First".into());
+        assert!(q.enqueue(track("u1"), true).is_none());
+        q.play_context(vec![track("x"), track("y")], 0, "Second".into());
+        let ids: Vec<String> = q
+            .snapshot()
+            .entries
+            .into_iter()
+            .map(|e| e.track.video_id)
+            .collect();
+        assert_eq!(ids, vec!["x", "y"]);
+    }
+
+    #[test]
+    fn play_next_in_order_false_appends_to_end_of_queue() {
+        let mut q = QueueState::new();
+        q.set_play_next_in_order(false);
+        q.play_context(vec![track("a"), track("b"), track("c")], 0, "Album".into());
+        assert!(q.enqueue(track("u1"), false).is_none());
+        let ids: Vec<String> = q
+            .snapshot()
+            .entries
+            .into_iter()
+            .map(|e| e.track.video_id)
+            .collect();
+        assert_eq!(ids, vec!["a", "b", "c", "u1"]);
+    }
+
+    #[test]
+    fn true_random_shuffle_mode_permutes_upcoming_context() {
+        let mut q = QueueState::new();
+        q.set_shuffle_mode(ShuffleMode::TrueRandom);
+        let ctx: Vec<Track> = (0..6).map(|i| track(&format!("t{i}"))).collect();
+        q.play_context(ctx, 0, "Album".into());
+        assert!(q.toggle_shuffle_with_seed(99));
+        let mut ids: Vec<String> = q
+            .snapshot()
+            .entries
+            .into_iter()
+            .map(|e| e.track.video_id)
+            .collect();
+        assert_eq!(ids[0], "t0");
+        assert_ne!(ids, vec!["t0", "t1", "t2", "t3", "t4", "t5"]);
+        ids.sort();
+        assert_eq!(ids, vec!["t0", "t1", "t2", "t3", "t4", "t5"]);
+    }
+
+    #[test]
+    fn smart_shuffle_three_state_cycle_and_interval_clamp() {
+        let mut q = QueueState::new();
+        q.set_smart_shuffle_enabled(true);
+        q.set_smart_interval(0);
+        assert_eq!(q.smart_interval(), 1);
+        q.set_smart_interval(99);
+        assert_eq!(q.smart_interval(), 10);
+
+        let ctx: Vec<Track> = (0..8).map(|i| track(&format!("c{i}"))).collect();
+        q.play_context(ctx, 0, "Playlist".into());
+        assert_eq!(q.cycle_shuffle_with_seed(1), (true, false));
+        assert_eq!(q.cycle_shuffle_with_seed(1), (true, true));
+        assert_eq!(q.mix_in_every(vec![track("r1"), track("r2")], 2), 2);
+        let snap = q.snapshot();
+        assert!(snap.entries[3].smart);
+        assert!(snap.entries[6].smart);
+        // Reshuffle keeps smart slots fixed in place.
+        assert!(q.reshuffle_with_seed(77));
+        let after = q.snapshot();
+        assert_eq!(after.entries[3].track.video_id, "r1");
+        assert_eq!(after.entries[6].track.video_id, "r2");
+        assert_eq!(q.cycle_shuffle_with_seed(1), (false, false));
+    }
+
+    #[test]
+    fn replace_radio_upcoming_keeps_current_and_user_entries() {
+        let mut q = QueueState::new();
+        q.play_context(vec![track("cur")], 0, "Radio".into());
+        q.append_autoplay(vec![track("old1"), track("old2")]);
+        q.enqueue(track("u1"), true);
+        q.replace_radio_upcoming(vec![track("cur"), track("u1"), track("new1"), track("new2")]);
+        let ids: Vec<String> = q
+            .snapshot()
+            .entries
+            .into_iter()
+            .map(|e| e.track.video_id)
+            .collect();
+        assert_eq!(ids, vec!["cur", "u1", "new1", "new2"]);
     }
 }

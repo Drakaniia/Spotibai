@@ -59,6 +59,8 @@ impl PlaybackController {
             st.last_saved_progress_ms = 0;
             st.queue_gen += 1;
             st.autoplay_fetching = false;
+            st.smart_fetching = false;
+            st.radio_chips.clear();
             let res = st.queue.play_context(tracks, start_index, source_title);
             st.queue.set_source_href(source_href);
             match res {
@@ -107,6 +109,8 @@ impl PlaybackController {
             st.last_saved_progress_ms = 0;
             st.queue_gen += 1;
             st.autoplay_fetching = false;
+            st.smart_fetching = false;
+            st.radio_chips.clear();
             let track = st.queue.play_one_off(track, source_title);
             st.queue.set_source_href(source_href);
             st.playback_gen += 1;

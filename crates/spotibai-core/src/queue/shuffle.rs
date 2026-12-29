@@ -5,7 +5,49 @@
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap};
 
+use serde::{Deserialize, Serialize};
+
 use crate::catalog::types::Track;
+
+/// How shuffled queues order upcoming context tracks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ShuffleMode {
+    /// Dithered artist/album-spreading shuffle (default).
+    #[default]
+    Balanced,
+    /// Plain Fisher-Yates shuffle without artist spacing.
+    #[serde(rename = "random")]
+    TrueRandom,
+}
+
+/// Returns a permutation of `0..tracks.len()` using `mode`.
+pub fn shuffle_order(
+    mode: ShuffleMode,
+    tracks: &[&Track],
+    before: &[&Track],
+    seed: u64,
+) -> Vec<usize> {
+    match mode {
+        ShuffleMode::Balanced => dithered_order(tracks, before, seed),
+        ShuffleMode::TrueRandom => fisher_yates_order(tracks.len(), seed),
+    }
+}
+
+fn fisher_yates_order(len: usize, seed: u64) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..len).collect();
+    if len <= 1 {
+        return order;
+    }
+    let mut rng = Rng::new(seed);
+    for j in (1..len).rev() {
+        order.swap(j, rng.below(j + 1));
+    }
+    if order.iter().enumerate().all(|(pos, &idx)| pos == idx) {
+        order.swap(0, 1);
+    }
+    order
+}
 
 /// Returns a permutation of `0..tracks.len()` that spreads artists and albums,
 /// avoiding the artist that ends `before` at index 0 when possible.
@@ -273,5 +315,28 @@ mod tests {
                 tracks[w[1]].artists[0].name
             );
         }
+    }
+
+    #[test]
+    fn true_random_preserves_all_items_and_mode_serde_round_trips() {
+        let tracks: Vec<Track> = (0..12)
+            .map(|i| song(&format!("t{i}"), "Same Artist"))
+            .collect();
+        let refs: Vec<&Track> = tracks.iter().collect();
+        let mut order = shuffle_order(ShuffleMode::TrueRandom, &refs, &[], 12345);
+        assert_ne!(order, (0..12).collect::<Vec<_>>());
+        order.sort_unstable();
+        assert_eq!(order, (0..12).collect::<Vec<_>>());
+
+        let json = serde_json::to_string(&ShuffleMode::TrueRandom).unwrap();
+        assert_eq!(json, "\"random\"");
+        assert_eq!(
+            serde_json::from_str::<ShuffleMode>(&json).unwrap(),
+            ShuffleMode::TrueRandom
+        );
+        assert_eq!(
+            serde_json::from_str::<ShuffleMode>("\"balanced\"").unwrap(),
+            ShuffleMode::Balanced
+        );
     }
 }

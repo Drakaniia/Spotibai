@@ -679,6 +679,23 @@ impl InnertubeClient {
         .await
     }
 
+    pub async fn next_radio_chip(
+        &self,
+        video_id: Option<&str>,
+        playlist_id: &str,
+    ) -> Result<Value, InnertubeError> {
+        let mut body = json!({
+            "playlistId": playlist_id,
+            "params": "wAEB",
+            "enablePersistentPlaylistPanel": true,
+            "isAudioOnly": true,
+        });
+        if let Some(vid) = video_id.filter(|s| !s.is_empty()) {
+            body["videoId"] = json!(vid);
+        }
+        self.post_music("next", body).await
+    }
+
     pub async fn search(&self, query: &str) -> Result<Vec<SearchItem>, InnertubeError> {
         let resp = self.post_music("search", json!({ "query": query })).await?;
         Ok(parse_search(&resp))
