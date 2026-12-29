@@ -5,6 +5,7 @@
 	import Radio from '@lucide/svelte/icons/radio';
 	import Search from '@lucide/svelte/icons/search';
 	import X from '@lucide/svelte/icons/x';
+	import ListSkeleton from '$lib/components/music/ListSkeleton.svelte';
 	import PageState from '$lib/components/music/PageState.svelte';
 	import PageTitle from '$lib/components/PageTitle.svelte';
 	import { api, RADIO_TAGS, type RadioStation } from '$lib/ipc';
@@ -290,7 +291,7 @@
 
 {#if filtering}
 	{#if searching}
-		<PageState loading />
+		<ListSkeleton variant="tracks" label="Searching stations" />
 	{:else if error}
 		<PageState title="Search failed" detail={error} onretry={() => void runFilter()} />
 	{:else if results.length === 0}
@@ -302,7 +303,7 @@
 		</section>
 	{/if}
 {:else if loading && popular.length === 0 && favorites.length === 0}
-	<PageState loading />
+	<ListSkeleton variant="tracks" label="Loading Radio" />
 {:else if error && popular.length === 0 && favorites.length === 0}
 	<PageState title="Couldn’t load Radio" detail={error} onretry={() => void loadInitial()} />
 {:else}

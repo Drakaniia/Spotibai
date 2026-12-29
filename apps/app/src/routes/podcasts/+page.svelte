@@ -3,6 +3,7 @@
 	import Search from '@lucide/svelte/icons/search';
 	import X from '@lucide/svelte/icons/x';
 	import Artwork from '$lib/components/Artwork.svelte';
+	import ListSkeleton from '$lib/components/music/ListSkeleton.svelte';
 	import PageState from '$lib/components/music/PageState.svelte';
 	import PageTitle from '$lib/components/PageTitle.svelte';
 	import {
@@ -154,7 +155,7 @@
 
 {#if showingSearch}
 	{#if searching}
-		<PageState loading />
+		<ListSkeleton variant="grid" label="Searching podcasts" />
 	{:else if showResults.length === 0 && episodeResults.length === 0}
 		<PageState title="No podcasts found" detail="Try another show name, topic, or episode title." />
 	{:else}
@@ -202,7 +203,7 @@
 		{/if}
 	{/if}
 {:else if loading && !home}
-	<PageState loading />
+	<ListSkeleton variant="shelf" label="Loading podcasts" />
 {:else if error && !home}
 	<PageState title="Couldn’t load Podcasts" detail={error} onretry={() => void loadAll()} />
 {:else}

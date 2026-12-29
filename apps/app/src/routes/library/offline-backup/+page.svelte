@@ -4,6 +4,7 @@
 	import Wifi from '@lucide/svelte/icons/wifi';
 	import WifiOff from '@lucide/svelte/icons/wifi-off';
 	import PlayIcon from '$lib/components/icons/PlayIcon.svelte';
+	import ListSkeleton from '$lib/components/music/ListSkeleton.svelte';
 	import PageState from '$lib/components/music/PageState.svelte';
 	import PageTitle from '$lib/components/PageTitle.svelte';
 	import TrackRow from '$lib/components/TrackRow.svelte';
@@ -112,7 +113,7 @@
 </div>
 
 {#if loading && !backup}
-	<PageState loading />
+	<ListSkeleton variant="tracks" label="Loading offline backup" />
 {:else if error}
 	<PageState title="Couldn’t build Offline Backup" detail={error} onretry={() => void load()} />
 {:else if !backup || backup.tracks.length === 0}

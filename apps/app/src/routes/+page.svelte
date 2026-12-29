@@ -21,6 +21,7 @@
 	import Search from '@lucide/svelte/icons/search';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import MarkRefresh from '$lib/components/MarkRefresh.svelte';
+	import ListSkeleton from '$lib/components/music/ListSkeleton.svelte';
 	import PageState from '$lib/components/music/PageState.svelte';
 	import ShelfRow from '$lib/components/ShelfRow.svelte';
 	import ProfileMenu from '$lib/components/shell/ProfileMenu.svelte';
@@ -357,7 +358,7 @@
 				<p>{greeting}</p>
 				<h1>What's playing?</h1>
 			</div>
-			<div>
+			<div class="flex shrink-0 gap-2 md:hidden">
 				<ProfileMenu size={40} align="right" />
 			</div>
 		</header>
@@ -407,19 +408,7 @@
 					</div>
 				</div>
 			{:else if forYouLoading && !forYou}
-				{#each [0, 1, 2] as n (n)}
-					<section class="pt-7" aria-hidden="true">
-						<div class="mx-(--body-gutter) mb-3.5 h-[22px] w-44 animate-shimmer rounded-md bg-quinary"></div>
-						<div class="flex gap-2.5 overflow-hidden px-(--body-gutter)">
-							{#each [0, 1, 2, 3] as c (c)}
-								<div class="w-[144px] shrink-0">
-									<div class="aspect-square animate-shimmer rounded-artwork-md bg-quinary"></div>
-									<div class="mt-2 h-3.5 w-24 animate-shimmer rounded-sm bg-quinary"></div>
-								</div>
-							{/each}
-						</div>
-					</section>
-				{/each}
+				<ListSkeleton variant="shelf" count={3} label="Loading For You" />
 			{:else if forYouError && !hasForYouShelves}
 				<PageState title="Couldn’t load For You" detail={forYouError} onretry={() => void loadForYou(auth.signedIn)} />
 			{:else if forYou}
@@ -445,10 +434,8 @@
 					</div>
 				{/if}
 
-				{#if forYouFiltering}
-					<div class="px-(--body-gutter) pt-4">
-						<PageState loading />
-					</div>
+				{#if forYouFiltering && !hasForYouShelves}
+					<ListSkeleton variant="shelf" count={3} label="Filtering For You" />
 				{:else if !hasForYouShelves}
 					<PageState
 						title="Nothing personalized yet"
@@ -456,25 +443,27 @@
 						onretry={() => void loadForYou(auth.signedIn, { manual: true })}
 					/>
 				{:else}
-					{#each forYou.recapShelves as shelf, i (`recap-${shelf.title}-${i}`)}
-						<ShelfRow {shelf} />
-					{/each}
+					<div class={forYouFiltering ? 'pointer-events-none opacity-60 transition-opacity duration-150' : ''} aria-busy={forYouFiltering || undefined}>
+						{#each forYou.recapShelves as shelf, i (`recap-${shelf.title}-${i}`)}
+							<ShelfRow {shelf} />
+						{/each}
 
-					{#each forYou.mixedShelves as shelf, i (`mixed-${shelf.title}-${i}`)}
-						<ShelfRow {shelf} />
-					{/each}
+						{#each forYou.mixedShelves as shelf, i (`mixed-${shelf.title}-${i}`)}
+							<ShelfRow {shelf} />
+						{/each}
 
-					{#each forYou.homeShelves as shelf, i (`home-${shelf.title}-${i}`)}
-						<ShelfRow {shelf} />
-					{/each}
+						{#each forYou.homeShelves as shelf, i (`home-${shelf.title}-${i}`)}
+							<ShelfRow {shelf} />
+						{/each}
 
-					{#each forYou.historyShelves as shelf, i (`history-${shelf.title}-${i}`)}
-						<ShelfRow {shelf} singleTrack />
-					{/each}
+						{#each forYou.historyShelves as shelf, i (`history-${shelf.title}-${i}`)}
+							<ShelfRow {shelf} singleTrack />
+						{/each}
+					</div>
 
 					{#if forYou.continuation}
 						<div bind:this={forYouSentinel}></div>
-						{#if forYouLoadingMore}<PageState loading />{/if}
+						{#if forYouLoadingMore}<ListSkeleton variant="shelf" count={1} label="Loading more" />{/if}
 					{/if}
 				{/if}
 			{/if}
@@ -507,29 +496,18 @@
 			{/each}
 
 			{#if loading && shelves.length === 0}
-				<!-- Skeleton shelves while the feed loads. -->
-				{#each [0, 1, 2] as n (n)}
-					<section class="pt-9" aria-hidden="true">
-						<div class="mx-(--body-gutter) mb-3.5 h-[22px] w-40 animate-shimmer rounded-md bg-quinary"></div>
-						<div class="flex gap-2.5 overflow-hidden px-(--body-gutter)">
-							{#each [0, 1, 2, 3] as c (c)}
-								<div class="w-[144px] shrink-0">
-									<div class="aspect-square animate-shimmer rounded-artwork-md bg-quinary"></div>
-									<div class="mt-2 h-3.5 w-24 animate-shimmer rounded-sm bg-quinary"></div>
-								</div>
-							{/each}
-						</div>
-					</section>
-				{/each}
+				<ListSkeleton variant="shelf" count={3} label="Loading Home" />
 			{:else if error && shelves.length === 0}
 				<PageState title="Couldn’t load Home" detail={error} onretry={() => void load(auth.signedIn)} />
 			{:else}
-				{#each shelves as shelf, i (`${shelf.title}-${i}`)}
-					<ShelfRow {shelf} />
-				{/each}
+				<div class={loading ? 'pointer-events-none opacity-60 transition-opacity duration-150' : ''} aria-busy={loading || undefined}>
+					{#each shelves as shelf, i (`${shelf.title}-${i}`)}
+						<ShelfRow {shelf} />
+					{/each}
+				</div>
 				{#if continuation}
 					<div bind:this={sentinel}></div>
-					{#if loadingMore}<PageState loading />{/if}
+					{#if loadingMore}<ListSkeleton variant="shelf" count={1} label="Loading more" />{/if}
 				{/if}
 			{/if}
 		{/if}

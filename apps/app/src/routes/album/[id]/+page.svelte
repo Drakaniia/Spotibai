@@ -4,6 +4,7 @@
 	import TrackList from '$lib/components/TrackList.svelte';
 	import TrackRow from '$lib/components/TrackRow.svelte';
 	import DetailHeader from '$lib/components/music/DetailHeader.svelte';
+	import ListSkeleton from '$lib/components/music/ListSkeleton.svelte';
 	import PageState from '$lib/components/music/PageState.svelte';
 	import { cacheGet, cacheSet } from '$lib/platform/cache';
 	import { api, artistLine, type AlbumPage } from '$lib/ipc';
@@ -109,8 +110,8 @@
 	}
 </script>
 
-{#if loading}
-	<PageState loading />
+{#if loading && !album}
+	<ListSkeleton variant="detail" label="Loading album" />
 {:else if error}
 	<PageState title="Couldn’t load this album" detail={error} onretry={() => attempt++} />
 {:else if album}

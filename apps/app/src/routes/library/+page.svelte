@@ -17,6 +17,7 @@
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import Artwork from '$lib/components/Artwork.svelte';
 	import MoreButton from '$lib/components/music/MoreButton.svelte';
+	import ListSkeleton from '$lib/components/music/ListSkeleton.svelte';
 	import PageState from '$lib/components/music/PageState.svelte';
 	import SpotifyImport from '$lib/components/music/SpotifyImport.svelte';
 	import { seeAllGrid } from '$lib/components/music/shelf';
@@ -250,7 +251,7 @@
 {#if library.error}
 	<PageState title="Couldn’t load your library" detail={library.error} onretry={() => void library.forceRefresh()} />
 {:else if loadingRemote && isEmpty}
-	<PageState loading />
+	<ListSkeleton variant="grid" label="Loading library" />
 {:else if isEmpty && library.loaded}
 	<PageState
 		title={auth.signedIn ? 'Your YouTube Music library is empty' : 'Nothing here yet'}
@@ -336,7 +337,7 @@
 				{/if}
 			</div>
 			{#if cachedLoading && !cachedBackup}
-				<PageState loading />
+				<ListSkeleton variant="tracks" label="Loading cached songs" />
 			{:else if cachedTracks.length === 0}
 				<PageState title="No cached songs yet" detail="Songs you stream or download stay available here for offline playback." />
 			{:else}

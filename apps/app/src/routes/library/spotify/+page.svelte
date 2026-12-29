@@ -6,6 +6,7 @@
 	import Play from '@lucide/svelte/icons/play';
 	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 	import PageTitle from '$lib/components/PageTitle.svelte';
+	import ListSkeleton from '$lib/components/music/ListSkeleton.svelte';
 	import PageState from '$lib/components/music/PageState.svelte';
 	import { api, type SpotifyLibraryItem, type SpotifySection } from '$lib/ipc';
 	import { player } from '$lib/state/player.svelte';
@@ -117,7 +118,7 @@
 
 <div class="mx-(--body-gutter) mt-2 max-w-[720px] pb-8">
 	{#if !spotify.loaded}
-		<PageState loading />
+		<ListSkeleton variant="tracks" count={6} label="Loading Spotify" />
 	{:else if !spotify.account?.profile}
 		<div class="mt-6 flex flex-col items-start gap-3">
 			<p class="type-body-tall text-secondary">
@@ -161,7 +162,7 @@
 
 		{#if openError}<p class="mt-3 type-callout text-secondary" role="alert">{openError}</p>{/if}
 		{#if loading && items.length === 0}
-			<PageState loading />
+			<ListSkeleton variant="tracks" count={6} label="Loading Spotify items" />
 		{:else if error && items.length === 0}
 			<PageState title="Couldn’t load Spotify library" detail={error} onretry={() => void load(selected, collection, failedOffset)} />
 		{:else if items.length === 0 && nextOffset === null}

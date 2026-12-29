@@ -4,6 +4,7 @@
 	import PageTitle from '$lib/components/PageTitle.svelte';
 	import Lockup from '$lib/components/music/Lockup.svelte';
 	import NearViewport from '$lib/components/NearViewport.svelte';
+	import ListSkeleton from '$lib/components/music/ListSkeleton.svelte';
 	import PageState from '$lib/components/music/PageState.svelte';
 	import { seeAllGrid } from '$lib/components/music/shelf';
 	import { api, type MusicItem } from '$lib/ipc';
@@ -185,8 +186,8 @@
 	</button>
 </div>
 
-{#if loading}
-	<PageState loading />
+{#if loading && playlists.length === 0}
+	<ListSkeleton variant="grid" label="Loading playlists" />
 {:else if error && playlists.length === 0}
 	<PageState title="Couldn’t load playlists" detail={error} onretry={() => void load()} />
 {:else if visible.length === 0}

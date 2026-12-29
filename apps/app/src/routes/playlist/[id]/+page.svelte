@@ -7,6 +7,7 @@
 	import TrackList from '$lib/components/TrackList.svelte';
 	import TrackRow from '$lib/components/TrackRow.svelte';
 	import DetailHeader from '$lib/components/music/DetailHeader.svelte';
+	import ListSkeleton from '$lib/components/music/ListSkeleton.svelte';
 	import PageState from '$lib/components/music/PageState.svelte';
 	import SpotifyImport from '$lib/components/music/SpotifyImport.svelte';
 	import { cacheGet, cacheSet } from '$lib/platform/cache';
@@ -149,8 +150,8 @@
 	}
 </script>
 
-{#if loading}
-	<PageState loading />
+{#if loading && !playlist}
+	<ListSkeleton variant="detail" label="Loading playlist" />
 {:else if error}
 	<PageState title="Couldn’t load this playlist" detail={error} onretry={() => void load(id)} />
 {:else if playlist}

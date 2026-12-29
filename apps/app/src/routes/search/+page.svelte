@@ -12,6 +12,7 @@
 	import X from '@lucide/svelte/icons/x';
 	import Artwork from '$lib/components/Artwork.svelte';
 	import MoreButton from '$lib/components/music/MoreButton.svelte';
+	import ListSkeleton from '$lib/components/music/ListSkeleton.svelte';
 	import PageState from '$lib/components/music/PageState.svelte';
 	import ShelfRow from '$lib/components/ShelfRow.svelte';
 	import {
@@ -197,7 +198,7 @@
 </div>
 
 {#if loading}
-	<PageState loading />
+	<ListSkeleton variant="tracks" count={8} label="Searching" />
 {:else if error}
 	<PageState title="Search failed" detail={error} onretry={() => void runSearch()} />
 {:else if results}

@@ -6,6 +6,7 @@
 	import Volume2 from '@lucide/svelte/icons/volume-2';
 	import VolumeX from '@lucide/svelte/icons/volume-x';
 	import PlayIcon from '$lib/components/icons/PlayIcon.svelte';
+	import ListSkeleton from '$lib/components/music/ListSkeleton.svelte';
 	import PageState from '$lib/components/music/PageState.svelte';
 	import PageTitle from '$lib/components/PageTitle.svelte';
 	import TrackRow from '$lib/components/TrackRow.svelte';
@@ -140,7 +141,7 @@
 </div>
 
 {#if loading && !session}
-	<PageState loading />
+	<ListSkeleton variant="tracks" label="Building DJ set" />
 {:else if error && !session}
 	<PageState title="Couldn’t build DJ set" detail={error} onretry={() => void loadSet(vibe, false)} />
 {:else if session}

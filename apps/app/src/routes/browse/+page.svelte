@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import PageTitle from '$lib/components/PageTitle.svelte';
 	import Lockup from '$lib/components/music/Lockup.svelte';
+	import ListSkeleton from '$lib/components/music/ListSkeleton.svelte';
 	import PageState from '$lib/components/music/PageState.svelte';
 	import { seeAllGrid } from '$lib/components/music/shelf';
 	import ShelfRow from '$lib/components/ShelfRow.svelte';
@@ -56,8 +57,8 @@
 
 <PageTitle title={browse?.title || fallbackTitle} />
 
-{#if loading}
-	<PageState loading />
+{#if loading && !browse}
+	<ListSkeleton variant="grid" label="Loading browse" />
 {:else if error}
 	<PageState title="Couldn’t load this page" detail={error} />
 {:else if browse}

@@ -7,6 +7,7 @@
 	import Artwork from '$lib/components/Artwork.svelte';
 	import PlayIcon from '$lib/components/icons/PlayIcon.svelte';
 	import DetailBar from '$lib/components/music/DetailBar.svelte';
+	import ListSkeleton from '$lib/components/music/ListSkeleton.svelte';
 	import PageState from '$lib/components/music/PageState.svelte';
 	import { shelfHeader } from '$lib/components/music/shelf';
 	import { usePageTint } from '$lib/visual/usePageTint.svelte';
@@ -92,8 +93,8 @@
 		'ot-press grid size-10 place-items-center rounded-[999px] bg-[#0000004d] text-white [backdrop-filter:blur(20px)_saturate(1.6)] transition-[scale,background-color] disabled:opacity-40 enabled:hover:bg-[#00000066]';
 </script>
 
-{#if loading}
-	<PageState loading />
+{#if loading && !artist}
+	<ListSkeleton variant="artist" label="Loading artist" />
 {:else if error}
 	<PageState title="Couldn’t load this artist" detail={error} onretry={() => attempt++} />
 {:else if artist}

@@ -9,6 +9,7 @@
 	import Artwork from '$lib/components/Artwork.svelte';
 	import PlayIcon from '$lib/components/icons/PlayIcon.svelte';
 	import MoreButton from '$lib/components/music/MoreButton.svelte';
+	import ListSkeleton from '$lib/components/music/ListSkeleton.svelte';
 	import PageState from '$lib/components/music/PageState.svelte';
 	import { seeAllGrid } from '$lib/components/music/shelf';
 	import PageTitle from '$lib/components/PageTitle.svelte';
@@ -173,7 +174,7 @@
 {/if}
 
 {#if !downloads.loaded}
-	<PageState loading />
+	<ListSkeleton variant="tracks" label="Loading downloads" />
 {:else if isEmpty}
 	<PageState
 		title="No downloads yet"

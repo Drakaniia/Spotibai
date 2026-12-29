@@ -5,6 +5,7 @@
 	import Podcast from '@lucide/svelte/icons/podcast';
 	import Radio from '@lucide/svelte/icons/radio';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
+	import ListSkeleton from '$lib/components/music/ListSkeleton.svelte';
 	import PageState from '$lib/components/music/PageState.svelte';
 	import PageTitle from '$lib/components/PageTitle.svelte';
 	import ShelfRow from '$lib/components/ShelfRow.svelte';
@@ -178,7 +179,7 @@
 </div>
 
 {#if loading && !data}
-	<PageState loading />
+	<ListSkeleton variant="shelf" label="Loading Explore" />
 {:else if error && !data}
 	<PageState title="Couldn’t load Explore" detail={error} onretry={() => void load()} />
 {:else if chip === 'New'}

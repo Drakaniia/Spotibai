@@ -4,6 +4,7 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import { page } from '$app/state';
 	import Artwork from '$lib/components/Artwork.svelte';
+	import ListSkeleton from '$lib/components/music/ListSkeleton.svelte';
 	import PageState from '$lib/components/music/PageState.svelte';
 	import { api, type EpisodeProgress, type PodcastShowPage } from '$lib/ipc';
 	import { player } from '$lib/state/player.svelte';
@@ -68,7 +69,7 @@
 </script>
 
 {#if loading && !data}
-	<PageState loading />
+	<ListSkeleton variant="detail" label="Loading podcast" />
 {:else if error && !data}
 	<PageState title="Couldn’t load show" detail={error} onretry={() => void load(browseId)} />
 {:else if data}

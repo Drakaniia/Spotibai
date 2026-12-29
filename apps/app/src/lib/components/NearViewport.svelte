@@ -44,8 +44,12 @@
 {#if eager || shown || desktop.current || typeof IntersectionObserver === 'undefined'}
 	{@render children()}
 {:else if typeof height === 'number'}
-	<div aria-hidden="true" style:height="{height}px" use:observe={() => (shown = true)}></div>
+	<div aria-hidden="true" class="animate-shimmer rounded-artwork-sm bg-skeleton" style:height="{height}px" use:observe={() => (shown = true)}></div>
 {:else}
-	<!-- Fluid grid cards reserve the cover and two lines of caption. -->
-	<div aria-hidden="true" class="mb-[39px] {height === 'wide' ? 'aspect-video' : 'aspect-square'}" use:observe={() => (shown = true)}></div>
+	<!-- Fluid grid cards reserve the cover and two lines of caption with a matching shimmer. -->
+	<div aria-hidden="true" class="mb-[39px]" use:observe={() => (shown = true)}>
+		<div class="w-full animate-shimmer rounded-artwork-md bg-skeleton {height === 'wide' ? 'aspect-video' : 'aspect-square'}"></div>
+		<div class="mt-2 h-3.5 w-[62%] animate-shimmer rounded-sm bg-skeleton"></div>
+		<div class="mt-1.5 h-3 w-[40%] animate-shimmer rounded-sm bg-skeleton"></div>
+	</div>
 {/if}

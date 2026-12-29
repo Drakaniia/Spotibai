@@ -244,6 +244,13 @@
     animation-delay: var(--shimmer-delay, 0ms);
     pointer-events: none;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      animation: none;
+      opacity: 0;
+    }
+  }
 }
 
 /* Glass (report §1): the sidebar, the side panel and the phone's top bar. */
