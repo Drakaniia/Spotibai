@@ -1133,29 +1133,28 @@ pub fn parse_playlist(id: &str, resp: &Value) -> PlaylistPage {
     let (header, _) = parse_header_info(resp);
     let empty = ExtractedCredits::default();
 
+    let mut shelves = Vec::new();
+    collect_renderers(resp, "musicPlaylistShelfRenderer", &mut shelves);
+    let shelf = shelves.first().copied();
+    let target = shelf.unwrap_or(resp);
+
     let mut rows = Vec::new();
-    collect_renderers(resp, "musicResponsiveListItemRenderer", &mut rows);
+    collect_renderers(target, "musicResponsiveListItemRenderer", &mut rows);
     let mut seen = HashSet::new();
     let mut tracks = Vec::new();
     for r in rows {
         if let Some(t) = parse_responsive_track(r, &empty, None) {
-            if is_allowed_responsive_track(r, &t) && seen.insert(t.video_id.clone()) {
+            if seen.insert(t.video_id.clone()) {
                 tracks.push(t);
             }
         }
     }
 
-    let continuation = resp
-        .pointer("/contents/twoColumnBrowseResultsRenderer/secondaryContents/sectionListRenderer/contents/0/musicPlaylistShelfRenderer/continuations/0/nextContinuationData/continuation")
-        .or_else(|| resp.pointer("/continuationContents/musicPlaylistShelfContinuation/continuations/0/nextContinuationData/continuation"))
-        .and_then(Value::as_str)
-        .map(ToOwned::to_owned);
-
     PlaylistPage {
         id: id.to_string(),
         header,
         tracks,
-        continuation,
+        continuation: continuation_token(target),
         is_local: false,
     }
 }
@@ -1785,7 +1784,7 @@ pub fn parse_playlist_tracks_page(resp: &Value) -> (Vec<Track>, Option<String>) 
     let mut tracks = Vec::new();
     for r in rows {
         if let Some(t) = parse_responsive_track(r, &empty, None) {
-            if is_allowed_responsive_track(r, &t) && seen.insert(t.video_id.clone()) {
+            if seen.insert(t.video_id.clone()) {
                 tracks.push(t);
             }
         }
@@ -2057,6 +2056,91 @@ mod tests {
         assert_eq!(tracks[0].set_video_id.as_deref(), Some("third"));
         assert_eq!(next, None);
         assert!(parse_editable_playlist_rows(&more, true).is_none());
+    }
+
+    #[test]
+    fn playlist_and_tracks_page_keep_all_video_types_and_read_continuation_item() {
+        let make_row = |vid: &str, title: &str, mvt: &str, w: u64, h: u64, dur: &str| {
+            json!({
+                "musicResponsiveListItemRenderer": {
+                    "playlistItemData": { "videoId": vid },
+                    "thumbnail": {
+                        "musicThumbnailRenderer": {
+                            "thumbnail": { "thumbnails": [{ "url": "https://i.ytimg.com/t.jpg", "width": w, "height": h }] }
+                        }
+                    },
+                    "flexColumns": [
+                        { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [{ "text": title }] } } },
+                        { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [{ "text": "Artist" }, { "text": " • " }, { "text": dur }] } } }
+                    ],
+                    "overlay": {
+                        "musicItemThumbnailOverlayRenderer": {
+                            "content": {
+                                "musicPlayButtonRenderer": {
+                                    "playNavigationEndpoint": {
+                                        "watchEndpoint": {
+                                            "videoId": vid,
+                                            "watchEndpointMusicSupportedConfigs": {
+                                                "watchEndpointMusicConfig": { "musicVideoType": mvt }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            })
+        };
+        let resp = json!({
+            "contents": {
+                "twoColumnBrowseResultsRenderer": {
+                    "secondaryContents": {
+                        "sectionListRenderer": {
+                            "contents": [
+                                {
+                                    "musicPlaylistShelfRenderer": {
+                                        "contents": [
+                                            make_row("v_omv", "Stuck (Official Music Video)", "MUSIC_VIDEO_TYPE_OMV", 1280, 720, "3:30"),
+                                            make_row("v_ugc", "Hit Song (Lyrics)", "MUSIC_VIDEO_TYPE_UGC", 1280, 720, "12:00"),
+                                            make_row("v_atv", "Alice", "MUSIC_VIDEO_TYPE_ATV", 544, 544, "3:00"),
+                                            { "continuationItemRenderer": { "continuationEndpoint": { "continuationCommand": { "token": "pl_next_1" } } } }
+                                        ]
+                                    }
+                                },
+                                {
+                                    "musicShelfRenderer": {
+                                        "contents": [
+                                            make_row("v_related", "Unrelated", "MUSIC_VIDEO_TYPE_ATV", 544, 544, "3:00"),
+                                            { "continuationItemRenderer": { "continuationEndpoint": { "continuationCommand": { "token": "wrong_tok" } } } }
+                                        ]
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        });
+        let page = parse_playlist("VLPL_test", &resp);
+        let ids: Vec<&str> = page.tracks.iter().map(|t| t.video_id.as_str()).collect();
+        assert_eq!(ids, vec!["v_omv", "v_ugc", "v_atv"]);
+        assert_eq!(page.continuation.as_deref(), Some("pl_next_1"));
+
+        let cont = json!({
+            "onResponseReceivedActions": [{
+                "appendContinuationItemsAction": {
+                    "continuationItems": [
+                        make_row("v_page2", "Cover (Official MV)", "MUSIC_VIDEO_TYPE_OMV", 1280, 720, "4:00"),
+                        { "continuationItemRenderer": { "continuationEndpoint": { "continuationCommand": { "token": "pl_next_2" } } } }
+                    ]
+                }
+            }]
+        });
+        let (tracks, next) = parse_playlist_tracks_page(&cont);
+        assert_eq!(tracks.len(), 1);
+        assert_eq!(tracks[0].video_id, "v_page2");
+        assert_eq!(next.as_deref(), Some("pl_next_2"));
     }
 
     #[test]

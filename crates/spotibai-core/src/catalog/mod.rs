@@ -277,11 +277,14 @@ impl CatalogService {
         };
         match self.client.browse(&browse_id, None).await {
             Ok(resp) => {
-                let page = parser::parse_playlist(id, &resp);
-                if !page.tracks.is_empty() || !id.starts_with("RD") {
-                    return Ok(page);
+                let mut page = parser::parse_playlist(id, &resp);
+                if page.tracks.is_empty() && id.starts_with("RD") {
+                    return self.mix_playlist(id).await;
                 }
-                self.mix_playlist(id).await
+                page.continuation = self
+                    .append_playlist_pages(&mut page.tracks, page.continuation.take())
+                    .await;
+                Ok(page)
             }
             Err(e) if id.starts_with("RD") || id.starts_with("VLRD") => {
                 self.mix_playlist(id.trim_start_matches("VL")).await.or(Err(e))
@@ -364,30 +367,20 @@ impl CatalogService {
         })
     }
 
-    async fn remote_liked_songs(&self) -> Result<Vec<Track>, InnertubeError> {
-        let first_resp = match self.client.browse("VLLM", None).await {
-            Ok(r) => r,
-            Err(_) => self.client.browse("FEmusic_liked_videos", None).await?,
-        };
-        let (first_tracks, mut token) = parser::parse_playlist_tracks_page(&first_resp);
-        if first_tracks.is_empty() && parser::answered_signed_out(&first_resp) {
-            return Err(InnertubeError::NotSignedIn);
-        }
-        let mut seen = HashSet::new();
-        let mut tracks = Vec::new();
-        for t in first_tracks {
-            if seen.insert(t.video_id.clone()) {
-                tracks.push(t);
-            }
-        }
+    async fn append_playlist_pages(
+        &self,
+        tracks: &mut Vec<Track>,
+        mut token: Option<String>,
+    ) -> Option<String> {
+        let mut seen: HashSet<String> = tracks.iter().map(|t| t.video_id.clone()).collect();
         let mut pages = 0usize;
         while let Some(tok) = token {
             if pages >= REMOTE_LIBRARY_MAX_PAGES {
-                break;
+                return Some(tok);
             }
             pages += 1;
             let Ok(next_resp) = self.client.browse_continuation(&tok).await else {
-                break;
+                return None;
             };
             let (next_tracks, next_tok) = parser::parse_playlist_tracks_page(&next_resp);
             let before = tracks.len();
@@ -397,10 +390,23 @@ impl CatalogService {
                 }
             }
             if tracks.len() == before || next_tok.as_deref() == Some(tok.as_str()) {
-                break;
+                return None;
             }
             token = next_tok;
         }
+        None
+    }
+
+    async fn remote_liked_songs(&self) -> Result<Vec<Track>, InnertubeError> {
+        let first_resp = match self.client.browse("VLLM", None).await {
+            Ok(r) => r,
+            Err(_) => self.client.browse("FEmusic_liked_videos", None).await?,
+        };
+        let (mut tracks, token) = parser::parse_playlist_tracks_page(&first_resp);
+        if tracks.is_empty() && parser::answered_signed_out(&first_resp) {
+            return Err(InnertubeError::NotSignedIn);
+        }
+        let _ = self.append_playlist_pages(&mut tracks, token).await;
         Ok(tracks)
     }
 
