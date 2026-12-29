@@ -4,6 +4,7 @@
 	import AlertCircle from '@lucide/svelte/icons/alert-circle';
 	import BookmarkMinus from '@lucide/svelte/icons/bookmark-minus';
 	import CheckCircle2 from '@lucide/svelte/icons/check-circle-2';
+	import CheckSquare from '@lucide/svelte/icons/check-square';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Disc3 from '@lucide/svelte/icons/disc-3';
@@ -29,6 +30,7 @@
 	import { library } from '$lib/state/library.svelte';
 	import { pins } from '$lib/state/pins.svelte';
 	import { formatTime, player } from '$lib/state/player.svelte';
+	import { selection } from '$lib/state/selection.svelte';
 	import { settings } from '$lib/state/settings.svelte';
 	import Artwork from '../Artwork.svelte';
 	import ExplicitBadge from './ExplicitBadge.svelte';
@@ -669,6 +671,22 @@
 						<span>{settings.isArtistHidden(artistKey) ? 'Unhide artist' : `Hide ${primaryArtist.name}`}</span>
 					</button>
 				{/if}
+
+				<button
+					type="button"
+					class={rowCls}
+					role="menuitem"
+					onmouseenter={() => (playlistSubOpen = false)}
+					onclick={() => {
+						const t = target.track;
+						const rem = target.onremove;
+						contextMenu.close();
+						selection.toggle(t, rem);
+					}}
+				>
+					<CheckSquare size={15} class="shrink-0 text-secondary" />
+					<span>Select</span>
+				</button>
 
 				{#if target.removable && target.onremove}
 					<div class="my-1 border-t border-[var(--labelDivider)]"></div>

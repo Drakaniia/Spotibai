@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { setContext } from 'svelte';
 	import type { Snippet } from 'svelte';
 	import type { Track } from '$lib/ipc';
 	import { settings } from '$lib/state/settings.svelte';
@@ -13,6 +14,8 @@
 
 	const batchSize = 16;
 	const visibleTracks = $derived(tracks.filter((t) => !settings.isHidden(t)));
+
+	setContext('spotibai:tracklist', () => visibleTracks);
 </script>
 
 <div class="px-(--body-gutter) {className}" role="list">

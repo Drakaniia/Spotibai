@@ -3,7 +3,9 @@
 </script>
 
 <script lang="ts">
+	import { getContext } from 'svelte';
 	import AlertCircle from '@lucide/svelte/icons/alert-circle';
+	import Check from '@lucide/svelte/icons/check';
 	import CheckCircle2 from '@lucide/svelte/icons/check-circle-2';
 	import Heart from '@lucide/svelte/icons/heart';
 	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
@@ -13,6 +15,7 @@
 	import { downloads } from '$lib/state/downloads.svelte';
 	import { library } from '$lib/state/library.svelte';
 	import { formatTime, player } from '$lib/state/player.svelte';
+	import { selection, trackKey } from '$lib/state/selection.svelte';
 	import { settings } from '$lib/state/settings.svelte';
 	import Artwork from './Artwork.svelte';
 	import PauseIcon from './icons/PauseIcon.svelte';
@@ -47,11 +50,31 @@
 	const playing = $derived(current && (player.playing || player.buffering));
 	const menuKey = $derived(`track:${track.setVideoId ?? track.videoId}`);
 	const menuOpen = $derived(contextMenu.isOpen(menuKey));
+	const getListTracks = getContext<(() => Track[]) | undefined>('spotibai:tracklist');
+	const itemKey = $derived(trackKey(track));
+	const multiSelected = $derived(selection.has(itemKey));
 	const doubleClickMode = $derived(settings.doubleClickToPlay && !isMobileBrowser());
-	const selected = $derived(doubleClickMode && selectedRowKey === menuKey);
+	const selected = $derived((doubleClickMode && selectedRowKey === menuKey) || multiSelected);
 	const showLeadingNumber = $derived(showArtwork && settings.showTrackNumbers && index !== null);
+	$effect(() => {
+		if (removable && onremove) selection.registerRemover(itemKey, onremove);
+	});
 	const play = () => (current ? player.toggle() : onplay());
-	const rowClick = () => {
+	const toggleSelect = (e?: MouseEvent) => {
+		const list = getListTracks?.();
+		if (list) selection.registerList(list);
+		if (e?.shiftKey) {
+			selection.rangeTo(track, list, onremove);
+		} else {
+			selection.toggle(track, onremove);
+		}
+	};
+	const rowClick = (e: MouseEvent) => {
+		if (e.ctrlKey || e.metaKey || e.shiftKey || selection.active) {
+			e.preventDefault();
+			toggleSelect(e);
+			return;
+		}
 		if (doubleClickMode) {
 			selectedRowKey = menuKey;
 			return;
@@ -71,11 +94,11 @@
 <!-- A hairline on top of every row, hidden around the playing row; a fill for the playing row. -->
 <div
 	class="group/row relative grid items-center bg-transparent transition-[background-color] duration-150 ease-out hover:bg-tracklist-hover hover:duration-0
-		data-selected:bg-quinary
+		data-selected:bg-[var(--navSidebarSelectedState)]
 		data-current:bg-[color-mix(in_srgb,var(--systemPrimary)_12%,transparent)]
 		before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:border-t-[0.5px] before:border-t-divider
 		data-current:before:border-t-transparent [&[data-current]+&]:before:border-t-transparent
-		{showArtwork ? 'min-h-[56px] grid-cols-[minmax(0,1fr)_auto] rounded-[12px]' : 'min-h-[50px] grid-cols-[minmax(0,1fr)_auto] rounded-row'}"
+		{showArtwork ? 'min-h-[56px] grid-cols-[minmax(0,1fr)_auto] rounded-[8px]' : 'min-h-[50px] grid-cols-[minmax(0,1fr)_auto] rounded-row'}"
 	data-current={current || undefined}
 	data-selected={selected || undefined}
 	role="listitem"
@@ -85,6 +108,22 @@
 	}}
 >
 	<div class="flex h-full min-w-0 items-center gap-3">
+		<button
+			type="button"
+			aria-label={multiSelected ? `Deselect ${name}` : `Select ${name}`}
+			aria-pressed={multiSelected}
+			class="hidden size-5 flex-none place-items-center rounded-[5px] border transition-opacity md:grid {multiSelected
+				? 'border-key bg-key text-[var(--pageBG)] opacity-100'
+				: selection.active
+					? 'border-[var(--vibrantDivider)] opacity-100 hover:border-primary'
+					: 'border-[var(--vibrantDivider)] opacity-0 group-hover/row:opacity-100 hover:border-primary'} ms-1"
+			onclick={(e) => {
+				e.stopPropagation();
+				toggleSelect(e);
+			}}
+		>
+			{#if multiSelected}<Check size={12} strokeWidth={3} />{/if}
+		</button>
 		{#if showLeadingNumber}
 			<span class="w-6 shrink-0 ps-2 text-right type-callout text-tertiary tabular-nums">{index}</span>
 		{/if}
