@@ -27,9 +27,54 @@ type DesktopCommand =
 
 let started = false;
 let desktopAudioEl: HTMLAudioElement | null = null;
+let desktopPair: HTMLAudioElement[] = [];
+let currentEffect = { rate: 1, preservesPitch: true, bassBoostDb: 0 };
+let eqCtx: AudioContext | null = null;
+const eqFilters = new WeakMap<HTMLAudioElement, BiquadFilterNode>();
 
 export function getDesktopAudioElement(): HTMLAudioElement | null {
 	return desktopAudioEl;
+}
+
+function applyElementEffect(el: HTMLAudioElement) {
+	el.playbackRate = currentEffect.rate;
+	(el as HTMLAudioElement & { preservesPitch?: boolean; webkitPreservesPitch?: boolean }).preservesPitch =
+		currentEffect.preservesPitch;
+	(el as HTMLAudioElement & { webkitPreservesPitch?: boolean }).webkitPreservesPitch =
+		currentEffect.preservesPitch;
+	const existing = eqFilters.get(el);
+	if (existing) {
+		existing.gain.value = currentEffect.bassBoostDb;
+		return;
+	}
+	if (currentEffect.bassBoostDb <= 0 || typeof AudioContext === 'undefined') return;
+	try {
+		if (!eqCtx) eqCtx = new AudioContext();
+		if (eqCtx.state === 'suspended') void eqCtx.resume().catch(() => {});
+		const src = eqCtx.createMediaElementSource(el);
+		const shelf = eqCtx.createBiquadFilter();
+		shelf.type = 'lowshelf';
+		shelf.frequency.value = 120;
+		shelf.gain.value = currentEffect.bassBoostDb;
+		src.connect(shelf);
+		shelf.connect(eqCtx.destination);
+		eqFilters.set(el, shelf);
+	} catch {
+		// Leave native playback intact if Web Audio routing fails (e.g. CORS or already routed).
+	}
+}
+
+export function setDesktopAudioEffects(effect: {
+	rate: number;
+	preservesPitch: boolean;
+	bassBoostDb: number;
+}) {
+	currentEffect = {
+		rate: Number.isFinite(effect.rate) ? Math.min(3, Math.max(0.5, effect.rate)) : 1,
+		preservesPitch: effect.preservesPitch,
+		bassBoostDb: Number.isFinite(effect.bassBoostDb) ? Math.min(12, Math.max(0, effect.bassBoostDb)) : 0
+	};
+	for (const el of desktopPair) applyElementEffect(el);
 }
 
 export async function startDesktopAudio(): Promise<void> {
@@ -46,7 +91,11 @@ export async function startDesktopAudio(): Promise<void> {
 	// Two elements so a crossfade can fade the old song out while the next fades in;
 	// `audio` is the active one and only its events reach Rust.
 	const pair = [new Audio(), new Audio()];
-	for (const el of pair) el.preload = 'auto';
+	desktopPair = pair;
+	for (const el of pair) {
+		el.preload = 'auto';
+		applyElementEffect(el);
+	}
 	let audio = pair[0];
 	desktopAudioEl = audio;
 	audioOutput.register(...pair);
@@ -159,6 +208,22 @@ export async function startDesktopAudio(): Promise<void> {
 		});
 		el.addEventListener('ended', () => {
 			if (el !== audio) return;
+			// YouTube can close a stream early mid-song; emit a recoverable error so Rust re-resolves and resumes.
+			if (
+				fallbackDurationMs > 0 &&
+				Number.isFinite(audio.currentTime) &&
+				audio.currentTime > 5 &&
+				audio.currentTime * 1000 < fallbackDurationMs - 8000
+			) {
+				erroredSeq = loadSeq;
+				report({
+					type: 'error',
+					videoId: currentVideoId,
+					code: 'EARLY_EOF',
+					message: 'Stream ended early; resuming'
+				});
+				return;
+			}
 			reportState('ENDED');
 			holdNext = sleepTimer.consumeEndOfSong();
 			report({ type: 'ended', videoId: currentVideoId });
@@ -233,6 +298,7 @@ export async function startDesktopAudio(): Promise<void> {
 					!loopbackNeedsNoCors && cmd.url.startsWith('http://127.0.0.1:') ? 'anonymous' : null;
 				audio.src = cmd.url;
 				audio.load();
+				applyElementEffect(audio);
 				if ('mediaSession' in navigator && typeof MediaMetadata !== 'undefined') {
 					navigator.mediaSession.metadata = new MediaMetadata({
 						title: cmd.title ?? '',
