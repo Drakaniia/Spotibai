@@ -2,7 +2,7 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "desktop-updater",
   "description": "Auto-update (desktop only)",
-  "windows": ["main"],
+  "windows": ["main", "mini"],
   "platforms": ["windows", "macOS", "linux"],
   "permissions": [
     "updater:default",

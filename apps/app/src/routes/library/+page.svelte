@@ -6,6 +6,7 @@
 
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import Check from '@lucide/svelte/icons/check';
 	import Download from '@lucide/svelte/icons/download';
 	import HardDrive from '@lucide/svelte/icons/hard-drive';
@@ -33,6 +34,11 @@
 	import { spotify } from '$lib/state/spotify.svelte';
 
 	let active = $state<Filter>(savedFilter);
+	$effect(() => {
+		if (page.url.searchParams.get('tab') === 'liked') {
+			active = 'Songs';
+		}
+	});
 	$effect(() => {
 		savedFilter = active;
 	});

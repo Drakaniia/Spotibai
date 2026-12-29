@@ -742,6 +742,12 @@ export const api = {
 		invoke<void>('player_select_radio_chip', { playlistId }),
 	windowSetAlwaysOnTop: (onTop: boolean) =>
 		invoke<void>('window_set_always_on_top', { onTop }),
+	windowSetMaterial: (material: 'off' | 'mica' | 'acrylic', dark: boolean) =>
+		invoke<void>('window_set_material', { material, dark }),
+	windowToggleMini: () => invoke<boolean>('window_toggle_mini'),
+	windowSetMiniMode: (mode: 'compact' | 'artwork') =>
+		invoke<void>('window_set_mini_mode', { mode }),
+	windowFocusMain: () => invoke<void>('window_focus_main'),
 	playerSetVolume: (volume: number, muted?: boolean, persist?: boolean) =>
 		invoke<void>('player_set_volume', { volume, muted, persist }),
 	playerToggleMute: () => invoke<void>('player_toggle_mute'),

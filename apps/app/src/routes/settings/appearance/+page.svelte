@@ -33,6 +33,16 @@
 			]}
 			onchange={(v) => settings.setPageTone(v)}
 		/>
+		<Segmented
+			title="Window material"
+			value={settings.windowMaterial}
+			options={[
+				['off', 'Off'],
+				['mica', 'Mica'],
+				['acrylic', 'Acrylic']
+			]}
+			onchange={(v) => settings.setWindowMaterial(v)}
+		/>
 		<fieldset class="ot-accent-picker hairline-[16px]">
 			<legend>
 				Accent color

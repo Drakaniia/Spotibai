@@ -64,6 +64,7 @@ export const SEED_COLORS: readonly { name: string; hex: string }[] = [
 ];
 
 export type PageTone = 'auto' | 'dark' | 'light';
+export type WindowMaterial = 'off' | 'mica' | 'acrylic';
 export type ShuffleMode = 'balanced' | 'random';
 export type SpeedPreset = 'normal' | 'slowed' | 'daycore' | 'nightcore' | 'spedup';
 
@@ -102,6 +103,7 @@ export interface PersistedSettings {
 	liquidGlass: boolean;
 	/** Detail-page tint: the artwork's own colour, or always a dark or light shade of it. */
 	pageTone: PageTone;
+	windowMaterial: WindowMaterial;
 	artworkAccent: boolean;
 	seedColor: string;
 	reducedMotion: boolean;
@@ -152,6 +154,7 @@ export function defaultSettings(): PersistedSettings {
 		pureBlack: true,
 		liquidGlass: typeof navigator === 'undefined' || !isMobileBrowser(),
 		pageTone: 'auto',
+		windowMaterial: 'mica',
 		artworkAccent: true,
 		seedColor: '#e53935',
 		reducedMotion: false,
@@ -225,6 +228,11 @@ function loadFromStorage(): PersistedSettings {
 			pageTone: (['auto', 'dark', 'light'] as const).includes(parsed.pageTone as PageTone)
 				? (parsed.pageTone as PageTone)
 				: base.pageTone,
+			windowMaterial: (['off', 'mica', 'acrylic'] as const).includes(
+				parsed.windowMaterial as WindowMaterial
+			)
+				? (parsed.windowMaterial as WindowMaterial)
+				: base.windowMaterial,
 			artworkAccent:
 				typeof parsed.artworkAccent === 'boolean' ? parsed.artworkAccent : base.artworkAccent,
 			seedColor:
@@ -336,6 +344,7 @@ export class SettingsState {
 	pureBlack = $state(true);
 	liquidGlass = $state(true);
 	pageTone = $state<PageTone>('auto');
+	windowMaterial = $state<WindowMaterial>('mica');
 	artworkAccent = $state(true);
 	seedColor = $state('#e53935');
 	reducedMotion = $state(false);
@@ -382,6 +391,7 @@ export class SettingsState {
 		this.pureBlack = s.pureBlack;
 		this.liquidGlass = s.liquidGlass;
 		this.pageTone = s.pageTone;
+		this.windowMaterial = s.windowMaterial;
 		this.artworkAccent = s.artworkAccent;
 		this.seedColor = s.seedColor;
 		this.reducedMotion = s.reducedMotion;
@@ -426,6 +436,7 @@ export class SettingsState {
 			pureBlack: this.pureBlack,
 			liquidGlass: this.liquidGlass,
 			pageTone: this.pageTone,
+			windowMaterial: this.windowMaterial,
 			artworkAccent: this.artworkAccent,
 			seedColor: this.seedColor,
 			reducedMotion: this.reducedMotion,
@@ -482,6 +493,11 @@ export class SettingsState {
 
 	setPageTone(value: PageTone) {
 		this.pageTone = value;
+		this.#save();
+	}
+
+	setWindowMaterial(value: WindowMaterial) {
+		this.windowMaterial = value;
 		this.#save();
 	}
 

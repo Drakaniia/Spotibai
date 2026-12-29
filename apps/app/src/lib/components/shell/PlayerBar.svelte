@@ -2,6 +2,7 @@
 	import Cast from '@lucide/svelte/icons/cast';
 	import Heart from '@lucide/svelte/icons/heart';
 	import Maximize2 from '@lucide/svelte/icons/maximize-2';
+	import PictureInPicture2 from '@lucide/svelte/icons/picture-in-picture-2';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import { cast } from '$lib/state/cast.svelte';
 	import { contextMenu } from '$lib/state/contextMenu.svelte';
@@ -23,13 +24,17 @@
 	import VolumeControl from '../player/VolumeControl.svelte';
 
 	let {
-		queueOpen,
+		lyricsOpen = false,
+		queueOpen = false,
+		onToggleLyrics,
 		onToggleQueue,
-		onOpenLyrics
+		onToggleMini
 	}: {
-		queueOpen: boolean;
+		lyricsOpen?: boolean;
+		queueOpen?: boolean;
+		onToggleLyrics: () => void;
 		onToggleQueue: () => void;
-		onOpenLyrics: () => void;
+		onToggleMini?: () => void;
 	} = $props();
 
 	const track = $derived(player.track);
@@ -39,7 +44,7 @@
 </script>
 
 <footer
-	class="hidden h-[84px] flex-none grid-cols-[minmax(220px,1fr)_minmax(340px,1.5fr)_minmax(200px,1fr)] items-center gap-4 border-t border-[var(--labelDivider)] bg-[var(--pageBG)] px-4 select-none md:grid"
+	class="ot-playerbar relative z-20 hidden h-[78px] flex-none grid-cols-[minmax(220px,1fr)_minmax(340px,1.5fr)_minmax(220px,1fr)] items-center gap-4 border-t border-[var(--labelDivider)] px-4 select-none md:grid"
 	aria-label="Player bar"
 	oncontextmenu={(e) => {
 		if (!track) return;
@@ -54,11 +59,11 @@
 	>
 		{#if track}
 			<button
-				class="group relative size-12 flex-none overflow-hidden rounded-[10px] transition-transform active:scale-95"
+				class="group relative size-11 flex-none overflow-hidden rounded-[6px] transition-transform active:scale-95"
 				aria-label="Open Now Playing"
 				onclick={() => (player.expanded = true)}
 			>
-				<Artwork src={track.thumbnail} width={48} radius="10px" />
+				<Artwork src={track.thumbnail} width={44} radius="6px" />
 			</button>
 			<div class="flex min-w-0 flex-1 flex-col">
 				<div class="flex min-w-0 items-center gap-1.5">
@@ -118,7 +123,7 @@
 			</button>
 		{:else}
 			<div class="flex items-center gap-3 text-tertiary">
-				<div class="size-12 rounded-[10px] bg-quinary"></div>
+				<div class="size-11 rounded-[6px] bg-quinary"></div>
 				<span class="text-[13px]">Nothing playing</span>
 			</div>
 		{/if}
@@ -185,11 +190,12 @@
 			<Cast size={17} />
 		</button>
 		<button
-			class={iconBtn}
+			class="{iconBtn} aria-pressed:bg-quinary aria-pressed:text-key"
 			aria-label="Lyrics"
 			title="Lyrics"
+			aria-pressed={lyricsOpen}
 			disabled={!track}
-			onclick={onOpenLyrics}
+			onclick={onToggleLyrics}
 		>
 			<LyricsIcon size={19} />
 		</button>
@@ -202,6 +208,16 @@
 		>
 			<UpNextIcon size={19} />
 		</button>
+		{#if onToggleMini}
+			<button
+				class={iconBtn}
+				aria-label="Mini player"
+				title="Mini player"
+				onclick={onToggleMini}
+			>
+				<PictureInPicture2 size={16} />
+			</button>
+		{/if}
 		<button
 			class={iconBtn}
 			aria-label="Now Playing"
@@ -213,3 +229,15 @@
 		</button>
 	</div>
 </footer>
+
+<style>
+	.ot-playerbar {
+		background: color-mix(in srgb, var(--pageBG) 78%, transparent);
+		-webkit-backdrop-filter: blur(28px) saturate(1.4);
+		backdrop-filter: blur(28px) saturate(1.4);
+	}
+	:global(:root[data-window-material="mica"]) .ot-playerbar,
+	:global(:root[data-window-material="acrylic"]) .ot-playerbar {
+		background: color-mix(in srgb, var(--pageBG) 44%, transparent);
+	}
+</style>

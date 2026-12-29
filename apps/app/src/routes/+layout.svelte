@@ -9,10 +9,11 @@
 	import MobileDock from '$lib/components/shell/MobileDock.svelte';
 	import MobileTopBar from '$lib/components/shell/MobileTopBar.svelte';
 	import PlayerBar from '$lib/components/shell/PlayerBar.svelte';
-	import QueuePanel from '$lib/components/shell/QueuePanel.svelte';
+	import SidePanel, { type SidePanelTab } from '$lib/components/shell/SidePanel.svelte';
+	import SelectionBar from '$lib/components/shell/SelectionBar.svelte';
 	import Sidebar from '$lib/components/shell/Sidebar.svelte';
-	import TopSearchBar from '$lib/components/shell/TopSearchBar.svelte';
 	import TitleBar from '$lib/components/shell/TitleBar.svelte';
+	import WindowBackdrop from '$lib/components/shell/WindowBackdrop.svelte';
 	import ItemContextMenu from '$lib/components/music/ItemContextMenu.svelte';
 	import UpdateModal from '$lib/components/shell/UpdateModal.svelte';
 	import { installKeyboardFocus } from '$lib/platform/keyboardFocus';
@@ -22,6 +23,7 @@
 	import { downloads } from '$lib/state/downloads.svelte';
 	import { library } from '$lib/state/library.svelte';
 	import { player } from '$lib/state/player.svelte';
+	import { selection } from '$lib/state/selection.svelte';
 	import { settings } from '$lib/state/settings.svelte';
 	import { spotify } from '$lib/state/spotify.svelte';
 	import { together } from '$lib/state/together.svelte';
@@ -31,8 +33,8 @@
 	let scroller: HTMLElement | undefined = $state();
 	let sidebar: Sidebar | undefined = $state();
 	let sidebarCollapsed = $state(false);
-	let sidebarWidth = $state(240);
-	let queueOpen = $state(false);
+	let sidebarWidth = $state(244);
+	let sidePanel = $state<SidePanelTab | null>(null);
 	let sheetPanel = $state<'lyrics' | 'queue' | null>(null);
 	let edgeShown = $state(false);
 	let dockCollapsed = $state(false);
@@ -47,7 +49,8 @@
 
 	const isLogin = $derived(page.url.pathname === '/login');
 	const isOnboarding = $derived(page.url.pathname === '/onboarding');
-	const showShell = $derived(!isLogin && !isOnboarding && !checkingOnboarding);
+	const isMini = $derived(page.url.pathname === '/mini');
+	const showShell = $derived(!isLogin && !isOnboarding && !isMini && !checkingOnboarding);
 	const showMobileTopBar = $derived(
 		showShell &&
 			(page.url.pathname === '/settings' ||
@@ -55,6 +58,10 @@
 	);
 
 	onMount(() => {
+		if (isMini) {
+			checkingOnboarding = false;
+			return;
+		}
 		void spotify.init();
 		void api.getOnboarding().then(async ({ pending }) => {
 			if (pending && page.url.pathname !== '/onboarding') {
@@ -68,6 +75,11 @@
 	});
 
 	$effect(() => {
+		if (isMini) {
+			void library.init();
+			void player.init();
+			return;
+		}
 		void auth.init();
 		void cast.init();
 		void downloads.init();
@@ -77,7 +89,10 @@
 	});
 
 	$effect(() => installKeyboardFocus());
-	$effect(() => startUpdater());
+	$effect(() => {
+		if (isMini) return;
+		return startUpdater();
+	});
 
 	// The Android shell reports the system bars' insets; a browser falls back to env().
 	$effect(() => {
@@ -95,16 +110,23 @@
 		root.dataset.black = String(settings.pureBlack);
 		root.dataset.motion = String(!settings.reducedMotion);
 		root.dataset.scrollbars = settings.alwaysShowScrollbars ? 'always' : 'hidden';
+		root.dataset.windowMaterial = settings.windowMaterial;
 		root.dataset.homeGlow = 'true';
 		root.style.setProperty('--ot-seed', player.accent);
 	});
 
 	$effect(() => {
-		if (!desktop.current) return;
+		if (!desktop.current || isMini) return;
 		void api.windowSetAlwaysOnTop(settings.alwaysOnTop).catch(() => {});
 	});
 
+	$effect(() => {
+		if (!desktop.current || isMini) return;
+		void api.windowSetMaterial(settings.windowMaterial, true).catch(() => {});
+	});
+
 	beforeNavigate(({ from }) => {
+		selection.clear();
 		if (restoreFrame) {
 			cancelAnimationFrame(restoreFrame);
 			restoreFrame = 0;
@@ -159,9 +181,8 @@
 		if (scrollRun <= -DOCK_SCROLL_THRESHOLD) expandDock();
 	}
 
-	function openLyrics() {
-		sheetPanel = 'lyrics';
-		player.expanded = true;
+	function toggleSidePanel(tab: SidePanelTab) {
+		sidePanel = sidePanel === tab ? null : tab;
 	}
 
 	function onkeydown(e: KeyboardEvent) {
@@ -176,16 +197,14 @@
 
 		if (e.key === 'Escape') {
 			if (player.expanded) player.expanded = false;
-			else if (queueOpen) queueOpen = false;
+			else if (selection.active) selection.clear();
+			else if (sidePanel) sidePanel = null;
 			return;
 		}
 		if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
 			e.preventDefault();
-			const bar = document.getElementById('top-search') as HTMLInputElement | null;
-			// The desktop bar is display:none on mobile widths; fall back to the search page there.
-			if (bar?.offsetParent) {
-				bar.focus();
-				bar.select();
+			if (desktop.current && sidebar) {
+				sidebar.focusSearch();
 			} else if (page.url.pathname === '/search') {
 				document.getElementById('catalog-search')?.focus();
 			} else {
@@ -199,11 +218,10 @@
 			e.preventDefault();
 			sidebar?.toggleCollapse();
 		} else if (e.key === '/') {
-				e.preventDefault();
-				const bar = document.getElementById('top-search') as HTMLInputElement | null;
-				if (bar?.offsetParent) bar.focus();
-				else if (page.url.pathname === '/search') document.getElementById('catalog-search')?.focus();
-				else void goto('/search');
+			e.preventDefault();
+			if (desktop.current && sidebar) sidebar.focusSearch();
+			else if (page.url.pathname === '/search') document.getElementById('catalog-search')?.focus();
+			else void goto('/search');
 		} else if (e.altKey && e.key === 'ArrowLeft') {
 			e.preventDefault();
 			history.back();
@@ -237,49 +255,63 @@
 
 <svelte:window {onkeydown} {oncontextmenu} />
 
-<div class="relative flex h-dvh flex-col overflow-hidden bg-page text-primary">
-	{#if !isLogin && desktop.current}
-		<TitleBar minimal={isOnboarding || checkingOnboarding} />
+{#if isMini}
+	{@render children()}
+{:else}
+<div class="ot-shell-root relative flex h-dvh flex-col overflow-hidden bg-page text-primary">
+	{#if showShell && desktop.current}
+		<WindowBackdrop />
 	{/if}
 
-	<div class="relative flex min-h-0 flex-1 overflow-hidden">
+	<div class="relative z-10 flex min-h-0 flex-1 overflow-hidden">
 		{#if showShell && desktop.current}
 			<Sidebar bind:this={sidebar} bind:collapsed={sidebarCollapsed} bind:width={sidebarWidth} />
 		{/if}
 
 		<!-- The page scrolls under the floating dock on mobile, and inside the desktop shell frame. -->
-		<div class="flex min-w-0 flex-1 flex-col">
-			{#if showShell && desktop.current}<TopSearchBar />{/if}
+		<div class="relative flex min-w-0 flex-1 flex-col">
+			{#if !isLogin && desktop.current}
+				<TitleBar minimal={isOnboarding || checkingOnboarding} scrolled={edgeShown} />
+			{/if}
 			<main
-			id="scrollable-page"
-			bind:this={scroller}
-			class="relative min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-none data-tint:bg-(--page-tint) data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in"
-			data-mini={(showShell && player.track) || undefined}
-			{onscroll}
-		>
-			<div class="min-h-full" class:onboarding-body={isOnboarding} aria-busy={checkingOnboarding || undefined}>
-				{#if showMobileTopBar}
-					<MobileTopBar />
-				{/if}
-				{#if !checkingOnboarding || isOnboarding}
-					{#key page.url.pathname}
-						<div class:ot-page={!isOnboarding} class:onboarding-content={isOnboarding}>{@render children()}</div>
-					{/key}
-				{/if}
-			</div>
-		</main>
-			</div>
+				id="scrollable-page"
+				bind:this={scroller}
+				class="relative min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-none data-tint:bg-(--page-tint) data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in"
+				data-mini={(showShell && player.track) || undefined}
+				{onscroll}
+			>
+				<div class="min-h-full" class:onboarding-body={isOnboarding} aria-busy={checkingOnboarding || undefined}>
+					{#if showMobileTopBar}
+						<MobileTopBar />
+					{/if}
+					{#if !checkingOnboarding || isOnboarding}
+						{#key page.url.pathname}
+							<div class:ot-page={!isOnboarding} class:onboarding-content={isOnboarding}>{@render children()}</div>
+						{/key}
+					{/if}
+				</div>
+			</main>
+			{#if showShell && desktop.current}
+				<SelectionBar />
+			{/if}
+		</div>
 		<!-- Frosted glass that gathers along the top edge once the page scrolls under it (mobile). -->
 		{#if !isOnboarding}<div class="ot-scroll-edge md:hidden" data-shown={edgeShown} aria-hidden="true"></div>{/if}
 
 		{#if showShell && desktop.current}
-			<QueuePanel open={queueOpen} onClose={() => (queueOpen = false)} />
+			<SidePanel bind:panel={sidePanel} />
 		{/if}
 	</div>
 
 	{#if showShell}
 		{#if desktop.current}
-			<PlayerBar {queueOpen} onToggleQueue={() => (queueOpen = !queueOpen)} onOpenLyrics={openLyrics} />
+			<PlayerBar
+				lyricsOpen={sidePanel === 'lyrics'}
+				queueOpen={sidePanel === 'queue'}
+				onToggleLyrics={() => toggleSidePanel('lyrics')}
+				onToggleQueue={() => toggleSidePanel('queue')}
+				onToggleMini={() => void api.windowToggleMini().catch(() => {})}
+			/>
 		{:else}
 			<MobileDock collapsed={dockCollapsed} onExpand={expandDock} />
 		{/if}
@@ -296,6 +328,7 @@
 		<ItemContextMenu />
 	</div>
 </div>
+{/if}
 
 <style>
 	#scrollable-page > .onboarding-body { display: flex; flex-direction: column; padding-bottom: 0; }

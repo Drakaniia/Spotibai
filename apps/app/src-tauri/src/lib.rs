@@ -1139,6 +1139,26 @@ async fn player_select_radio_chip(
     state.playback.select_radio_chip(playlist_id).await
 }
 
+#[cfg(target_os = "windows")]
+fn apply_windows_material(window: &tauri::WebviewWindow, material: &str, dark: bool) {
+    let _ = window_vibrancy::clear_mica(window);
+    let _ = window_vibrancy::clear_acrylic(window);
+    match material {
+        "mica" => {
+            let _ = window_vibrancy::apply_mica(window, Some(dark));
+        }
+        "acrylic" => {
+            let tint = if dark {
+                (17, 16, 15, 165)
+            } else {
+                (255, 250, 246, 165)
+            };
+            let _ = window_vibrancy::apply_acrylic(window, Some(tint));
+        }
+        _ => {}
+    }
+}
+
 #[tauri::command]
 fn window_set_always_on_top(window: tauri::WebviewWindow, on_top: bool) -> Result<(), String> {
     #[cfg(desktop)]
@@ -1149,6 +1169,74 @@ fn window_set_always_on_top(window: tauri::WebviewWindow, on_top: bool) -> Resul
     {
         let _ = (window, on_top);
     }
+    Ok(())
+}
+
+#[tauri::command]
+fn window_set_material(window: tauri::WebviewWindow, material: String, dark: bool) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    apply_windows_material(&window, &material, dark);
+    #[cfg(not(target_os = "windows"))]
+    let _ = (window, material, dark);
+    Ok(())
+}
+
+#[tauri::command]
+fn window_toggle_mini(app: tauri::AppHandle) -> Result<bool, String> {
+    #[cfg(desktop)]
+    {
+        if let Some(existing) = app.get_webview_window("mini") {
+            let _ = existing.close();
+            return Ok(false);
+        }
+        let win = tauri::WebviewWindowBuilder::new(&app, "mini", tauri::WebviewUrl::App("mini".into()))
+            .title("Spotibai Mini")
+            .inner_size(360.0, 96.0)
+            .min_inner_size(240.0, 96.0)
+            .decorations(false)
+            .transparent(true)
+            .always_on_top(true)
+            .resizable(false)
+            .build()
+            .map_err(|e| e.to_string())?;
+        #[cfg(target_os = "windows")]
+        apply_windows_material(&win, "acrylic", true);
+        let _ = win;
+        return Ok(true);
+    }
+    #[cfg(not(desktop))]
+    {
+        let _ = app;
+        Ok(false)
+    }
+}
+
+#[tauri::command]
+fn window_set_mini_mode(window: tauri::WebviewWindow, mode: String) -> Result<(), String> {
+    #[cfg(desktop)]
+    {
+        let (w, h) = if mode == "artwork" { (280.0, 280.0) } else { (360.0, 96.0) };
+        window
+            .set_size(tauri::LogicalSize::new(w, h))
+            .map_err(|e| e.to_string())?;
+    }
+    #[cfg(not(desktop))]
+    let _ = (window, mode);
+    Ok(())
+}
+
+#[tauri::command]
+fn window_focus_main(app: tauri::AppHandle) -> Result<(), String> {
+    #[cfg(desktop)]
+    {
+        if let Some(win) = app.get_webview_window("main") {
+            let _ = win.show();
+            let _ = win.unminimize();
+            let _ = win.set_focus();
+        }
+    }
+    #[cfg(not(desktop))]
+    let _ = app;
     Ok(())
 }
 
@@ -1459,6 +1547,10 @@ pub fn run() {
             {
                 app.handle().plugin(tauri_plugin_updater::Builder::new().build())?;
                 app.handle().plugin(tauri_plugin_process::init())?;
+                #[cfg(target_os = "windows")]
+                if let Some(win) = app.get_webview_window("main") {
+                    apply_windows_material(&win, "mica", true);
+                }
                 if let Err(err) = tray::setup(app.handle()) {
                     eprintln!(
                     "[spotibai] failed to set up tray icon: {}",
@@ -1543,6 +1635,10 @@ pub fn run() {
             player_set_smart_shuffle_interval,
             player_select_radio_chip,
             window_set_always_on_top,
+            window_set_material,
+            window_toggle_mini,
+            window_set_mini_mode,
+            window_focus_main,
             player_set_volume,
             player_toggle_mute,
             player_set_po_token,
@@ -1614,6 +1710,14 @@ pub fn run() {
             recognize_delete_history,
             recognize_clear_history,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Spotibai");
+        .build(tauri::generate_context!())
+        .expect("error while building Spotibai")
+        .run(|app, event| {
+            if matches!(
+                event,
+                tauri::RunEvent::ExitRequested { .. } | tauri::RunEvent::Exit
+            ) {
+                app.state::<AppState>().playback.persist_session_now();
+            }
+        });
 }
