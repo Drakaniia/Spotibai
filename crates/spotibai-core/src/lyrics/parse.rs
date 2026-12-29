@@ -41,7 +41,10 @@ static A2_LINE: LazyLock<Regex> = LazyLock::new(|| {
 static A2_WORD: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"<([0-9]{1,3}):([0-9]{2})[.:]([0-9]{2,3})>([^<]*)").expect("re"));
 static LRC_STAMP: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\[([0-9]{1,2}):([0-9]{2})[.:]([0-9]{2,3})\]").expect("re"));
+    LazyLock::new(|| Regex::new(r"^\[([0-9]{1,3}):([0-9]{2})(?:[.:]([0-9]{2,3}))?\]").expect("re"));
+static LRC_OFFSET: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)^\[offset:([^\]]*)\]$").expect("re")
+});
 static WORD_STAMP: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"<([0-9]{1,3}):([0-9]{2})[.:]([0-9]{2,3})>").expect("re"));
 static KARAOKE_LINE: LazyLock<Regex> = LazyLock::new(|| {
@@ -656,17 +659,33 @@ pub fn parse_ttml(ttml: String) -> Result<Vec<Value>, String> {
     Ok(parse_ttml_lines(&ttml).iter().map(Line::to_value).collect())
 }
 
-fn stamp(m: &str, s: &str, f: &str) -> f64 {
-    let f_ms = if f.len() == 3 {
-        js_to_number(f)
-    } else {
-        js_to_number(f) * 10.0
+fn stamp_opt(m: &str, s: &str, f: Option<&str>) -> f64 {
+    let f_ms = match f {
+        None => 0.0,
+        Some(f) if f.len() == 3 => js_to_number(f),
+        Some(f) => js_to_number(f) * 10.0,
     };
     js_to_number(m) * 60_000.0 + js_to_number(s) * 1000.0 + f_ms
 }
 
 fn cap_stamp(c: &Captures<'_>, i: usize) -> f64 {
-    stamp(&c[i], &c[i + 1], &c[i + 2])
+    stamp_opt(&c[i], &c[i + 1], c.get(i + 2).map(|m| m.as_str()))
+}
+
+fn parse_lrc_offset_ms(raw: &str) -> f64 {
+    let trimmed = js_trim(raw);
+    if trimmed.is_empty() {
+        return 0.0;
+    }
+    // Whole number is milliseconds per LRC spec; decimal is seconds.
+    if let Ok(ms) = trimmed.parse::<i64>() {
+        return ms.clamp(i32::MIN.into(), i32::MAX.into()) as f64;
+    }
+    let val = js_to_number(trimmed);
+    if !val.is_finite() {
+        return 0.0;
+    }
+    (val * 1000.0).clamp(i32::MIN as f64, i32::MAX as f64)
 }
 
 fn parse_enhanced_lrc_lines(lrc: &str) -> Result<Vec<Line>, String> {
@@ -734,46 +753,70 @@ pub fn parse_enhanced_lrc(lrc: String) -> Result<Vec<Value>, String> {
 
 fn parse_lrc_lines(lrc: &str) -> Vec<Line> {
     let mut all = Vec::new();
+    let mut offset_ms = 0.0_f64;
     for raw in split_lines(lrc) {
-        let Some(m) = LRC_STAMP.captures(raw) else {
+        let trimmed = js_trim(raw);
+        if let Some(off) = LRC_OFFSET.captures(trimmed) {
+            offset_ms = parse_lrc_offset_ms(&off[1]);
             continue;
-        };
-        let Some(full) = m.get(0) else { continue };
-        let mut body = &raw[full.end()..];
+        }
+        // Collect all leading line timestamps so compressed choruses expand to every occurrence.
+        let mut times = Vec::new();
+        let mut rest = raw;
+        while let Some(m) = LRC_STAMP.captures(rest) {
+            let Some(full) = m.get(0) else { break };
+            times.push(cap_stamp(&m, 1));
+            rest = &rest[full.end()..];
+        }
+        if times.is_empty() {
+            continue;
+        }
+        let mut body = rest;
         let mut alignment = "start";
-        if let Some(rest) = body.strip_prefix("<R>") {
-            body = rest;
+        if let Some(after) = body.strip_prefix("<R>") {
+            body = after;
             alignment = "end";
         }
         let marks: Vec<(usize, usize, f64)> = WORD_STAMP
             .captures_iter(body)
             .filter_map(|c| c.get(0).map(|gm| (gm.start(), gm.end(), cap_stamp(&c, 1))))
             .collect();
-        let runs: Vec<TimedRun> = marks
-            .iter()
-            .enumerate()
-            .map(|(i, &(_, end, start_ms))| {
-                let (until, end_ms) = marks
-                    .get(i + 1)
-                    .map_or((body.len(), start_ms), |&(ns, _, nms)| (ns, nms));
-                TimedRun {
-                    start_ms,
-                    end_ms,
-                    raw: body[end..until].to_string(),
-                }
-            })
-            .collect();
-        let mut l = Line::new(
-            cap_stamp(&m, 1),
-            js_trim(&WORD_STAMP.replace_all(body, "")).to_string(),
-        );
-        l.words = if marks.is_empty() {
-            Vec::new()
+        let text = js_trim(&WORD_STAMP.replace_all(body, "")).to_string();
+        if marks.is_empty() {
+            for t in times {
+                let mut l = Line::new(t, text.clone());
+                l.alignment = alignment;
+                all.push(l);
+            }
         } else {
-            words_from_runs(&runs)
-        };
-        l.alignment = alignment;
-        all.push(l);
+            let runs: Vec<TimedRun> = marks
+                .iter()
+                .enumerate()
+                .map(|(i, &(_, end, start_ms))| {
+                    let (until, end_ms) = marks
+                        .get(i + 1)
+                        .map_or((body.len(), start_ms), |&(ns, _, nms)| (ns, nms));
+                    TimedRun {
+                        start_ms,
+                        end_ms,
+                        raw: body[end..until].to_string(),
+                    }
+                })
+                .collect();
+            let mut l = Line::new(times[0], text);
+            l.words = words_from_runs(&runs);
+            l.alignment = alignment;
+            all.push(l);
+        }
+    }
+    if offset_ms != 0.0 {
+        for l in &mut all {
+            l.time_ms = (l.time_ms - offset_ms).max(0.0);
+            for w in &mut l.words {
+                w.start_ms = (w.start_ms - offset_ms).max(0.0);
+                w.end_ms = (w.end_ms - offset_ms).max(0.0);
+            }
+        }
     }
     js::sort(&mut all, |a, b| a.time_ms - b.time_ms);
     let mut kept = Vec::with_capacity(all.len() + 1);
@@ -1043,5 +1086,32 @@ mod tests {
         assert_eq!(parsed.len(), 2);
         assert_eq!(parsed[1]["text"], "I enough");
         assert_eq!(parsed[1]["background"]["text"], "(ooh)");
+    }
+
+    #[test]
+    fn lrc_offset_whole_number_is_milliseconds() {
+        for (off, expected) in [("+500", 4500.0), ("-500", 5500.0), ("250", 4750.0), ("0.5", 4500.0)] {
+            let l = parse_lrc(format!("[offset:{off}]\n[00:05.00]Hello\n[00:07.00]World")).unwrap();
+            let first = l
+                .iter()
+                .find(|v| v["text"].as_str().is_some_and(|s| !s.is_empty()))
+                .unwrap();
+            assert_eq!(first["timeMs"].as_f64(), Some(expected), "offset={off}");
+        }
+    }
+
+    #[test]
+    fn lrc_expands_repeated_chorus_stamps_and_keeps_inline_times() {
+        let l = parse_lrc("[00:05.00]Hello\n[00:07.00][00:12.00]World".into()).unwrap();
+        let got: Vec<(f64, &str)> = l
+            .iter()
+            .filter(|v| v["text"].as_str().is_some_and(|s| !s.is_empty()))
+            .map(|v| (v["timeMs"].as_f64().unwrap(), v["text"].as_str().unwrap()))
+            .collect();
+        assert_eq!(got, vec![(5000.0, "Hello"), (7000.0, "World"), (12000.0, "World")]);
+
+        let inline = parse_lrc("[00:05.00]Meet me at [12:30] sharp".into()).unwrap();
+        assert_eq!(inline[1]["timeMs"].as_f64(), Some(5000.0));
+        assert_eq!(inline[1]["text"], "Meet me at [12:30] sharp");
     }
 }
