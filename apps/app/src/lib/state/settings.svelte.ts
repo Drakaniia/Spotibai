@@ -1,5 +1,7 @@
 // Persisted user preferences for Appearance, Lyrics, and Playback settings (SPEC §4).
 
+import { isMobileBrowser } from '../platform/platform';
+
 export interface LyricsSourceMeta {
 	id: string;
 	label: string;
@@ -99,7 +101,7 @@ const DEFAULT_ORDER = LYRICS_SOURCES.map((s) => s.id);
 export function defaultSettings(): PersistedSettings {
 	return {
 		pureBlack: true,
-		liquidGlass: true,
+		liquidGlass: typeof navigator === 'undefined' || !isMobileBrowser(),
 		pageTone: 'auto',
 		artworkAccent: true,
 		seedColor: '#e53935',

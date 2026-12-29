@@ -77,6 +77,18 @@ describe('SettingsState', () => {
 		});
 	});
 
+	it.each([true, false])('defaults Liquid Glass by platform and remembers overrides (mobile=%s)', (mobile) => {
+		vi.stubGlobal('navigator', { userAgentData: { mobile } });
+		try {
+			const settings = new SettingsState();
+			expect(settings.liquidGlass).toBe(!mobile);
+			settings.setLiquidGlass(mobile);
+			expect(new SettingsState().liquidGlass).toBe(mobile);
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
 	it('persists appearance toggles and lyrics source ordering', () => {
 		const s = new SettingsState();
 		s.setPureBlack(false);
