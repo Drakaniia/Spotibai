@@ -37,6 +37,13 @@
 @keyframes ot-rise { from { opacity: 0; translate: 0 10px; } }
 .ot-home-heading { animation: ot-rise 0.5s var(--ot-ease-emph) both; }
 
+/* On phones, show the destination on its first frame. Keep feedback on the dock. */
+@media (width < 768px) {
+  .ot-page, .ot-shelf > li:nth-child(-n+10), .ot-home-heading,
+  .ot-detail-cover, .ot-detail-text, .ot-detail-actions { animation: none; }
+  .ot-bottom-nav a:active { background-color: var(--navSidebarSelectedState); }
+}
+
 /* The artist's photograph drifts down and in a little as the page scrolls over it, where the
    browser can tie an animation to scrolling; elsewhere it stays put. */
 @supports (animation-timeline: scroll()) {
@@ -150,7 +157,7 @@
 }
 
 /* The mobile dock's selection slides between tabs instead of jumping. */
-.ot-dock-pill { position: absolute; inset-block: 0; left: 0; width: var(--tab-width); translate: calc(var(--i) * 100%) 0; border-radius: 28px; background: var(--navSidebarSelectedState); transition: translate var(--dock-shift), opacity .2s; pointer-events: none; }
+.ot-dock-pill { position: absolute; inset-block: 0; left: 0; width: var(--tab-width); translate: calc(var(--i) * 100%) 0; border-radius: 28px; background: var(--navSidebarSelectedState); transition: translate .14s var(--ot-ease-settle), opacity .12s; pointer-events: none; }
 .ot-dock-pill[data-none] { opacity: 0; }
 
 /* Full player: a touch drag pulls the whole sheet down with the finger. */

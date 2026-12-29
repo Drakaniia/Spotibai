@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import CastSheet from '$lib/components/player/CastSheet.svelte';
 	import PlayerSheet from '$lib/components/player/PlayerSheet.svelte';
 	import MobileDock from '$lib/components/shell/MobileDock.svelte';
@@ -39,6 +40,7 @@
 	let lastScrollTop = 0;
 	let scrollRun = 0;
 	const DOCK_SCROLL_THRESHOLD = 48;
+	const desktop = new MediaQuery('(min-width: 768px)');
 
 	const isLogin = $derived(page.url.pathname === '/login');
 	const isOnboarding = $derived(page.url.pathname === '/onboarding');
@@ -201,18 +203,18 @@
 <svelte:window {onkeydown} {oncontextmenu} />
 
 <div class="relative flex h-dvh flex-col overflow-hidden bg-page text-primary">
-	{#if !isLogin}
+	{#if !isLogin && desktop.current}
 		<TitleBar minimal={isOnboarding || checkingOnboarding} />
 	{/if}
 
 	<div class="relative flex min-h-0 flex-1 overflow-hidden">
-		{#if showShell}
+		{#if showShell && desktop.current}
 			<Sidebar bind:this={sidebar} bind:collapsed={sidebarCollapsed} bind:width={sidebarWidth} />
 		{/if}
 
 		<!-- The page scrolls under the floating dock on mobile, and inside the desktop shell frame. -->
 		<div class="flex min-w-0 flex-1 flex-col">
-			{#if showShell}<TopSearchBar />{/if}
+			{#if showShell && desktop.current}<TopSearchBar />{/if}
 			<main
 			id="scrollable-page"
 			bind:this={scroller}
@@ -224,7 +226,6 @@
 				{#if showMobileTopBar}
 					<MobileTopBar />
 				{/if}
-				<!-- Each page rises in as it arrives. -->
 				{#if !checkingOnboarding || isOnboarding}
 					{#key page.url.pathname}
 						<div class:ot-page={!isOnboarding} class:onboarding-content={isOnboarding}>{@render children()}</div>
@@ -236,14 +237,17 @@
 		<!-- Frosted glass that gathers along the top edge once the page scrolls under it (mobile). -->
 		{#if !isOnboarding}<div class="ot-scroll-edge md:hidden" data-shown={edgeShown} aria-hidden="true"></div>{/if}
 
-		{#if showShell}
+		{#if showShell && desktop.current}
 			<QueuePanel open={queueOpen} onClose={() => (queueOpen = false)} />
 		{/if}
 	</div>
 
 	{#if showShell}
-		<PlayerBar {queueOpen} onToggleQueue={() => (queueOpen = !queueOpen)} onOpenLyrics={openLyrics} />
-		<MobileDock collapsed={dockCollapsed} onExpand={expandDock} />
+		{#if desktop.current}
+			<PlayerBar {queueOpen} onToggleQueue={() => (queueOpen = !queueOpen)} onOpenLyrics={openLyrics} />
+		{:else}
+			<MobileDock collapsed={dockCollapsed} onExpand={expandDock} />
+		{/if}
 	{/if}
 
 	<div
