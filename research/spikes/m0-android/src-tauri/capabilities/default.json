@@ -3,8 +3,5 @@
   "identifier": "default",
   "description": "Default capability for M0 spike",
   "windows": ["main"],
-  "permissions": [
-    "core:default",
-    "spotibai-player:default"
-  ]
+  "permissions": ["core:default", "spotibai-player:default"]
 }
