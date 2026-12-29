@@ -2,12 +2,14 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { trackFromMusicItem, type MusicItem, type Shelf } from '$lib/ipc';
 	import { player } from '$lib/state/player.svelte';
+	import NearViewport from './NearViewport.svelte';
 	import Lockup from './music/Lockup.svelte';
-	import { shelfHeader, shelfKinds, shelfList, shelfSection, type ShelfKind } from './music/shelf';
+	import { shelfHeader, shelfKinds, shelfList, shelfSection } from './music/shelf';
 
 	let { shelf, singleTrack = false }: { shelf: Shelf; singleTrack?: boolean } = $props();
 
-	const kind = $derived<ShelfKind>(shelf.layout === 'tracks' ? 'tracks' : shelf.layout === 'video' ? 'video' : shelf.layout === 'circle' ? 'circle' : 'square');
+	// Mobile grid widths plus captions. Track shelves have up to four rows.
+	const height = $derived({ tracks: 55, circle: 144, video: 152, square: 183 }[shelf.layout]);
 	const playableTracks = $derived(
 		shelf.items.filter((i) => i.kind === 'song' || i.kind === 'video').map((i) => trackFromMusicItem(i))
 	);
@@ -53,9 +55,15 @@
 			</h2>
 		</div>
 	</div>
-	<ul class="ot-shelf {shelfList} {shelfKinds[kind]}">
-		{#each shelf.items as item, i (`${item.id}-${i}`)}
-			<li><Lockup {item} layout={shelf.layout} onplay={() => play(item)} /></li>
-		{/each}
-	</ul>
+	<NearViewport height={shelf.layout === 'tracks' ? Math.min(4, shelf.items.length) * height : height}>
+		<ul class="ot-shelf {shelfList} {shelfKinds[shelf.layout]}">
+			{#each shelf.items as item, i (`${item.id}-${i}`)}
+				<li>
+					<NearViewport {height} eager={i < (shelf.layout === 'tracks' ? 8 : 4)}>
+						<Lockup {item} layout={shelf.layout} onplay={() => play(item)} />
+					</NearViewport>
+				</li>
+			{/each}
+		</ul>
+	</NearViewport>
 </section>

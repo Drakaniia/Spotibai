@@ -80,7 +80,7 @@
 				src={url}
 				alt=""
 				referrerpolicy="no-referrer"
-				loading="eager"
+				loading={eager ? 'eager' : 'lazy'}
 				decoding="async"
 				draggable="false"
 				onload={() => {

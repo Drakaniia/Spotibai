@@ -5,6 +5,8 @@
 	import PageState from '$lib/components/music/PageState.svelte';
 	import { seeAllGrid } from '$lib/components/music/shelf';
 	import ShelfRow from '$lib/components/ShelfRow.svelte';
+	import NearViewport from '$lib/components/NearViewport.svelte';
+	import TrackList from '$lib/components/TrackList.svelte';
 	import TrackRow from '$lib/components/TrackRow.svelte';
 	import { cacheGet, cacheSet } from '$lib/platform/cache';
 	import { api, trackFromMusicItem, type BrowsePage } from '$lib/ipc';
@@ -67,17 +69,19 @@
 		<ul class="{seeAllGrid} ot-shelf" data-wide={b.grid.every((i) => i.wide) || undefined}>
 			{#each b.grid as item, i (`${item.id}-${i}`)}
 				<li>
-					<Lockup {item} width={180} onplay={() => player.play(trackFromMusicItem(item), playable, b.title, page.url.pathname + page.url.search)} />
+					<NearViewport height={item.wide ? 'wide' : 'square'} eager={i < 6}>
+						<Lockup {item} width={180} onplay={() => player.play(trackFromMusicItem(item), playable, b.title, page.url.pathname + page.url.search)} />
+					</NearViewport>
 				</li>
 			{/each}
 		</ul>
 	{/if}
 	{#if b.tracks.length > 0}
-		<div class="px-(--body-gutter) pt-7" role="list">
-			{#each b.tracks as track (track.videoId)}
+		<TrackList tracks={b.tracks} class="pt-7">
+			{#snippet children(track)}
 				<TrackRow {track} onplay={() => player.play(track, b.tracks, b.title, page.url.pathname + page.url.search)} />
-			{/each}
-		</div>
+			{/snippet}
+		</TrackList>
 	{/if}
 	{#if !b.grid.length}
 		{#each b.shelves as shelf, i (`${shelf.title}-${i}`)}

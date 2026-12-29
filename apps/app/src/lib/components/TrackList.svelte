@@ -1,0 +1,25 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import type { Track } from '$lib/ipc';
+	import NearViewport from './NearViewport.svelte';
+
+	let { tracks, rowHeight = 56, class: className = '', children }: {
+		tracks: Track[];
+		rowHeight?: number;
+		class?: string;
+		children: Snippet<[Track, number]>;
+	} = $props();
+
+	const batchSize = 16;
+</script>
+
+<div class="px-(--body-gutter) {className}" role="list">
+	{#each Array(Math.ceil(tracks.length / batchSize)) as _, batch (batch)}
+		{@const start = batch * batchSize}
+		<NearViewport height={Math.min(batchSize, tracks.length - start) * rowHeight}>
+			{#each tracks.slice(start, start + batchSize) as track, i (track.setVideoId ?? track.videoId)}
+				{@render children(track, start + i)}
+			{/each}
+		</NearViewport>
+	{/each}
+</div>

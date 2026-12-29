@@ -13,7 +13,9 @@
 	import PageState from '$lib/components/music/PageState.svelte';
 	import SpotifyImport from '$lib/components/music/SpotifyImport.svelte';
 	import { seeAllGrid } from '$lib/components/music/shelf';
+	import NearViewport from '$lib/components/NearViewport.svelte';
 	import PageTitle from '$lib/components/PageTitle.svelte';
+	import TrackList from '$lib/components/TrackList.svelte';
 	import TrackRow from '$lib/components/TrackRow.svelte';
 	import { auth } from '$lib/state/auth.svelte';
 	import { contextMenu } from '$lib/state/contextMenu.svelte';
@@ -230,8 +232,7 @@
 {:else}
 	{#if collections.length > 0}
 		<ul class="{seeAllGrid} ot-shelf">
-			{#each collections as c (c.href)}
-				{@const dlSummary = c.kind === 'playlist' || c.kind === 'album' ? downloads.listSummaryById(c.id) : null}
+			{#each collections as c, i (c.href)}
 				<li
 					class="group/libcard relative"
 					oncontextmenu={(e) => {
@@ -239,45 +240,48 @@
 						openCardMenu(c, e);
 					}}
 				>
-					<a href={c.href} class="ot-lockup-art group/card relative block min-w-0 {c.round ? 'rounded-full' : 'rounded-artwork-md'}">
-						<Artwork src={c.thumbnail} width={180} radius={c.round ? '50%' : 'var(--radius-artwork-medium)'} />
-						{#if c.pinRank >= 0}
-							<span
-								class="pointer-events-none absolute top-2 right-2 grid size-6 place-items-center rounded-full bg-black/60 text-key backdrop-blur-md"
-								aria-label="Pinned"
-							>
-								<Pin size={12} strokeWidth={2.4} />
-							</span>
-						{/if}
-						{#if dlSummary?.allDone}
-							<span
-								class="pointer-events-none absolute right-2 bottom-2 grid size-6 place-items-center rounded-full bg-key-bg text-white shadow-sm"
-								aria-label="Downloaded"
-								title="Downloaded"
-							>
-								<Check size={13} strokeWidth={2.8} />
-							</span>
-						{:else if dlSummary?.anyActive}
-							<span
-								class="pointer-events-none absolute right-2 bottom-2 inline-flex h-6 items-center gap-1 rounded-full bg-black/65 px-2 type-caption-1 font-semibold text-white tabular-nums backdrop-blur-md"
-								aria-label="Downloading {dlSummary.done} of {dlSummary.total}"
-								title="Downloading {dlSummary.done}/{dlSummary.total}"
-							>
-								<LoaderCircle size={12} class="animate-spin text-key" />
-								<span>{dlSummary.done}/{dlSummary.total}</span>
-							</span>
-						{/if}
-					</a>
-					<MoreButton
-						label="More options for {c.title}"
-						open={contextMenu.isOpen(`item:${c.kind}:${c.id}`)}
-						class="absolute top-2 left-2 bg-media-chip text-white hover:bg-media-chip-hover hover:text-white group-hover/libcard:opacity-100 group-has-focus-visible/libcard:opacity-100"
-						onclick={(e) => openCardMenu(c, e)}
-					/>
-					<a href={c.href} class="mt-2 flex min-w-0 flex-col gap-px {c.round ? 'items-center text-center' : ''}">
-						<span class="truncate type-callout">{c.title}</span>
-						<span class="truncate type-callout text-secondary">{c.subtitle}</span>
-					</a>
+					<NearViewport height="square" eager={i < 6}>
+						{@const dlSummary = c.kind === 'playlist' || c.kind === 'album' ? downloads.listSummaryById(c.id) : null}
+						<a href={c.href} class="ot-lockup-art group/card relative block min-w-0 {c.round ? 'rounded-full' : 'rounded-artwork-md'}">
+							<Artwork src={c.thumbnail} width={180} radius={c.round ? '50%' : 'var(--radius-artwork-medium)'} />
+							{#if c.pinRank >= 0}
+								<span
+									class="pointer-events-none absolute top-2 right-2 grid size-6 place-items-center rounded-full bg-black/60 text-key backdrop-blur-md"
+									aria-label="Pinned"
+								>
+									<Pin size={12} strokeWidth={2.4} />
+								</span>
+							{/if}
+							{#if dlSummary?.allDone}
+								<span
+									class="pointer-events-none absolute right-2 bottom-2 grid size-6 place-items-center rounded-full bg-key-bg text-white shadow-sm"
+									aria-label="Downloaded"
+									title="Downloaded"
+								>
+									<Check size={13} strokeWidth={2.8} />
+								</span>
+							{:else if dlSummary?.anyActive}
+								<span
+									class="pointer-events-none absolute right-2 bottom-2 inline-flex h-6 items-center gap-1 rounded-full bg-black/65 px-2 type-caption-1 font-semibold text-white tabular-nums backdrop-blur-md"
+									aria-label="Downloading {dlSummary.done} of {dlSummary.total}"
+									title="Downloading {dlSummary.done}/{dlSummary.total}"
+								>
+									<LoaderCircle size={12} class="animate-spin text-key" />
+									<span>{dlSummary.done}/{dlSummary.total}</span>
+								</span>
+							{/if}
+						</a>
+						<MoreButton
+							label="More options for {c.title}"
+							open={contextMenu.isOpen(`item:${c.kind}:${c.id}`)}
+							class="absolute top-2 left-2 bg-media-chip text-white hover:bg-media-chip-hover hover:text-white group-hover/libcard:opacity-100 group-has-focus-visible/libcard:opacity-100"
+							onclick={(e) => openCardMenu(c, e)}
+						/>
+						<a href={c.href} class="mt-2 flex min-w-0 flex-col gap-px {c.round ? 'items-center text-center' : ''}">
+							<span class="truncate type-callout">{c.title}</span>
+							<span class="truncate type-callout text-secondary">{c.subtitle}</span>
+						</a>
+					</NearViewport>
 				</li>
 			{/each}
 		</ul>
@@ -286,11 +290,11 @@
 	{#if (active === 'All' || active === 'Songs') && snap.likedSongs.length > 0}
 		<section class="pt-4" aria-label="Liked songs">
 			<h2 class="mx-(--body-gutter) mb-3.5 type-title-2-emphasized">Liked Songs</h2>
-			<div class="px-(--body-gutter)" role="list">
-				{#each snap.likedSongs as track (track.videoId)}
+			<TrackList tracks={snap.likedSongs}>
+				{#snippet children(track)}
 					<TrackRow {track} onplay={() => player.play(track, snap.likedSongs, 'Liked Songs', '/library')} />
-				{/each}
-			</div>
+				{/snippet}
+			</TrackList>
 		</section>
 	{/if}
 {/if}

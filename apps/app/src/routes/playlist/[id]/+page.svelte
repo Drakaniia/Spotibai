@@ -4,6 +4,7 @@
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import Trash from '@lucide/svelte/icons/trash';
+	import TrackList from '$lib/components/TrackList.svelte';
 	import TrackRow from '$lib/components/TrackRow.svelte';
 	import DetailHeader from '$lib/components/music/DetailHeader.svelte';
 	import PageState from '$lib/components/music/PageState.svelte';
@@ -216,15 +217,15 @@
 	{#if p.tracks.length === 0}
 		<PageState title="No songs yet" detail={p.isLocal ? 'Add songs from the player’s menu.' : ''} />
 	{:else}
-		<div class="px-(--body-gutter)" role="list">
-			{#each p.tracks as track (track.setVideoId ?? track.videoId)}
+		<TrackList tracks={p.tracks}>
+			{#snippet children(track)}
 				<TrackRow
 					{track}
 					removable={p.isLocal || (library.snapshot.isRemote && Boolean(track.setVideoId))}
 					onplay={() => player.play(track, p.tracks, p.title, `/playlist/${encodeURIComponent(p.id)}`)}
 					onremove={() => void removeTrack(track.videoId, track.setVideoId)}
 				/>
-			{/each}
-		</div>
+			{/snippet}
+		</TrackList>
 	{/if}
 {/if}

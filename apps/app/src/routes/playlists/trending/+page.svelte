@@ -3,6 +3,7 @@
 	import X from '@lucide/svelte/icons/x';
 	import PageTitle from '$lib/components/PageTitle.svelte';
 	import Lockup from '$lib/components/music/Lockup.svelte';
+	import NearViewport from '$lib/components/NearViewport.svelte';
 	import PageState from '$lib/components/music/PageState.svelte';
 	import { seeAllGrid } from '$lib/components/music/shelf';
 	import { api, type MusicItem } from '$lib/ipc';
@@ -195,9 +196,11 @@
 		{visible.length} {visible.length === 1 ? 'playlist' : 'playlists'}
 	</p>
 	<ul class="{seeAllGrid} ot-shelf mt-2">
-		{#each visible as entry (entry.item.id)}
+		{#each visible as entry, i (entry.item.id)}
 			<li>
-				<Lockup item={entry.item} width={180} onplay={() => {}} />
+				<NearViewport height="square" eager={i < 6}>
+					<Lockup item={entry.item} width={180} onplay={() => {}} />
+				</NearViewport>
 			</li>
 		{/each}
 	</ul>

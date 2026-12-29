@@ -12,6 +12,7 @@
 	import PageState from '$lib/components/music/PageState.svelte';
 	import { seeAllGrid } from '$lib/components/music/shelf';
 	import PageTitle from '$lib/components/PageTitle.svelte';
+	import TrackList from '$lib/components/TrackList.svelte';
 	import TrackRow from '$lib/components/TrackRow.svelte';
 	import { api, type Track } from '$lib/ipc';
 	import { contextMenu } from '$lib/state/contextMenu.svelte';
@@ -282,11 +283,11 @@
 				<Download size={18} class="text-key" />
 				<span>Downloaded Songs</span>
 			</h2>
-			<div class="px-(--body-gutter)" role="list">
-				{#each doneTracks as track (track.videoId)}
+			<TrackList tracks={doneTracks}>
+				{#snippet children(track)}
 					<TrackRow {track} onplay={() => player.play(track, doneTracks, 'Downloads')} />
-				{/each}
-			</div>
+				{/snippet}
+			</TrackList>
 		</section>
 	{/if}
 
@@ -306,8 +307,8 @@
 					<span>Play all</span>
 				</button>
 			</div>
-			<div class="px-(--body-gutter)" role="list">
-				{#each localTracks as track (track.videoId)}
+			<TrackList tracks={localTracks}>
+				{#snippet children(track)}
 					<div class="flex items-center">
 						<div class="min-w-0 flex-1">
 							<TrackRow {track} onplay={() => player.play(track, localTracks, 'Local Audio')} />
@@ -321,8 +322,8 @@
 							<Trash2 size={15} />
 						</button>
 					</div>
-				{/each}
-			</div>
+				{/snippet}
+			</TrackList>
 		</section>
 	{/if}
 {/if}

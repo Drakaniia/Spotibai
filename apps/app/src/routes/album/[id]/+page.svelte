@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import ShelfRow from '$lib/components/ShelfRow.svelte';
+	import TrackList from '$lib/components/TrackList.svelte';
 	import TrackRow from '$lib/components/TrackRow.svelte';
 	import DetailHeader from '$lib/components/music/DetailHeader.svelte';
 	import PageState from '$lib/components/music/PageState.svelte';
@@ -127,11 +128,11 @@
 		ondownload={downloadAlbum}
 		onremovedownload={() => void downloads.removeList(a.id)}
 	/>
-	<div class="px-(--body-gutter)" role="list">
-		{#each a.tracks as track, i (track.videoId)}
+	<TrackList tracks={a.tracks} rowHeight={50}>
+		{#snippet children(track, i)}
 			<TrackRow {track} index={track.index ?? i + 1} showArtwork={false} onplay={() => player.play(track, a.tracks, a.title, `/album/${encodeURIComponent(a.id)}`)} />
-		{/each}
-	</div>
+		{/snippet}
+	</TrackList>
 	{#each a.more as shelf, i (`${shelf.title}-${i}`)}
 		<ShelfRow {shelf} />
 	{/each}
