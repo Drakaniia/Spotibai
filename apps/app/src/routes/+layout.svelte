@@ -1,6 +1,6 @@
 <script lang="ts">
 	import '../app.css';
-	import { goto } from '$app/navigation';
+	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
@@ -39,8 +39,11 @@
 	let checkingOnboarding = $state(true);
 	let lastScrollTop = 0;
 	let scrollRun = 0;
+	const scrollPositions = new Map<string, number>();
+	let restoreFrame = 0;
 	const DOCK_SCROLL_THRESHOLD = 48;
 	const desktop = new MediaQuery('(min-width: 768px)');
+	const scrollKey = (url: URL) => `${url.pathname}${url.search}`;
 
 	const isLogin = $derived(page.url.pathname === '/login');
 	const isOnboarding = $derived(page.url.pathname === '/onboarding');
@@ -101,13 +104,39 @@
 		void api.windowSetAlwaysOnTop(settings.alwaysOnTop).catch(() => {});
 	});
 
-	// A new page opens at its top.
-	$effect(() => {
-		void page.url.pathname;
-		if (scroller) scroller.scrollTop = 0;
-		edgeShown = false;
-		lastScrollTop = 0;
+	beforeNavigate(({ from }) => {
+		if (restoreFrame) {
+			cancelAnimationFrame(restoreFrame);
+			restoreFrame = 0;
+		}
+		if (scroller && from) {
+			scrollPositions.set(scrollKey(from.url), scroller.scrollTop);
+		}
+	});
+
+	// Fresh navigations open at the top; Back/Forward restores the saved scroll position.
+	afterNavigate(({ type, to }) => {
+		if (!scroller || !to) return;
+		const target = type === 'popstate' ? (scrollPositions.get(scrollKey(to.url)) ?? 0) : 0;
+		let attempts = 0;
+		const apply = () => {
+			restoreFrame = 0;
+			if (!scroller) return;
+			const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+			const next = Math.min(target, max);
+			scroller.scrollTop = next;
+			lastScrollTop = next;
+			edgeShown = next > 8;
+			if (type === 'popstate' && next < target && attempts < 24) {
+				attempts++;
+				restoreFrame = requestAnimationFrame(apply);
+			}
+		};
 		expandDock();
+		apply();
+		if (type === 'popstate' && target > 0 && scroller.scrollTop < target) {
+			restoreFrame = requestAnimationFrame(apply);
+		}
 	});
 
 	function expandDock() {

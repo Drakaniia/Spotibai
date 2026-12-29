@@ -1,3 +1,21 @@
+<script lang="ts" module>
+	import type { ForYouPage, HomeChip, Shelf } from '$lib/ipc';
+	type Tab = 'for-you' | 'home';
+	interface HomeViewState {
+		tab: Tab;
+		userPickedTab: boolean;
+		signedIn: boolean | null;
+		chips: HomeChip[];
+		activeParams: string | null;
+		shelves: Shelf[];
+		continuation: string | null;
+		forYou: ForYouPage | null;
+		forYouChips: HomeChip[];
+		forYouParams: string | null;
+	}
+	let savedView: HomeViewState | null = null;
+</script>
+
 <script lang="ts">
 	import ListMusic from '@lucide/svelte/icons/list-music';
 	import Search from '@lucide/svelte/icons/search';
@@ -7,12 +25,10 @@
 	import ShelfRow from '$lib/components/ShelfRow.svelte';
 	import ProfileMenu from '$lib/components/shell/ProfileMenu.svelte';
 	import { cacheDelete, cacheGet, cacheSet } from '$lib/platform/cache';
-	import { api, type ForYouPage, type HomeChip, type Shelf } from '$lib/ipc';
+	import { api } from '$lib/ipc';
 	import { artistShelf } from '$lib/features/onboarding/artists';
 	import { auth } from '$lib/state/auth.svelte';
 	import { region } from '$lib/state/region.svelte';
-
-	type Tab = 'for-you' | 'home';
 
 	interface HomeCache {
 		chips?: HomeChip[];
@@ -34,15 +50,15 @@
 	const initialArtists = cacheGet<Shelf | null>('home:artists', { persist: true });
 
 	// Default to For You when signed in, fall back to public Home when signed out.
-	let tab = $state<Tab>(initialForYou?.data.signedIn ? 'for-you' : 'home');
-	let userPickedTab = $state(false);
+	let tab = $state<Tab>(savedView?.tab ?? (initialForYou?.data.signedIn ? 'for-you' : 'home'));
+	let userPickedTab = $state(savedView?.userPickedTab ?? false);
 
 	// Home state
-	let chips = $state<HomeChip[]>(initialFeed?.data.chips ?? []);
-	let activeParams = $state<string | null>(null);
-	let shelves = $state<Shelf[]>(initialFeed?.data.shelves ?? []);
-	let continuation = $state<string | null>(initialFeed?.data.continuation ?? null);
-	let loading = $state(!initialFeed);
+	let chips = $state<HomeChip[]>(savedView?.chips ?? initialFeed?.data.chips ?? []);
+	let activeParams = $state<string | null>(savedView?.activeParams ?? null);
+	let shelves = $state<Shelf[]>(savedView?.shelves ?? initialFeed?.data.shelves ?? []);
+	let continuation = $state<string | null>(savedView?.continuation ?? initialFeed?.data.continuation ?? null);
+	let loading = $state(!savedView && !initialFeed);
 	let refreshing = $state(false);
 	let loadingMore = $state(false);
 	let error = $state<string | null>(null);
@@ -51,14 +67,29 @@
 	let refreshCount = $state(0);
 
 	// For You state
-	let forYou = $state<ForYouPage | null>(initialForYou?.data.page ?? null);
-	let forYouChips = $state<HomeChip[]>(initialForYou?.data.page.chips ?? []);
-	let forYouParams = $state<string | null>(null);
-	let forYouLoading = $state(!initialForYou);
+	let forYou = $state<ForYouPage | null>(savedView?.forYou ?? initialForYou?.data.page ?? null);
+	let forYouChips = $state<HomeChip[]>(savedView?.forYouChips ?? initialForYou?.data.page.chips ?? []);
+	let forYouParams = $state<string | null>(savedView?.forYouParams ?? null);
+	let forYouLoading = $state(!savedView?.forYou && !initialForYou);
 	let forYouFiltering = $state(false);
 	let forYouLoadingMore = $state(false);
 	let forYouError = $state<string | null>(null);
 	let forYouSentinel: HTMLDivElement | undefined = $state();
+
+	$effect(() => {
+		savedView = {
+			tab,
+			userPickedTab,
+			signedIn: auth.loaded ? auth.signedIn : (savedView?.signedIn ?? null),
+			chips,
+			activeParams,
+			shelves,
+			continuation,
+			forYou,
+			forYouChips,
+			forYouParams
+		};
+	});
 
 	const hasForYouShelves = $derived(
 		!!forYou &&
@@ -290,10 +321,11 @@
 			if (hit && hit.data.signedIn !== signedIn) {
 				shelves = [];
 				continuation = null;
+				activeParams = null;
 				cacheDelete(HOME_KEY, { persist: true });
 			}
 			void load(signedIn);
-		} else if (hit.stale) {
+		} else if (hit.stale && !activeParams) {
 			void load(signedIn, { silent: true });
 		}
 	});
@@ -306,10 +338,11 @@
 			if (hit && hit.data.signedIn !== signedIn) {
 				forYou = null;
 				forYouChips = [];
+				forYouParams = null;
 				cacheDelete(FOR_YOU_KEY, { persist: true });
 			}
 			void loadForYou(signedIn);
-		} else if (hit.stale) {
+		} else if (hit.stale && !forYouParams) {
 			void loadForYou(signedIn, { silent: true });
 		}
 	});

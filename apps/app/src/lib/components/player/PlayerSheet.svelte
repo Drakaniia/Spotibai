@@ -8,6 +8,7 @@
 	import RotateCw from '@lucide/svelte/icons/rotate-cw';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import Users from '@lucide/svelte/icons/users';
+	import { beforeNavigate, pushState } from '$app/navigation';
 	import { page } from '$app/state';
 	import {
 		forgetArtworkLoaded,
@@ -280,6 +281,33 @@
 		);
 	});
 
+	let pushedHistory = false;
+
+	beforeNavigate(({ type }) => {
+		// Real route change: do not call history.back() when closing the sheet.
+		if (type !== 'popstate') pushedHistory = false;
+	});
+
+	// Keep the full player tied to a shallow history entry so Back closes it in place.
+	$effect(() => {
+		if (player.expanded && track) {
+			if (!pushedHistory && !page.state.spotibaiPlayer) {
+				pushState('', { spotibaiPlayer: true });
+				pushedHistory = true;
+			}
+		} else if (pushedHistory) {
+			pushedHistory = false;
+			history.back();
+		}
+	});
+
+	function onpopstate() {
+		if (!history.state?.spotibaiPlayer) {
+			pushedHistory = false;
+			if (player.expanded) player.expanded = false;
+		}
+	}
+
 	// Navigating closes it; so does the queue running out.
 	$effect(() => {
 		void page.url.pathname;
@@ -361,6 +389,8 @@
 		panel = panel === p ? null : p;
 	}
 </script>
+
+<svelte:window {onpopstate} />
 
 {#if up && track}
 	<div

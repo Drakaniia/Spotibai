@@ -1,3 +1,9 @@
+<script lang="ts" module>
+	const filters = ['All', 'Songs', 'Playlists', 'Albums', 'Artists', 'Cached'] as const;
+	type Filter = (typeof filters)[number];
+	let savedFilter: Filter = 'All';
+</script>
+
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import Check from '@lucide/svelte/icons/check';
@@ -26,8 +32,10 @@
 	import { player } from '$lib/state/player.svelte';
 	import { spotify } from '$lib/state/spotify.svelte';
 
-	const filters = ['All', 'Songs', 'Playlists', 'Albums', 'Artists', 'Cached'] as const;
-	let active = $state<(typeof filters)[number]>('All');
+	let active = $state<Filter>(savedFilter);
+	$effect(() => {
+		savedFilter = active;
+	});
 	let cachedBackup = $state<OfflineBackup | null>(null);
 	let cachedLoading = $state(false);
 	$effect(() => {
