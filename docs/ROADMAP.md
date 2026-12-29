@@ -4,6 +4,7 @@ See `SPEC.md` for decisions. Each milestone has a single acceptance check. A mil
 done when its check passes on an Android emulator or device.
 
 ## M0 — Spikes (de-risk before building)
+
 1. `innertube/`: a minimal Rust port of OpenTune's Kotlin client does YTM search, album and
    stream URL resolution on Android, with a PoToken minted in the Tauri webview.
 2. Tauri 2 Android: a second webview completes Google sign-in and Rust reads the
@@ -16,6 +17,7 @@ done when its check passes on an Android emulator or device.
 **Done when:** all four work, or the spec is amended with the fallback for each one that fails.
 
 ## M1 — Scaffold + shell
+
 - Cargo workspace, SvelteKit static app, Tauri 2 Android target.
 - Theme tokens from `Theme.kt`. Bottom nav, top bar, mini player, full-player sheet with
   mock data.
@@ -23,6 +25,7 @@ done when its check passes on an Android emulator or device.
 **Done when:** the shell matches screenshot layout and motion on the emulator.
 
 ## M2 — Rust core catalog + library
+
 - `catalog/`: Home, Explore, Search, Album, Artist, Playlist via `innertube/` (ported from OpenTune's Kotlin client).
 - rust-anything ports: queue, lyrics parse/providers, artist credits, mappers. All gated.
 - Local SQLite library, recent searches.
@@ -30,6 +33,7 @@ done when its check passes on an Android emulator or device.
 **Done when:** every v1 screen shows real data, and every ported unit passes `gate`.
 
 ## M3 — Playback
+
 - Rust queue drives `plugins/player`. Media session, notification, lock screen,
   Bluetooth controls.
 - Stream re-resolve on expiry. Media3 cache.
@@ -39,6 +43,7 @@ done when its check passes on an Android emulator or device.
 controls.
 
 ## M4 — Sign-in + remote library
+
 - `/login` flow, `plugins/secure-store` (Kotlin + Swift), sign-out wipe.
 - Signed-in Library tab and personalised Home.
 
@@ -46,6 +51,7 @@ controls.
 music.youtube.com → sign out → local library returns and no cookie remains on device.
 
 ## M5 — Lyrics, settings, polish, release
+
 - Synced lyrics pane, settings screens, accessibility pass.
 - Side-by-side visual acceptance against all 6 screenshots.
 - Signed release APK with GPL source and notices.
@@ -54,6 +60,7 @@ music.youtube.com → sign out → local library returns and no cookie remains o
 SPEC §10.
 
 ## Phase 2
+
 - iOS build and verification (Mac or GitHub Actions macOS runner, Apple Developer account).
 - Offline downloads.
 - Podcasts tab, radio, Listen Together.

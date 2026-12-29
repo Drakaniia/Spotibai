@@ -16,12 +16,14 @@ This roadmap tracks porting features from OpenTune (`reference/Opentune`) and Sh
 Ships the three Rust modules already started in `crates/spotibai-core/src/` end-to-end across core, Tauri backend, and Svelte 5 UI.
 
 ### 1A. Listening Stats, Replay, Wrapped & Streaks
+
 - **Core (`crates/spotibai-core/src/stats/`):** Export `stats` in `lib.rs`; complete `recorder.rs` (30s listen threshold, skip live radio), `replay.rs` (Weekly/Monthly/Yearly/Lifetime rankings, member since), `streaks.rs` (day streak, new artists, artist hour milestones), and `wrapped.rs` (clock personality, 24-hour distribution, 12-month history, busiest day, longest streak, on-repeat track).
 - **Storage (`crates/spotibai-core/src/library/mod.rs`):** Migration v7 adding `listened_ms`, `completed`, and `context` columns to `play_history` plus query methods returning `Vec<PlayRecord>`.
 - **Backend (`apps/app/src-tauri/src/`):** Wire `ListenRecorder` into `PlaybackController` so actual listened duration and completion are persisted; expose `stats_get_replay`, `stats_get_wrapped`, and `stats_get_badges` commands.
 - **UI (`apps/app/src/`):** Add `/stats` route (Replay ranges, Wrapped summary cards, 24-hour & monthly charts, streak badges) and navigation link in Sidebar/Library.
 
 ### 1B. Casting (Chromecast & DLNA)
+
 - **Core (`crates/spotibai-core/src/cast/`):** Export `cast` in `lib.rs`; keep existing `frames.rs` (CASTV2 protobuf codec) and add:
   - `discovery.rs`: LAN mDNS query (`_googlecast._tcp.local`) and SSDP M-SEARCH (`urn:schemas-upnp-org:device:MediaRenderer:1`) + UPnP XML description parser.
   - `chromecast.rs`: CASTV2 TLS client (`tokio-rustls`, accepting self-signed device certs), Default Media Receiver launch, LOAD/PLAY/PAUSE/SEEK/SET_VOLUME/STOP, heartbeat, and media status tracking.
@@ -31,6 +33,7 @@ Ships the three Rust modules already started in `crates/spotibai-core/src/` end-
 - **UI (`apps/app/src/`):** Cast state store and Cast device picker sheet accessible from PlayerSheet and PlayerBar, showing active cast target and remote volume control.
 
 ### 1C. Song Recognition ("Name that song")
+
 - **Core (`crates/spotibai-core/src/recognize/`):** Export `recognize` in `lib.rs`; keep existing `resample.rs` and `signature.rs`; add `shazam.rs` (Shazam discovery v5 signature lookup + JSON parser) and helper to fingerprint arbitrary sample-rate PCM into a Shazam signature.
 - **Backend (`apps/app/src-tauri/src/`):** Command `recognize_audio(samples, sample_rate)` that resamples, fingerprints, queries Shazam, persists recent recognitions in SQLite (or local history), and optionally searches YouTube Music for the matched track.
 - **UI (`apps/app/src/`):** `/recognize` route (linked from Search & Sidebar) capturing microphone audio via Web Audio API (`getUserMedia`), streaming/accumulating ~6s chunks, running recognition, and displaying matched track with one-click Play / Open in Spotibai plus recent recognition history.

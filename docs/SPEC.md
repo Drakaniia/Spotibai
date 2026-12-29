@@ -8,24 +8,24 @@ It derives from OpenTune (`reference/Opentune`, GPL-3.0).
 
 ## 1. Decisions (settled in design review)
 
-| # | Topic | Decision |
-|---|-------|----------|
-| Q1 | Product | YouTube Music catalogue player, OpenTune-style. Spotify import deferred. |
-| Q2 | Shell | Tauri 2: one Svelte UI, Rust core in-process, Android + iOS (+ desktop for dev). |
-| Q3 | "Backend" | The client data/playback layer moves to Rust. OpenTune's Cloudflare Workers (`services/lossless-addon`, `usage-api`) are **not** ported. |
-| Q4 | License | GPL-3.0. Port OpenTune code freely. ShadeTube (BSD-4, advertising clause) is design reference only — copy no code. |
-| Q5/Q21 | YouTube client | Own Rust InnerTube client, hand-ported from OpenTune's Kotlin client (`core/src/main/java/com/opentune/data/innertube/`) + InnerTubeX's `VISIONOS` client (M0 showed `rust-anything` cannot bridge Kotlin `object`/`suspend`/Android-SDK units in `core/`; verified with Rust unit/fixture/live tests instead). PoToken is minted in the Tauri webview, as OpenTune does (`potoken/PoTokenWebView.kt`). `rustypipe` was rejected: no release since 0.11.4 (2025-04-23), open deciphering breakage (issue #75), no write APIs, Android build hurdles. `rust-anything` ports OpenTune's own TS logic, gated against the TS originals. |
-| Q6 | Playback | Native player plugin (Media3/ExoPlayer on Android, AVPlayer on iOS) driven by the Rust core. Rust owns queue and state. |
-| Q7 | UI stack | SvelteKit (`adapter-static`, SPA) + Svelte 5 runes + Tailwind v4. No TanStack Query. |
-| Q8 | UI scope | Phased mobile screen set (see §4). Extension-only pages dropped. |
-| Q9/Q17 | Platforms | v1 ships Android (built, tested). iOS code is written in v1 but marked **unverified** until a Mac/CI build passes. Desktop is a dev target only. |
-| Q10/Q14 | Accounts | Anonymous by default. Optional YouTube sign-in in v1 via Google login webview + cookie capture, cookie stored in OS secure storage. |
-| Q11 | Offline | Downloads are phase 2. v1 streams, with Media3's built-in cache on Android. |
-| Q12/Q16 | Look | Close visual clone of OpenTune Android, rebranded by name. Ground truth: Compose theme source + 6 official phone screenshots. |
-| Q15 | Library | Signed in: Library tab is the remote YT Music library (no merge). Signed out: local SQLite library. History and caches always local. |
-| Q18 | Layout | Cargo workspace split (§3). |
-| Q20 | Name | Keep "Spotibai". Spotify trademark risk accepted knowingly (see §9). |
-| Q22 | Native plugins | Write our own `plugins/player` and `plugins/secure-store`. Existing `tauri-plugin-native-audio` and `tauri-plugin-keyring-store` (MIT/Apache) are reference implementations only. |
+| #       | Topic          | Decision                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Q1      | Product        | YouTube Music catalogue player, OpenTune-style. Spotify import deferred.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Q2      | Shell          | Tauri 2: one Svelte UI, Rust core in-process, Android + iOS (+ desktop for dev).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Q3      | "Backend"      | The client data/playback layer moves to Rust. OpenTune's Cloudflare Workers (`services/lossless-addon`, `usage-api`) are **not** ported.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Q4      | License        | GPL-3.0. Port OpenTune code freely. ShadeTube (BSD-4, advertising clause) is design reference only — copy no code.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Q5/Q21  | YouTube client | Own Rust InnerTube client, hand-ported from OpenTune's Kotlin client (`core/src/main/java/com/opentune/data/innertube/`) + InnerTubeX's `VISIONOS` client (M0 showed `rust-anything` cannot bridge Kotlin `object`/`suspend`/Android-SDK units in `core/`; verified with Rust unit/fixture/live tests instead). PoToken is minted in the Tauri webview, as OpenTune does (`potoken/PoTokenWebView.kt`). `rustypipe` was rejected: no release since 0.11.4 (2025-04-23), open deciphering breakage (issue #75), no write APIs, Android build hurdles. `rust-anything` ports OpenTune's own TS logic, gated against the TS originals. |
+| Q6      | Playback       | Native player plugin (Media3/ExoPlayer on Android, AVPlayer on iOS) driven by the Rust core. Rust owns queue and state.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Q7      | UI stack       | SvelteKit (`adapter-static`, SPA) + Svelte 5 runes + Tailwind v4. No TanStack Query.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Q8      | UI scope       | Phased mobile screen set (see §4). Extension-only pages dropped.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Q9/Q17  | Platforms      | v1 ships Android (built, tested). iOS code is written in v1 but marked **unverified** until a Mac/CI build passes. Desktop is a dev target only.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Q10/Q14 | Accounts       | Anonymous by default. Optional YouTube sign-in in v1 via Google login webview + cookie capture, cookie stored in OS secure storage.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Q11     | Offline        | Downloads are phase 2. v1 streams, with Media3's built-in cache on Android.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Q12/Q16 | Look           | Close visual clone of OpenTune Android, rebranded by name. Ground truth: Compose theme source + 6 official phone screenshots.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Q15     | Library        | Signed in: Library tab is the remote YT Music library (no merge). Signed out: local SQLite library. History and caches always local.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Q18     | Layout         | Cargo workspace split (§3).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Q20     | Name           | Keep "Spotibai". Spotify trademark risk accepted knowingly (see §9).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Q22     | Native plugins | Write our own `plugins/player` and `plugins/secure-store`. Existing `tauri-plugin-native-audio` and `tauri-plugin-keyring-store` (MIT/Apache) are reference implementations only.                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 ## 2. Non-goals (v1)
 
@@ -73,32 +73,35 @@ Web page logic to port from `reference/Opentune/web/app/src/pages/`.
 
 ### v1 screens
 
-| Route | Source reference | Notes |
-|-------|------------------|-------|
-| `/` Home | `HomePage.tsx`, `homeSections.ts`, Android `home/` | Shelves, quick picks. Personalised when signed in. |
-| `/explore` | `BrowsePage.tsx`, `NewPage.tsx`, Android `explore/` | Moods, genres, new releases, charts. |
-| `/search` | `SearchPage.tsx`, Android `search/` | Opened from top bar like OpenTune. Recent searches stored locally. |
-| `/library` | `LibraryPage.tsx`, Android `library/` | Local or remote per Q15. Songs, albums, artists, playlists. |
-| `/album/[id]` | `AlbumPage.tsx` | |
-| `/artist/[id]` | `ArtistPage.tsx` | |
-| `/playlist/[id]` | `PlaylistPage.tsx` | Edit when signed in or local. |
-| `/settings/*` | `SettingsPage.tsx`, `AppearanceSettings.tsx` | Account, appearance, lyrics sources, playback, about/licenses. |
-| `/login` | Android `account/LoginScreen.kt` | Second webview, see §6. |
-| Player (layout overlay) | Android `player/*` | Mini player above bottom nav, swipe up to full player, queue pane, lyrics pane. |
+| Route                   | Source reference                                    | Notes                                                                           |
+| ----------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `/` Home                | `HomePage.tsx`, `homeSections.ts`, Android `home/`  | Shelves, quick picks. Personalised when signed in.                              |
+| `/explore`              | `BrowsePage.tsx`, `NewPage.tsx`, Android `explore/` | Moods, genres, new releases, charts.                                            |
+| `/search`               | `SearchPage.tsx`, Android `search/`                 | Opened from top bar like OpenTune. Recent searches stored locally.              |
+| `/library`              | `LibraryPage.tsx`, Android `library/`               | Local or remote per Q15. Songs, albums, artists, playlists.                     |
+| `/album/[id]`           | `AlbumPage.tsx`                                     |                                                                                 |
+| `/artist/[id]`          | `ArtistPage.tsx`                                    |                                                                                 |
+| `/playlist/[id]`        | `PlaylistPage.tsx`                                  | Edit when signed in or local.                                                   |
+| `/settings/*`           | `SettingsPage.tsx`, `AppearanceSettings.tsx`        | Account, appearance, lyrics sources, playback, about/licenses.                  |
+| `/login`                | Android `account/LoginScreen.kt`                    | Second webview, see §6.                                                         |
+| Player (layout overlay) | Android `player/*`                                  | Mini player above bottom nav, swipe up to full player, queue pane, lyrics pane. |
 
 Bottom navigation in v1 is Home, Explore, Library, matching OpenTune's tabs. The Podcasts
 tab is hidden until phase 2.
 
 ### Dropped
+
 `ExtensionPage`, `DiscordPhoneSignIn`, `DiscordSettingsPage`, `AddonVerification`,
 `AudioAddonsPage`, `SourceList`, `DebugPage`, `IntegrationSettings`, `ConnectSettingsPage`.
 
 ### Phase 2
+
 Podcasts, radio, Listen Together, Spotify import (`SpotifyPage`, `SpotifyPlaylistPage`).
 
 ## 5. Rust core
 
 ### 5.1 IPC
+
 - The UI calls Tauri commands. TS bindings are generated with `tauri-specta` so Rust and TS
   types cannot drift. Risk: `tauri-specta` v2 is pre-1.0. Fallback is hand-written
   bindings in `src/lib/ipc/`.
@@ -109,23 +112,24 @@ Podcasts, radio, Listen Together, Spotify import (`SpotifyPage`, `SpotifyPlaylis
 
 ### 5.2 Port map (OpenTune web/app/src → Rust)
 
-| TS source | Destination | Method |
-|-----------|-------------|--------|
-| OpenTune Kotlin `core/.../data/innertube/` + InnerTubeX `VISIONOS` client (requests, parsers, cipher, PoToken glue) | `innertube/` | Hand-port in Rust (M0 fallback: Kotlin `core/` is blocked in `rust-anything`); verify with Rust unit/fixture/live tests |
-| `data/music/api.ts`, `queries.ts` | `catalog/` on `innertube/` | Rewrite as calls into `innertube/` |
-| `data/music/mappers.ts`, `types.ts`, `homeShelves.ts` | `catalog/` | rust-anything where logic is OpenTune's own; `innertube/` models replace youtubei.js shapes |
-| `playback/queue/builder.ts`, `timeline.ts` | `queue/` | rust-anything |
-| `lyrics/parse.ts`, `ttml.ts`, `model.ts` | `lyrics/` | rust-anything |
-| `lyrics/providers.ts`, `http.ts`, `repository.ts`, `sources.ts` | `lyrics/` | rust-anything (network calls made from Rust, so no CORS) |
-| `lib/artistCredits.ts` | `credits.rs` | rust-anything |
-| `lib/recentSearches.ts`, `data/music/library.ts` | `library/` (SQLite) | Rewrite |
-| `playback/historyReporting.ts` | `catalog/history.rs` | rust-anything |
-| `playback/youtube/*` (engine, resolver, botguard, shaka) | — | Replaced by `innertube/` + native player |
-| `lib/artworkColor.ts`, `meshPalette.ts`, `lyrics/clock.ts` | stays TS in `src/lib/` | UI concern, port to Svelte |
-| `data/spotify/*`, `data/apple/*`, `data/match/trackMatcher.ts` | — | Phase 2 (trackMatcher is a rust-anything candidate then) |
-| `playback/discordPresence.ts` | — | Dropped |
+| TS source                                                                                                           | Destination                | Method                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| OpenTune Kotlin `core/.../data/innertube/` + InnerTubeX `VISIONOS` client (requests, parsers, cipher, PoToken glue) | `innertube/`               | Hand-port in Rust (M0 fallback: Kotlin `core/` is blocked in `rust-anything`); verify with Rust unit/fixture/live tests |
+| `data/music/api.ts`, `queries.ts`                                                                                   | `catalog/` on `innertube/` | Rewrite as calls into `innertube/`                                                                                      |
+| `data/music/mappers.ts`, `types.ts`, `homeShelves.ts`                                                               | `catalog/`                 | rust-anything where logic is OpenTune's own; `innertube/` models replace youtubei.js shapes                             |
+| `playback/queue/builder.ts`, `timeline.ts`                                                                          | `queue/`                   | rust-anything                                                                                                           |
+| `lyrics/parse.ts`, `ttml.ts`, `model.ts`                                                                            | `lyrics/`                  | rust-anything                                                                                                           |
+| `lyrics/providers.ts`, `http.ts`, `repository.ts`, `sources.ts`                                                     | `lyrics/`                  | rust-anything (network calls made from Rust, so no CORS)                                                                |
+| `lib/artistCredits.ts`                                                                                              | `credits.rs`               | rust-anything                                                                                                           |
+| `lib/recentSearches.ts`, `data/music/library.ts`                                                                    | `library/` (SQLite)        | Rewrite                                                                                                                 |
+| `playback/historyReporting.ts`                                                                                      | `catalog/history.rs`       | rust-anything                                                                                                           |
+| `playback/youtube/*` (engine, resolver, botguard, shaka)                                                            | —                          | Replaced by `innertube/` + native player                                                                                |
+| `lib/artworkColor.ts`, `meshPalette.ts`, `lyrics/clock.ts`                                                          | stays TS in `src/lib/`     | UI concern, port to Svelte                                                                                              |
+| `data/spotify/*`, `data/apple/*`, `data/match/trackMatcher.ts`                                                      | —                          | Phase 2 (trackMatcher is a rust-anything candidate then)                                                                |
+| `playback/discordPresence.ts`                                                                                       | —                          | Dropped                                                                                                                 |
 
 ### 5.3 rust-anything workflow
+
 - Per unit: `analyze → bridge → record → port → build → diff → shadow → gate`.
 - A unit is "done" only when `gate` passes. No exceptions.
 - Recording needs the TS originals runnable: `pnpm install --ignore-scripts` in
@@ -141,6 +145,7 @@ Podcasts, radio, Listen Together, Spotify import (`SpotifyPage`, `SpotifyPlaylis
 - User corrections to behaviour go into `rust/RULES.md` via the `rules` tool.
 
 ### 5.4 Library storage
+
 - `rusqlite` with a schema for local likes, playlists, play history, recent searches and
   cached metadata.
 - Migrations are versioned and forward-only. They run on startup in a transaction.
@@ -166,6 +171,7 @@ Follows `reference/Opentune/app/src/main/java/com/opentune/ui/account/LoginScree
    The app stays fully usable signed out.
 
 Verified in M0 (Tauri 2.13.0 on Android 35 emulator):
+
 - Opening a second webview on Android requires declaring a second `TauriActivity` subclass
   (e.g. `LoginActivity`) in `AndroidManifest.xml` and calling
   `WebviewWindowBuilder::activity_name("LoginActivity")` (unqualified class name; `tao`
