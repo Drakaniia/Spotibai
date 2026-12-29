@@ -18,7 +18,7 @@ paxsenix-musixmatch\tPaxSenix: Musixmatch\tMusixmatch timings with PaxSenix fall
 lyrics-plus\tLyricsPlus\tSyllable by syllable, on community mirrors\t1
 unison\tUnison\tContributed by listeners, so it has what nobody licensed\t1
 youtube-captions\tYouTube captions\tTimed captions matched to the exact playing video\t0
-youtube-music\tYouTube Music\tPlain lyrics from the playing video\u{2019}s Lyrics tab\t0
+youtube-music\tYouTube Music\tSynced or plain lyrics from the playing video\u{2019}s Lyrics tab\t0
 kugou\tKuGou\tWhole lines, strong outside the English catalogue\t0
 lrclib\tLRCLIB\tWhole lines only, and always up\t0
 musixmatch\tMusixmatch\tWhole lines, from the biggest lyrics database there is\t0
