@@ -17,6 +17,8 @@ export type UpdateStatus =
 	| 'error';
 
 const LATEST_RELEASE_URL = 'https://api.github.com/repos/Drakaniia/Spotibai/releases/latest';
+const RELEASES_PAGE_URL = 'https://github.com/Drakaniia/Spotibai/releases/latest';
+const REPO_URL_PREFIX = 'https://github.com/Drakaniia/Spotibai/';
 const APK_PROGRESS_EVENT = 'apk-installer://progress';
 // Must match InstallerPlugin.NEEDS_PERMISSION in the Android shell.
 const NEEDS_INSTALL_PERMISSION = 'needs_install_permission';
@@ -29,6 +31,46 @@ interface AndroidRelease {
 	version: string;
 	notes: string | null;
 	url: string;
+	pageUrl: string;
+}
+
+export interface ReleaseNoteSegment {
+	text: string;
+	bold?: boolean;
+	href?: string;
+}
+
+export function isSpotibaiGithubUrl(raw: string): boolean {
+	try {
+		const u = new URL(raw);
+		return u.protocol === 'https:' && u.hostname === 'github.com' && u.pathname.startsWith('/Drakaniia/Spotibai/') && !u.username && !u.password;
+	} catch {
+		return false;
+	}
+}
+
+/** Splits GitHub release notes into plain/bold/link runs without HTML injection. */
+export function parseReleaseNoteLines(notes: string): ReleaseNoteSegment[][] {
+	const tokenRe = /\*\*([^*]+)\*\*|(https:\/\/[^\s)]+)/g;
+	return notes.split(/\r?\n/).map((line) => {
+		const segments: ReleaseNoteSegment[] = [];
+		let last = 0;
+		for (const match of line.matchAll(tokenRe)) {
+			const idx = match.index ?? 0;
+			if (idx > last) segments.push({ text: line.slice(last, idx) });
+			if (match[1] !== undefined) {
+				segments.push({ text: match[1], bold: true });
+			} else if (match[2] !== undefined) {
+				const raw = match[2].replace(/[.,;!?]+$/, '');
+				const trail = match[2].slice(raw.length);
+				segments.push(isSpotibaiGithubUrl(raw) ? { text: raw, href: raw } : { text: raw });
+				if (trail) segments.push({ text: trail });
+			}
+			last = idx + match[0].length;
+		}
+		if (last < line.length) segments.push({ text: line.slice(last) });
+		return segments;
+	});
 }
 
 /** True when dotted version `a` is newer than `b` (pre-release suffixes ignored). */
@@ -49,13 +91,16 @@ async function findAndroidRelease(): Promise<AndroidRelease | null> {
 	const rel = (await res.json()) as {
 		tag_name?: string;
 		body?: string;
+		html_url?: string;
 		assets?: Array<{ name?: string; browser_download_url?: string }>;
 	};
 	const version = (rel.tag_name ?? '').replace(/^v/i, '');
 	const apks = (rel.assets ?? []).filter((a) => a.name?.endsWith('.apk') && a.browser_download_url);
 	const apk = apks.find((a) => /universal/i.test(a.name ?? '')) ?? apks[0];
 	if (!version || !apk?.browser_download_url || !isNewer(version, __APP_VERSION__)) return null;
-	return { version, notes: rel.body?.trim() || null, url: apk.browser_download_url };
+	const fallbackPage = `${REPO_URL_PREFIX}releases/tag/v${encodeURIComponent(version)}`;
+	const pageUrl = rel.html_url && isSpotibaiGithubUrl(rel.html_url) ? rel.html_url : fallbackPage;
+	return { version, notes: rel.body?.trim() || null, url: apk.browser_download_url, pageUrl };
 }
 
 /** Resolves once the player has been paused/stopped for IDLE_BEFORE_INSTALL_MS. */
@@ -79,6 +124,7 @@ let progress = $state<number | null>(null);
 let error = $state<string | null>(null);
 
 let notes = $state<string | null>(null);
+let releaseUrl = $state<string>(RELEASES_PAGE_URL);
 let promptOpen = $state(false);
 
 let pendingUpdate: Update | null = null;
@@ -123,6 +169,7 @@ async function checkForUpdate(silent = false): Promise<boolean> {
 			androidRelease = await findAndroidRelease();
 			availableVersion = androidRelease?.version ?? null;
 			notes = androidRelease?.notes ?? null;
+			releaseUrl = androidRelease?.pageUrl ?? RELEASES_PAGE_URL;
 			status = androidRelease ? 'available' : silent ? 'idle' : 'up-to-date';
 			return androidRelease !== null;
 		}
@@ -173,7 +220,7 @@ async function installAndroid(release: AndroidRelease): Promise<void> {
 			progress = payload;
 			if (payload >= 100) status = 'installing';
 		});
-		await invoke('plugin:apk-installer|download_and_install', { url: release.url });
+		await invoke('apk_download_and_install', { url: release.url });
 		status = 'ready'; // the system installer is open; this app is replaced when the user confirms
 	} catch (e) {
 		const msg = e instanceof Error ? e.message : String(e);
@@ -233,6 +280,21 @@ async function backgroundRun(): Promise<void> {
 	}
 }
 
+async function openReleasePage(url = releaseUrl): Promise<void> {
+	if (!isSpotibaiGithubUrl(url)) return;
+	if (!inTauri()) {
+		window.open(url, '_blank', 'noreferrer');
+		return;
+	}
+	try {
+		const { invoke } = await import('@tauri-apps/api/core');
+		await invoke('open_release_url', { url });
+	} catch (e) {
+		status = 'error';
+		error = e instanceof Error ? e.message : String(e);
+	}
+}
+
 export const updater = {
 	get supported() {
 		return isDesktop() || isAndroid();
@@ -240,6 +302,10 @@ export const updater = {
 	get notes() {
 		return notes;
 	},
+	get releaseUrl() {
+		return releaseUrl;
+	},
+	openReleasePage,
 	/** Android: the launch-time "update available" modal. */
 	get promptOpen() {
 		return promptOpen;

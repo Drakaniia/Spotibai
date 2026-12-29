@@ -1,4 +1,3 @@
-#[cfg(target_os = "android")]
 mod apk_installer;
 mod auth;
 mod downloads;
@@ -1248,6 +1247,33 @@ async fn generate_integrity_token(
         .map_err(|e| e.to_string())
 }
 
+#[tauri::command]
+async fn apk_download_and_install(app: tauri::AppHandle, url: String) -> Result<(), String> {
+    apk_installer::download_and_install(app, url).await
+}
+
+fn is_spotibai_github_url(raw: &str) -> bool {
+    let Ok(parsed) = url::Url::parse(raw) else {
+        return false;
+    };
+    parsed.scheme() == "https"
+        && parsed.host_str() == Some("github.com")
+        && parsed.username().is_empty()
+        && parsed.password().is_none()
+        && parsed.path().starts_with("/Drakaniia/Spotibai/")
+}
+
+#[tauri::command]
+fn open_release_url(app: tauri::AppHandle, url: String) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    if !is_spotibai_github_url(&url) {
+        return Err("Only Spotibai GitHub links can be opened here.".into());
+    }
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|_| "Could not open GitHub.".into())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default().plugin(
@@ -1441,6 +1467,8 @@ pub fn run() {
             cast_connect,
             cast_disconnect,
             cast_set_volume,
+            apk_download_and_install,
+            open_release_url,
             recognize_audio,
             recognize_history,
             recognize_clear_history,
