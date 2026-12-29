@@ -282,4 +282,103 @@ describe("LibraryState", () => {
     expect(lib.isLiked("abc123")).toBe(false);
     expect(lib.isLiked("other")).toBe(true);
   });
+
+  it("toggles likes optimistically without refetching the library", async () => {
+    const snap: LibrarySnapshot = {
+      isRemote: true,
+      likedSongs: [],
+      savedAlbums: [],
+      savedArtists: [],
+      savedPlaylists: [],
+      localPlaylists: [],
+    };
+    const listener: { cb?: (s: LibrarySnapshot) => void } = {};
+    mocks.api.onLibraryChanged.mockImplementation(async (cb) => {
+      listener.cb = cb;
+      return () => {};
+    });
+    mocks.api.getLibrary.mockResolvedValue(snap);
+
+    let resolveLike!: (v: boolean) => void;
+    mocks.api.toggleLike.mockImplementation(
+      () => new Promise<boolean>((r) => (resolveLike = r)),
+    );
+
+    const lib = new LibraryState();
+    await lib.init();
+    expect(lib.isLiked(TRACK.videoId)).toBe(false);
+
+    const pending = lib.toggleLike(TRACK);
+    expect(lib.isLiked(TRACK.videoId)).toBe(true);
+    expect(mocks.api.getLibrary).toHaveBeenCalledTimes(1);
+
+    // A stale server snapshot while in flight must not revert the optimistic like.
+    listener.cb?.(snap);
+    expect(lib.isLiked(TRACK.videoId)).toBe(true);
+
+    resolveLike(true);
+    await expect(pending).resolves.toBe(true);
+    expect(lib.isLiked(TRACK.videoId)).toBe(true);
+    expect(mocks.api.getLibrary).toHaveBeenCalledTimes(1);
+  });
+
+  it("rolls back optimistic like on error", async () => {
+    const snap: LibrarySnapshot = {
+      isRemote: true,
+      likedSongs: [],
+      savedAlbums: [],
+      savedArtists: [],
+      savedPlaylists: [],
+      localPlaylists: [],
+    };
+    mocks.api.onLibraryChanged.mockResolvedValue(() => {});
+    mocks.api.getLibrary.mockResolvedValue(snap);
+    mocks.api.toggleLike.mockRejectedValue(new Error("offline"));
+
+    const lib = new LibraryState();
+    await lib.init();
+
+    const pending = lib.toggleLike(TRACK);
+    expect(lib.isLiked(TRACK.videoId)).toBe(true);
+
+    await expect(pending).rejects.toThrow("offline");
+    expect(lib.isLiked(TRACK.videoId)).toBe(false);
+  });
+
+  it("serializes rapid toggles for the same track", async () => {
+    const snap: LibrarySnapshot = {
+      isRemote: true,
+      likedSongs: [],
+      savedAlbums: [],
+      savedArtists: [],
+      savedPlaylists: [],
+      localPlaylists: [],
+    };
+    mocks.api.onLibraryChanged.mockResolvedValue(() => {});
+    mocks.api.getLibrary.mockResolvedValue(snap);
+
+    const resolvers: Array<(v: boolean) => void> = [];
+    mocks.api.toggleLike.mockImplementation(
+      () => new Promise<boolean>((r) => resolvers.push(r)),
+    );
+
+    const lib = new LibraryState();
+    await lib.init();
+
+    const first = lib.toggleLike(TRACK);
+    expect(lib.isLiked(TRACK.videoId)).toBe(true);
+    const second = lib.toggleLike(TRACK);
+    expect(lib.isLiked(TRACK.videoId)).toBe(false);
+    expect(mocks.api.toggleLike).toHaveBeenCalledTimes(1);
+
+    resolvers[0]!(true);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(mocks.api.toggleLike).toHaveBeenCalledTimes(2);
+
+    resolvers[1]!(false);
+    await expect(first).resolves.toBe(false);
+    await expect(second).resolves.toBe(false);
+    expect(lib.isLiked(TRACK.videoId)).toBe(false);
+  });
 });

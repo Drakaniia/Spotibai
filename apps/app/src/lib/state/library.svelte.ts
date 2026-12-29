@@ -20,22 +20,50 @@ function sameId(a: string, b: string): boolean {
 }
 
 export class LibraryState {
-  snapshot = $state<LibrarySnapshot>(
-    cacheGet<LibrarySnapshot>("library", { persist: true })?.data ?? EMPTY,
-  );
-  loaded = $state(
-    cacheGet<LibrarySnapshot>("library", { persist: true }) !== null,
-  );
+  #serverSnapshot: LibrarySnapshot;
+  snapshot = $state<LibrarySnapshot>(EMPTY);
+  loaded = $state(false);
   refreshing = $state(false);
   error = $state<string | null>(null);
   #listening = false;
+  #pendingLikes = new Map<string, { liked: boolean; track: Track }>();
+  #likeLoops = new Map<string, Promise<boolean>>();
   #likedIds = $derived(
     new Set(this.snapshot.likedSongs.map((track) => track.videoId)),
   );
 
+  constructor() {
+    const cached = cacheGet<LibrarySnapshot>("library", { persist: true });
+    this.#serverSnapshot = cached?.data ?? EMPTY;
+    this.snapshot = this.#serverSnapshot;
+    this.loaded = cached !== null;
+  }
+
   #setSnapshot(snap: LibrarySnapshot) {
-    this.snapshot = snap;
-    cacheSet("library", snap, { persist: true });
+    this.#serverSnapshot = snap;
+    this.snapshot = this.#withPendingLikes(snap);
+    cacheSet("library", this.#serverSnapshot, { persist: true });
+  }
+
+  #applyLike(
+    snap: LibrarySnapshot,
+    track: Track,
+    liked: boolean,
+  ): LibrarySnapshot {
+    const rest = snap.likedSongs.filter((t) => t.videoId !== track.videoId);
+    return { ...snap, likedSongs: liked ? [track, ...rest] : rest };
+  }
+
+  #withPendingLikes(snap: LibrarySnapshot): LibrarySnapshot {
+    if (this.#pendingLikes.size === 0) return snap;
+    const rest = snap.likedSongs.filter(
+      (t) => !this.#pendingLikes.has(t.videoId),
+    );
+    const added: Track[] = [];
+    for (const entry of this.#pendingLikes.values()) {
+      if (entry.liked) added.unshift(entry.track);
+    }
+    return { ...snap, likedSongs: [...added, ...rest] };
   }
 
   async init() {
@@ -92,10 +120,62 @@ export class LibraryState {
     return list.some((i) => sameId(i.id, id));
   }
 
-  async toggleLike(track: Track): Promise<boolean> {
-    const liked = await api.toggleLike(track);
-    await this.refresh();
-    return liked;
+  toggleLike(track: Track): Promise<boolean> {
+    const id = track.videoId;
+    const nextLiked = !this.#likedIds.has(id);
+    this.#pendingLikes.set(id, { liked: nextLiked, track });
+    this.snapshot = this.#withPendingLikes(this.#serverSnapshot);
+
+    const existing = this.#likeLoops.get(id);
+    if (existing) return existing;
+
+    const loop = (async () => {
+      let lastLiked = nextLiked;
+      try {
+        while (true) {
+          const target = this.#pendingLikes.get(id);
+          if (!target) return lastLiked;
+          const desired = target.liked;
+          const serverLiked = this.#serverSnapshot.likedSongs.some(
+            (t) => t.videoId === id,
+          );
+          if (serverLiked === desired) {
+            this.#pendingLikes.delete(id);
+            this.snapshot = this.#withPendingLikes(this.#serverSnapshot);
+            return desired;
+          }
+          const liked = await api.toggleLike(target.track);
+          lastLiked = liked;
+          const alreadySynced =
+            this.#serverSnapshot.likedSongs.some((t) => t.videoId === id) ===
+            liked;
+          if (!alreadySynced) {
+            this.#serverSnapshot = this.#applyLike(
+              this.#serverSnapshot,
+              target.track,
+              liked,
+            );
+          }
+          if (this.#pendingLikes.get(id)?.liked === desired) {
+            this.#pendingLikes.delete(id);
+            if (alreadySynced) {
+              this.snapshot = this.#withPendingLikes(this.#serverSnapshot);
+            } else {
+              this.#setSnapshot(this.#serverSnapshot);
+            }
+            return liked;
+          }
+        }
+      } catch (err) {
+        this.#pendingLikes.delete(id);
+        this.snapshot = this.#withPendingLikes(this.#serverSnapshot);
+        throw err;
+      } finally {
+        this.#likeLoops.delete(id);
+      }
+    })();
+    this.#likeLoops.set(id, loop);
+    return loop;
   }
 
   async toggleSave(item: SavedItem): Promise<boolean> {
