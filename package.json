@@ -4,16 +4,22 @@
   "license": "GPL-3.0-or-later",
   "packageManager": "pnpm@12.3.4",
   "scripts": {
-    "dev": "pnpm --filter spotibai dev",
-    "build": "pnpm --filter spotibai build",
-    "preview": "pnpm --filter spotibai preview",
-    "check": "pnpm --filter spotibai check",
-    "test": "pnpm --filter spotibai test",
-    "tauri": "pnpm --filter spotibai tauri",
+    "dev": "pnpm --filter spotibai-ytm dev",
+    "build": "pnpm --filter spotibai-ytm build",
+    "preview": "pnpm --filter spotibai-ytm preview",
+    "check": "pnpm --filter spotibai-ytm check",
+    "test": "pnpm --filter spotibai-ytm test",
+    "tauri": "pnpm --filter spotibai-ytm tauri",
+    "ytm:dev": "pnpm --filter spotibai-ytm dev",
+    "ytm:build": "pnpm --filter spotibai-ytm build",
+    "ytm:preview": "pnpm --filter spotibai-ytm preview",
+    "ytm:check": "pnpm --filter spotibai-ytm check",
+    "ytm:test": "pnpm --filter spotibai-ytm test",
+    "ytm:tauri": "pnpm --filter spotibai-ytm tauri",
     "website:dev": "pnpm --filter spotibai-website dev",
     "website:build": "pnpm --filter spotibai-website build",
     "website:check": "pnpm --filter spotibai-website check",
-    "sput:build": "pnpm --filter sput build",
-    "sput:check": "pnpm --filter sput check"
+    "spotify:build": "pnpm --filter spotibai-spotify build",
+    "spotify:check": "pnpm --filter spotibai-spotify check"
   }
 }

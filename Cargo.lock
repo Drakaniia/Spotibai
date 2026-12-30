@@ -4353,28 +4353,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "spotibai"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "reqwest 0.12.28",
- "serde",
- "serde_json",
- "spotibai-core",
- "tauri",
- "tauri-build",
- "tauri-plugin-deep-link",
- "tauri-plugin-opener",
- "tauri-plugin-process",
- "tauri-plugin-spotibai-player",
- "tauri-plugin-spotibai-secure-store",
- "tauri-plugin-updater",
- "tokio",
- "url",
- "window-vibrancy 0.9.0",
-]
-
-[[package]]
 name = "spotibai-core"
 version = "0.1.0"
 dependencies = [
@@ -4418,7 +4396,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "sput"
+name = "spotibai-spotify"
 version = "0.1.0"
 dependencies = [
  "adblock",
@@ -4436,6 +4414,28 @@ dependencies = [
  "url",
  "webview2-com",
  "windows",
+]
+
+[[package]]
+name = "spotibai-ytm"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "reqwest 0.12.28",
+ "serde",
+ "serde_json",
+ "spotibai-core",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-deep-link",
+ "tauri-plugin-opener",
+ "tauri-plugin-process",
+ "tauri-plugin-spotibai-player",
+ "tauri-plugin-spotibai-secure-store",
+ "tauri-plugin-updater",
+ "tokio",
+ "url",
+ "window-vibrancy 0.9.0",
 ]
 
 [[package]]
