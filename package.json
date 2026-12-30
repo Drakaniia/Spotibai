@@ -12,6 +12,8 @@
     "tauri": "pnpm --filter spotibai tauri",
     "website:dev": "pnpm --filter spotibai-website dev",
     "website:build": "pnpm --filter spotibai-website build",
-    "website:check": "pnpm --filter spotibai-website check"
+    "website:check": "pnpm --filter spotibai-website check",
+    "sput:build": "pnpm --filter sput build",
+    "sput:check": "pnpm --filter sput check"
   }
 }

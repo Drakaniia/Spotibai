@@ -184,6 +184,24 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(vite@8.4.1(jiti@2.7.0))
 
+  apps/sput:
+    devDependencies:
+      "@sveltejs/vite-plugin-svelte":
+        specifier: ^7.3.3
+        version: 7.3.3(svelte@5.60.2)(vite@8.4.1)
+      svelte:
+        specifier: ^5.60.2
+        version: 5.60.2
+      svelte-check:
+        specifier: ^4.7.9
+        version: 4.7.9(picomatch@4.0.7)(svelte@5.60.2)(typescript@6.0.3)
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vite:
+        specifier: ^8.4.1
+        version: 8.4.1(jiti@2.7.0)
+
   apps/website:
     devDependencies:
       "@fontsource-variable/dm-sans":

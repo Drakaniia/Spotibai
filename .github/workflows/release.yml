@@ -196,9 +196,18 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: Swatinem/rust-cache@v2
+
+      - run: pnpm install --frozen-lockfile
 
       - name: Sync version from tag
         shell: bash
@@ -212,13 +221,45 @@ jobs:
             fs.writeFileSync(p, JSON.stringify(j, null, 2) + "\n");
           ' "$VER"
 
-      - name: Build standalone sput.exe
-        run: cargo build --release -p sput --features tauri/custom-protocol
+      # Signs Windows binary/installers only when certificate secrets exist.
+      - name: Import Windows code-signing certificate
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrEmpty($env:WINDOWS_CERTIFICATE)) {
+            Write-Host "WINDOWS_CERTIFICATE not set; building unsigned."
+            return
+          }
+          $pfxPath = Join-Path $env:RUNNER_TEMP "release.pfx"
+          try {
+            [System.IO.File]::WriteAllBytes($pfxPath, [System.Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
+            $password = ConvertTo-SecureString -String $env:WINDOWS_CERTIFICATE_PASSWORD -Force -AsPlainText
+            $imported = Import-PfxCertificate -FilePath $pfxPath -CertStoreLocation "Cert:\CurrentUser\My" -Password $password
+            $cert = $imported | Where-Object { $_.HasPrivateKey } | Select-Object -First 1
+            if (-not $cert) {
+              throw "Imported PFX does not contain a certificate with a private key."
+            }
+            $configPath = "apps/sput/src-tauri/tauri.conf.json"
+            $cfg = Get-Content -Raw $configPath | ConvertFrom-Json
+            $cfg.bundle.windows | Add-Member -NotePropertyName certificateThumbprint -NotePropertyValue $cert.Thumbprint -Force
+            $cfg | ConvertTo-Json -Depth 20 | Set-Content -Path $configPath -Encoding utf8NoBOM
+          } finally {
+            Remove-Item -Path $pfxPath -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Build sput installers and standalone executable
+        working-directory: apps/sput
+        run: ..\app\node_modules\.bin\tauri.cmd build
 
       - uses: softprops/action-gh-release@v2
         with:
           draft: true
-          files: target/release/sput.exe
+          files: |
+            target/release/sput.exe
+            target/release/bundle/nsis/*.exe
+            target/release/bundle/msi/*.msi
 
   sput-android:
     needs: create-release
