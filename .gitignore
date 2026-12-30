@@ -7,6 +7,8 @@ apps/app/src-tauri/gen/android/keystore.properties
 *.jks
 *.keystore
 dist/
+!apps/sput/dist/
 !research/spikes/m0-android/dist/
+!apps/sput/dist/
 plugins/*/android/.tauri/
 .env
