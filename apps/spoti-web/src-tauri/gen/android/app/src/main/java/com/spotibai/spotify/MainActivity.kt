@@ -34,6 +34,7 @@ private const val LOCAL_AUDIO_PREFIX = "https://open.spotify.com/__spotibai_audi
 class MainActivity : TauriActivity() {
   @Volatile
   private var currentPageUrl: String = SPOTIFY_HOME_URL
+  private var appWebView: RustWebView? = null
   private var serviceWorkerInstalled = false
   private val noopMp4: ByteArray by lazy { AdblockBridge.getNoopMedia(AdblockBridge.ACTION_REDIRECT_MP4) }
   private val noopMp3: ByteArray by lazy { AdblockBridge.getNoopMedia(AdblockBridge.ACTION_REDIRECT_MP3) }
@@ -48,12 +49,19 @@ class MainActivity : TauriActivity() {
       isAppearanceLightNavigationBars = false
     }
 
-    // Lock down hardware and gesture Back so users cannot navigate history or exit via Back.
+    // Handle hardware/gesture Back by closing open overlays first, then navigating WebView history.
     onBackPressedDispatcher.addCallback(
       this,
       object : OnBackPressedCallback(true) {
         override fun handleOnBackPressed() {
-          // Intentionally no-op
+          val webView = appWebView ?: return
+          webView.evaluateJavascript(
+            "(function(){try{return Boolean(window.__spotibaiHandleBack && window.__spotibaiHandleBack());}catch(_){return false;}})()",
+          ) { result ->
+            if (result != "true" && webView.canGoBack()) {
+              webView.goBack()
+            }
+          }
         }
       },
     )
@@ -68,6 +76,7 @@ class MainActivity : TauriActivity() {
   }
 
   private fun configureWebView(webView: RustWebView) {
+    appWebView = webView
     webView.setBackgroundColor(Color.BLACK)
     ViewCompat.setOnApplyWindowInsetsListener(webView) { v, insets ->
       val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
