@@ -268,7 +268,7 @@ jobs:
 
       - name: Build sput APK
         working-directory: apps/sput
-        run: pnpm exec tauri android build --apk
+        run: ../app/node_modules/.bin/tauri android build --apk
 
       - uses: softprops/action-gh-release@v2
         with:
