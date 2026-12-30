@@ -1,0 +1,61 @@
+@font-face {
+  font-family: "Spotibai DM Sans";
+  src: url("@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2")
+    format("woff2");
+  font-weight: 100 1000;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --spotibai-font: "Spotibai DM Sans", "Segoe UI", system-ui, sans-serif;
+  --spotibai-base: #11100f;
+  --spotibai-panel: #191615;
+  --spotibai-panel-elevated: #211d1b;
+  --spotibai-primary: #f6ede9;
+  --spotibai-secondary: rgb(246 237 233 / 0.62);
+  --spotibai-tertiary: rgb(246 237 233 / 0.44);
+  --spotibai-quinary: rgb(246 237 233 / 0.06);
+  --spotibai-quaternary: rgb(246 237 233 / 0.11);
+  --spotibai-line: rgb(246 237 233 / 0.09);
+  --spotibai-line-strong: rgb(246 237 233 / 0.16);
+  --spotibai-green: #1ed760;
+  --spotibai-green-bright: #47e481;
+  --spotibai-green-ink: #07190e;
+  --spotibai-glass: rgb(32 28 26 / 0.82);
+  --spotibai-bar-glass: rgb(21 18 16 / 0.84);
+  --spotibai-header-glass: rgb(23 20 18 / 0.86);
+  --spotibai-sidebar-glass: rgb(17 16 15 / 0.72);
+  --spotibai-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --spotibai-dock: 0px;
+  --spotibai-art: none;
+  --spotibai-header: 44px;
+  --spotibai-player-h: 78px;
+}
+
+body:has(#global-nav-bar) {
+  min-width: 0 !important;
+  min-height: 0 !important;
+  background: var(--spotibai-base) !important;
+  color: var(--spotibai-primary);
+}
+#main,
+.Root,
+.Root > div:has(> #main-view) {
+  --panel-gap: 0px !important;
+  --global-nav-bar-height: var(--spotibai-header) !important;
+  font-family: var(--spotibai-font);
+  background: var(--spotibai-base) !important;
+  color: var(--spotibai-primary);
+}
+:is(
+    #main-view,
+    #global-nav-bar,
+    #Desktop_LeftSidebar_Id,
+    [data-testid="now-playing-bar"],
+    #Desktop_PanelContainer_Id
+  )
+  :is([data-encore-id="text"], button, input, h1, h2, h3) {
+  font-family: var(--spotibai-font) !important;
+}
+

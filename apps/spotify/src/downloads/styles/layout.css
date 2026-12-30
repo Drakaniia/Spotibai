@@ -1,0 +1,699 @@
+/* ---- Flush Left Sidebar (apps/ytm style) + Preserved Spotify LibraryX ---- */
+#Desktop_LeftSidebar_Id,
+.Root__nav-bar {
+  border-radius: 0 !important;
+  background: var(--spotibai-sidebar-glass) !important;
+  border-right: 1px solid var(--spotibai-line) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(1.4);
+  backdrop-filter: blur(28px) saturate(1.4);
+  min-width: 0 !important;
+}
+#Desktop_LeftSidebar_Id > nav {
+  min-height: 0;
+  flex-direction: column;
+}
+#spotibai-navigation {
+  flex: none;
+  container-type: inline-size;
+}
+#Desktop_LeftSidebar_Id > nav > div:not(#spotibai-navigation),
+#Desktop_LeftSidebar_Id .YourLibraryX {
+  background: transparent !important;
+  min-height: 0 !important;
+}
+#Desktop_LeftSidebar_Id header {
+  padding-block: 8px 6px;
+}
+#Desktop_LeftSidebar_Id header h1 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--spotibai-secondary);
+}
+#Desktop_LeftSidebar_Id header button:hover {
+  background: var(--spotibai-quinary) !important;
+  color: var(--spotibai-primary) !important;
+}
+#Desktop_LeftSidebar_Id section {
+  background: var(--spotibai-quinary);
+  border: 1px solid var(--spotibai-line);
+  border-radius: 10px;
+}
+#Desktop_LeftSidebar_Id [role="row"] {
+  border-radius: 8px;
+  transition: background-color 120ms var(--spotibai-ease);
+}
+#Desktop_LeftSidebar_Id [role="row"]:hover {
+  background: var(--spotibai-quinary) !important;
+}
+#Desktop_LeftSidebar_Id [data-testid="LayoutResizer__resize-bar"] {
+  opacity: 0;
+  transition: opacity 150ms var(--spotibai-ease), background-color 150ms var(--spotibai-ease);
+}
+#Desktop_LeftSidebar_Id [data-testid="LayoutResizer__resize-bar"]:hover {
+  opacity: 1;
+  background: rgb(30 215 96 / 0.35) !important;
+}
+
+/* ---- Subtle Rounded Inset Main View & Right Panel (Hybrid) ---- */
+#main-view,
+.Root__main-view {
+  border-radius: 12px !important;
+  background: var(--spotibai-panel) !important;
+  min-width: 0 !important;
+}
+@media (min-width: 800px) {
+  #main-view {
+    margin: 8px 8px 8px 8px !important;
+    border: 1px solid var(--spotibai-line) !important;
+    box-shadow: 0 2px 16px rgb(0 0 0 / 0.22);
+  }
+  .Root > div > div:has(> #Desktop_PanelContainer_Id),
+  #Desktop_PanelContainer_Id {
+    background: transparent !important;
+  }
+  #Desktop_PanelContainer_Id {
+    margin: 8px 8px 8px 0 !important;
+    border-radius: 12px !important;
+    border: 1px solid var(--spotibai-line) !important;
+    background: var(--spotibai-panel) !important;
+    overflow: hidden;
+  }
+  .Root > div > div[data-spotibai-rail] #Desktop_PanelContainer_Id {
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+}
+#main-view {
+  isolation: isolate;
+  background: linear-gradient(155deg, #25201e, #161413 360px) !important;
+}
+#main-view::before,
+#spotibai-downloads-host[data-open="true"] .dl-scroll::before,
+[data-testid="now-playing-bar"]::before,
+#spotibai-downloads-host .mini-player::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--spotibai-art) center 40% / cover no-repeat;
+  filter: blur(56px) saturate(1.35);
+  opacity: 0.22;
+  mask-image: linear-gradient(black, transparent);
+  max-height: 380px;
+  clip-path: inset(0 round 12px);
+  pointer-events: none;
+}
+#main-view div[style*="background-color"]:has(~ [data-testid="home-page"]) {
+  mask-image: linear-gradient(#0006, transparent);
+}
+#main-view [data-testid="component-shelf"] h2 {
+  font: 650 21px/1.25 var(--spotibai-font);
+  letter-spacing: -0.03em;
+  color: var(--spotibai-primary);
+}
+#main-view [data-testid="tracklist-row"] {
+  border-radius: 8px;
+  transition: background-color 120ms var(--spotibai-ease);
+}
+#main-view [data-testid="tracklist-row"]:hover {
+  background: var(--spotibai-quinary) !important;
+}
+#main-view [data-testid="tracklist-row"] button[aria-checked="true"] {
+  opacity: 1 !important;
+  color: var(--spotibai-green) !important;
+}
+#main-view [data-testid="card-image"]:not([src*="ab676161"]) {
+  border-radius: 8px;
+}
+#main-view [data-testid="play-button"] > span {
+  background: var(--spotibai-green) !important;
+  color: var(--spotibai-green-ink) !important;
+}
+#main-view [data-testid="footer-div"] {
+  display: none;
+}
+
+/* Warm scrollbar styling inside Spotify panels */
+:is(#main-view, #Desktop_LeftSidebar_Id, #Desktop_PanelContainer_Id) ::-webkit-scrollbar-thumb {
+  background: rgb(246 237 233 / 0.14);
+  border-radius: 999px;
+}
+:is(#main-view, #Desktop_LeftSidebar_Id, #Desktop_PanelContainer_Id) ::-webkit-scrollbar-thumb:hover {
+  background: rgb(246 237 233 / 0.24);
+}
+
+/* ---- Flush Docked 78px Bottom Player Bar (apps/ytm style + Spotify green) ---- */
+.Root > div > div:has(> [data-testid="now-playing-bar"]) {
+  background: transparent !important;
+  margin: 0 !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+}
+.Root
+  > div
+  > div:has(> [data-testid="now-playing-bar"] [data-testid="signup-bar"]):not(
+    :has([data-testid="context-item-info"])
+  ) {
+  display: none !important;
+}
+[data-testid="now-playing-bar"] {
+  position: relative;
+}
+[data-testid="now-playing-bar"],
+#spotibai-downloads-host .mini-player {
+  isolation: isolate;
+  background: var(--spotibai-bar-glass) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(1.4);
+  backdrop-filter: blur(28px) saturate(1.4);
+  margin-inline: 0;
+  max-width: none;
+  border-radius: 0 !important;
+  border: 0;
+  border-top: 1px solid var(--spotibai-line);
+  box-shadow: none;
+  box-sizing: border-box;
+  min-width: 0 !important;
+  padding-inline: 16px;
+}
+@media (min-width: 800px) {
+  [data-testid="now-playing-bar"],
+  #spotibai-downloads-host .mini-player {
+    height: var(--spotibai-player-h) !important;
+  }
+  [data-testid="now-playing-bar"] [data-npb-layer] {
+    height: 100% !important;
+  }
+}
+[data-testid="now-playing-bar"]::before,
+#spotibai-downloads-host .mini-player::before {
+  filter: blur(24px) saturate(1.4);
+  mask-image: linear-gradient(95deg, black, transparent 70%);
+  clip-path: none;
+  opacity: 0.22;
+}
+[data-testid="now-playing-bar"] img {
+  border-radius: 6px;
+}
+@media (min-width: 800px) {
+  [data-testid="now-playing-bar"]
+    [data-npb-layer]
+    > div:first-child:empty::before {
+    content: "Nothing playing";
+    display: flex;
+    align-items: center;
+    height: 44px;
+    color: var(--spotibai-tertiary);
+    font: 500 13px/18px var(--spotibai-font);
+    padding-left: 56px;
+    background: left center / 44px 44px no-repeat
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Crect width='44' height='44' rx='6' fill='%23f6ede9' fill-opacity='.06'/%3E%3Cg fill='none' stroke='%23f6ede9' stroke-opacity='.45' stroke-width='1.5'%3E%3Ccircle cx='22' cy='22' r='10'/%3E%3Ccircle cx='22' cy='22' r='3'/%3E%3Cpath d='M16 22a6 6 0 016-6'/%3E%3C/g%3E%3C/svg%3E");
+  }
+}
+[data-testid="now-playing-bar"]
+  [data-testid="control-button-playpause"]:not([data-spotibai-icon])
+  > span {
+  background: var(--spotibai-green) !important;
+  color: var(--spotibai-green-ink) !important;
+  transition: transform 140ms var(--spotibai-ease), filter 140ms var(--spotibai-ease);
+}
+[data-testid="now-playing-bar"]
+  [data-testid="control-button-playpause"]:not([data-spotibai-icon]):hover
+  > span {
+  filter: brightness(1.08);
+  transform: scale(1.04);
+}
+
+/* ---- Spotibai Fullscreen-Matched Player Bar Icons, Animated Heart & Wavy Play/Pause ---- */
+[data-testid="now-playing-bar"] [data-testid="player-controls"],
+[data-testid="now-playing-bar"] [data-testid="player-controls"] > div {
+  overflow: visible !important;
+}
+[data-testid="now-playing-bar"] button[data-spotibai-icon] {
+  position: relative !important;
+  display: inline-grid !important;
+  place-items: center !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  overflow: visible !important;
+  transition: background-color 140ms ease, transform 120ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+[data-testid="now-playing-bar"]
+  button[data-spotibai-icon]
+  > :not([data-spotibai-bar-icon]) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+[data-testid="now-playing-bar"] button[data-spotibai-icon] > [data-spotibai-bar-icon] {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  transition: color 150ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Animated Heart (replaces Spotify's old + / checkmark button) */
+[data-testid="now-playing-bar"] button[data-spotibai-icon="like"] {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  margin-inline: 4px 0 !important;
+  background: rgb(246 237 233 / 0.08) !important;
+}
+[data-testid="now-playing-bar"] button[data-spotibai-icon="like"]:hover {
+  background: rgb(246 237 233 / 0.16) !important;
+}
+[data-testid="now-playing-bar"] button[data-spotibai-icon="like"]:active {
+  transform: scale(0.88) !important;
+}
+[data-testid="now-playing-bar"]
+  button[data-spotibai-icon="like"][data-spotibai-liked="true"] {
+  background: rgb(30 215 96 / 0.12) !important;
+}
+[data-testid="now-playing-bar"]
+  button[data-spotibai-icon="like"][data-spotibai-liked="true"]:hover {
+  background: rgb(30 215 96 / 0.2) !important;
+}
+[data-testid="now-playing-bar"]
+  button[data-spotibai-icon="like"]
+  > [data-spotibai-bar-icon="like"] {
+  color: var(--spotibai-secondary);
+}
+[data-testid="now-playing-bar"]
+  button[data-spotibai-icon="like"]:hover
+  > [data-spotibai-bar-icon="like"] {
+  color: var(--spotibai-primary);
+}
+[data-testid="now-playing-bar"]
+  button[data-spotibai-icon="like"][data-spotibai-liked="true"]
+  > [data-spotibai-bar-icon="like"] {
+  color: var(--spotibai-green);
+}
+[data-testid="now-playing-bar"] .spotibai-heart-svg {
+  width: 17px;
+  height: 17px;
+  fill: transparent;
+  transition: fill 200ms ease, filter 200ms ease;
+}
+[data-testid="now-playing-bar"]
+  button[data-spotibai-icon="like"][data-spotibai-liked="true"]
+  .spotibai-heart-svg {
+  fill: currentColor;
+  filter: drop-shadow(0 0 8px rgb(30 215 96 / 0.42));
+}
+[data-testid="now-playing-bar"] .spotibai-heart-ring {
+  position: absolute;
+  inset: 2px;
+  border-radius: 999px;
+  border: 1.5px solid var(--spotibai-green);
+  opacity: 0;
+  transform: scale(0.5);
+  pointer-events: none;
+}
+[data-testid="now-playing-bar"] .spotibai-heart-sparks {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  color: var(--spotibai-green);
+  opacity: 0;
+  transform: scale(0.55);
+  pointer-events: none;
+}
+[data-testid="now-playing-bar"]
+  button[data-spotibai-icon="like"][data-spotibai-burst="like"]
+  .spotibai-heart-svg {
+  animation: spotibai-heart-pop 460ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-testid="now-playing-bar"]
+  button[data-spotibai-icon="like"][data-spotibai-burst="like"]
+  .spotibai-heart-ring {
+  animation: spotibai-heart-ring 480ms ease-out;
+}
+[data-testid="now-playing-bar"]
+  button[data-spotibai-icon="like"][data-spotibai-burst="like"]
+  .spotibai-heart-sparks {
+  animation: spotibai-heart-sparks 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-testid="now-playing-bar"]
+  button[data-spotibai-icon="like"][data-spotibai-burst="unlike"]
+  .spotibai-heart-svg {
+  animation: spotibai-heart-unpop 260ms ease-out;
+}
+@keyframes spotibai-heart-pop {
+  0% {
+    transform: scale(0.55);
+  }
+  42% {
+    transform: scale(1.3);
+  }
+  70% {
+    transform: scale(0.9);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes spotibai-heart-unpop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(0.76);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes spotibai-heart-ring {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.55);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+@keyframes spotibai-heart-sparks {
+  0% {
+    opacity: 0;
+    transform: scale(0.55) rotate(-14deg);
+  }
+  30% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.22) rotate(12deg);
+  }
+}
+
+/* Shuffle & Repeat (matching FullscreenPlayer Lucide toggles) */
+[data-testid="now-playing-bar"] button[data-spotibai-icon="shuffle"],
+[data-testid="now-playing-bar"] button[data-spotibai-icon="repeat"] {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  background: transparent !important;
+}
+[data-testid="now-playing-bar"] button[data-spotibai-icon="shuffle"]:hover,
+[data-testid="now-playing-bar"] button[data-spotibai-icon="repeat"]:hover {
+  background: rgb(246 237 233 / 0.08) !important;
+}
+[data-testid="now-playing-bar"] button[data-spotibai-icon="shuffle"]:active,
+[data-testid="now-playing-bar"] button[data-spotibai-icon="repeat"]:active {
+  transform: scale(0.9) !important;
+}
+[data-testid="now-playing-bar"]
+  button[data-spotibai-icon="shuffle"]
+  > [data-spotibai-bar-icon],
+[data-testid="now-playing-bar"]
+  button[data-spotibai-icon="repeat"]
+  > [data-spotibai-bar-icon] {
+  color: var(--spotibai-tertiary);
+}
+[data-testid="now-playing-bar"]
+  button[data-spotibai-icon="shuffle"]:hover
+  > [data-spotibai-bar-icon],
+[data-testid="now-playing-bar"]
+  button[data-spotibai-icon="repeat"]:hover
+  > [data-spotibai-bar-icon] {
+  color: var(--spotibai-primary);
+}
+[data-testid="now-playing-bar"]
+  button[data-spotibai-icon="shuffle"][data-spotibai-active="true"]
+  > [data-spotibai-bar-icon],
+[data-testid="now-playing-bar"]
+  button[data-spotibai-icon="repeat"][data-spotibai-active="true"]
+  > [data-spotibai-bar-icon] {
+  color: var(--spotibai-green);
+}
+[data-testid="now-playing-bar"] .spotibai-ctrl-svg {
+  width: 17px;
+  height: 17px;
+  display: block;
+}
+[data-testid="now-playing-bar"] .spotibai-smart-spark {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity 150ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-testid="now-playing-bar"]
+  button[data-spotibai-shuffle="smart"]
+  .spotibai-smart-spark {
+  opacity: 1;
+  transform: scale(1);
+}
+[data-testid="now-playing-bar"] .spotibai-rep-one {
+  display: none;
+}
+[data-testid="now-playing-bar"] button[data-spotibai-repeat="one"] .spotibai-rep-all {
+  display: none;
+}
+[data-testid="now-playing-bar"] button[data-spotibai-repeat="one"] .spotibai-rep-one {
+  display: block;
+}
+[data-testid="now-playing-bar"] button[data-spotibai-icon="shuffle"]::after,
+[data-testid="now-playing-bar"] button[data-spotibai-icon="repeat"]::after {
+  content: "" !important;
+  position: absolute !important;
+  left: 50% !important;
+  bottom: 1px !important;
+  transform: translateX(-50%) scale(0) !important;
+  width: 4px !important;
+  height: 4px !important;
+  border-radius: 999px !important;
+  background: var(--spotibai-green) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 150ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+[data-testid="now-playing-bar"]
+  button[data-spotibai-icon="shuffle"][data-spotibai-active="true"]::after,
+[data-testid="now-playing-bar"]
+  button[data-spotibai-icon="repeat"][data-spotibai-active="true"]::after {
+  opacity: 1 !important;
+  transform: translateX(-50%) scale(1) !important;
+}
+
+/* Skip Back / Skip Forward (matching FullscreenPlayer rounded filled Lucide skips) */
+[data-testid="now-playing-bar"] button[data-spotibai-icon="skip-back"],
+[data-testid="now-playing-bar"] button[data-spotibai-icon="skip-forward"] {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  background: transparent !important;
+}
+[data-testid="now-playing-bar"] button[data-spotibai-icon="skip-back"]:hover,
+[data-testid="now-playing-bar"] button[data-spotibai-icon="skip-forward"]:hover {
+  background: rgb(246 237 233 / 0.08) !important;
+}
+[data-testid="now-playing-bar"] button[data-spotibai-icon="skip-back"]:active {
+  transform: scale(0.9) translateX(-1px) !important;
+}
+[data-testid="now-playing-bar"] button[data-spotibai-icon="skip-forward"]:active {
+  transform: scale(0.9) translateX(1px) !important;
+}
+[data-testid="now-playing-bar"]
+  button[data-spotibai-icon="skip-back"]
+  > [data-spotibai-bar-icon],
+[data-testid="now-playing-bar"]
+  button[data-spotibai-icon="skip-forward"]
+  > [data-spotibai-bar-icon] {
+  color: var(--spotibai-primary);
+}
+[data-testid="now-playing-bar"] .spotibai-skip-svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+/* Wavy Rotating Play/Pause Button (matching FullscreenPlayer scalloped disc design) */
+[data-testid="now-playing-bar"] button[data-spotibai-icon="playpause"] {
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  background: transparent !important;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+[data-testid="now-playing-bar"]
+  button[data-spotibai-icon="playpause"]
+  > :not([data-spotibai-bar-icon]) {
+  background: transparent !important;
+}
+[data-testid="now-playing-bar"]
+  button[data-spotibai-icon="playpause"]
+  > [data-spotibai-bar-icon="playpause"] {
+  color: var(--spotibai-green);
+  filter: drop-shadow(0 4px 12px rgb(30 215 96 / 0.32));
+  transition: filter 180ms ease;
+}
+[data-testid="now-playing-bar"]
+  button[data-spotibai-icon="playpause"][data-spotibai-playing="true"]
+  > [data-spotibai-bar-icon="playpause"] {
+  filter: drop-shadow(0 4px 16px rgb(30 215 96 / 0.44));
+}
+[data-testid="now-playing-bar"] button[data-spotibai-icon="playpause"]:hover {
+  transform: scale(1.06) !important;
+}
+[data-testid="now-playing-bar"]
+  button[data-spotibai-icon="playpause"]:hover
+  > [data-spotibai-bar-icon="playpause"] {
+  filter: brightness(1.08) drop-shadow(0 6px 18px rgb(30 215 96 / 0.5));
+}
+[data-testid="now-playing-bar"] button[data-spotibai-icon="playpause"]:active {
+  transform: scale(0.92) !important;
+}
+[data-testid="now-playing-bar"] .spotibai-bar-disc {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: opacity 240ms ease, scale 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-testid="now-playing-bar"] .spotibai-bar-disc-round {
+  opacity: 1;
+  scale: 1;
+}
+[data-testid="now-playing-bar"] .spotibai-bar-disc-wavy {
+  opacity: 0;
+  scale: 0.9;
+  animation: spotibai-bar-turn 14s linear infinite paused;
+}
+[data-testid="now-playing-bar"]
+  button[data-spotibai-playing="true"]
+  .spotibai-bar-disc-round {
+  opacity: 0;
+  scale: 0.9;
+}
+[data-testid="now-playing-bar"]
+  button[data-spotibai-playing="true"]
+  .spotibai-bar-disc-wavy {
+  opacity: 1;
+  scale: 1;
+  animation-play-state: running;
+}
+@keyframes spotibai-bar-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+[data-testid="now-playing-bar"] .spotibai-bar-play-glyph {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  color: var(--spotibai-green-ink);
+  transition:
+    opacity 200ms ease,
+    scale 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    rotate 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-testid="now-playing-bar"] .spotibai-bar-play-glyph svg {
+  width: 17px;
+  height: 17px;
+  display: block;
+}
+[data-testid="now-playing-bar"] .spotibai-bar-glyph-play svg {
+  transform: translateX(1px);
+}
+[data-testid="now-playing-bar"] .spotibai-bar-glyph-pause {
+  opacity: 0;
+  scale: 0.58;
+  rotate: -36deg;
+}
+[data-testid="now-playing-bar"]
+  button[data-spotibai-playing="true"]
+  .spotibai-bar-glyph-play {
+  opacity: 0;
+  scale: 0.58;
+  rotate: -36deg;
+}
+[data-testid="now-playing-bar"]
+  button[data-spotibai-playing="true"]
+  .spotibai-bar-glyph-pause {
+  opacity: 1;
+  scale: 1;
+  rotate: 0deg;
+}
+[data-testid="now-playing-bar"] [data-testid="playback-progressbar"],
+[data-testid="now-playing-bar"] [data-testid="volume-bar"] {
+  --fg-color: var(--spotibai-green) !important;
+}
+body:has(#spotibai-downloads-host .mini-player) .Root > div:has(> #main-view) {
+  padding-bottom: calc(var(--spotibai-player-h) + var(--spotibai-dock)) !important;
+}
+body:has(#spotibai-downloads-host .mini-player)
+  .Root
+  > div
+  > div:has(> [data-testid="now-playing-bar"]) {
+  display: none !important;
+}
+
+/* ---- Context Menus (warm dark glass) ---- */
+[role="menu"] {
+  background: #221e1c !important;
+  border: 1px solid var(--spotibai-line-strong) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 12px 36px rgb(0 0 0 / 0.55) !important;
+}
+[role="menu"] [role="menuitem"] {
+  color: var(--spotibai-primary) !important;
+  border-radius: 6px !important;
+}
+[role="menu"] [role="menuitem"]:hover {
+  background: var(--spotibai-quaternary) !important;
+}
+
+/* Spotibai custom fullscreen trigger button in the bottom player bar */
+#spotibai-fullscreen-btn {
+  appearance: none;
+  border: 0;
+  margin: 0 0 0 4px;
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--spotibai-secondary);
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  cursor: pointer;
+  transition: background-color 120ms var(--spotibai-ease), color 120ms var(--spotibai-ease), transform 120ms var(--spotibai-ease);
+}
+#spotibai-fullscreen-btn:hover {
+  background: var(--spotibai-quinary);
+  color: var(--spotibai-primary);
+}
+#spotibai-fullscreen-btn:active {
+  transform: scale(0.92);
+}
+#spotibai-fullscreen-btn:focus-visible {
+  outline: 2px solid var(--spotibai-green);
+  outline-offset: 1px;
+}
+#spotibai-fullscreen-btn svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+/* Hide frameless window controls and keep Spotify's underlying pages inert while Spotibai fullscreen player is open */
+:root[data-spotibai-fullscreen] #spotibai-win-controls {
+  display: none !important;
+}
+:root[data-spotibai-fullscreen] :is(#main-view, #Desktop_LeftSidebar_Id, #Desktop_PanelContainer_Id, #global-nav-bar, [data-testid="now-playing-bar"]) {
+  pointer-events: none !important;
+}
+

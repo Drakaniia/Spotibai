@@ -1,0 +1,200 @@
+/* Hybrid shell grid: flush top bar + flush sidebar + flush docked bottom bar,
+   with subtle rounded inset main & right panels. */
+.Root > div:has(> #main-view) {
+  padding: 0 !important;
+  column-gap: 0 !important;
+  row-gap: 0 !important;
+  min-width: 0 !important;
+}
+
+/* ---- Flush 44px Hybrid Top Bar (Back/Forward + search pill | profile + window controls) ---- */
+#global-nav-bar {
+  position: relative;
+  z-index: 40;
+  margin: 0 !important;
+  padding: 0 calc(8px + var(--spotibai-controls-w, 0px)) 0 12px !important;
+  min-width: 0 !important;
+  height: var(--spotibai-header) !important;
+  background: var(--spotibai-header-glass) !important;
+  border-bottom: 1px solid var(--spotibai-line) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
+  box-sizing: border-box;
+  justify-content: space-between !important;
+  align-items: center !important;
+  gap: 10px;
+}
+#global-nav-bar > div:has(> a[href="/"]) {
+  width: auto !important;
+  padding: 0 !important;
+  flex: none !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+#global-nav-bar a[href="/"] {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 8px;
+  color: var(--spotibai-primary);
+  text-decoration: none;
+}
+/* On desktop with the sidebar mounted, Spotibai's wordmark lives at the top of the sidebar. */
+@media (min-width: 800px) {
+  body:has(#spotibai-navigation) #global-nav-bar a[href="/"] {
+    display: none !important;
+  }
+}
+#global-nav-bar a[href="/"] > svg {
+  display: none;
+}
+#global-nav-bar a[href="/"]::before {
+  content: "";
+  display: block;
+  width: 24px;
+  height: 24px;
+  background: center / contain no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231ed760'/%3E%3Cpath stroke='%2307190e' stroke-linecap='round' stroke-width='2.6' d='M6.8 14v4m4.6-9v14M16 6v20m4.6-16v12m4.6-9v6'/%3E%3C/svg%3E");
+}
+#global-nav-bar a[href="/"]::after {
+  content: "Spotibai";
+  font: 650 15px/1 var(--spotibai-font);
+  letter-spacing: -0.025em;
+}
+
+#spotibai-history-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+#spotibai-history-nav button {
+  appearance: none;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--spotibai-secondary);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 120ms var(--spotibai-ease), color 120ms var(--spotibai-ease), transform 120ms var(--spotibai-ease);
+}
+#spotibai-history-nav button:hover {
+  background: var(--spotibai-quinary);
+  color: var(--spotibai-primary);
+}
+#spotibai-history-nav button:active {
+  transform: scale(0.94);
+}
+#spotibai-history-nav button:focus-visible {
+  outline: 2px solid var(--spotibai-green);
+  outline-offset: 1px;
+}
+#spotibai-history-nav svg {
+  width: 17px;
+  height: 17px;
+  display: block;
+}
+
+body:has(#spotibai-navigation) #global-nav-bar [data-testid="home-button"],
+#global-nav-bar
+  div:has(> a[href="/download"])
+  > :is(button:not([data-testid]), div:empty),
+#global-nav-bar a[href="/download"],
+[data-testid="signup-bar"] {
+  display: none !important;
+}
+
+/* Compact left-aligned search pill */
+#global-nav-bar > div:has(form[role="search"]) {
+  position: static !important;
+  transform: none !important;
+  flex: 1 1 280px !important;
+  max-width: 360px !important;
+  min-width: 0 !important;
+  margin-right: auto !important;
+  justify-content: flex-start !important;
+}
+#global-nav-bar div:has(form[role="search"]),
+#global-nav-bar form[role="search"] {
+  width: 100% !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+#global-nav-bar form[role="search"] {
+  --encore-form-input-icon-padding-leading: 34px !important;
+  height: 30px;
+}
+#global-nav-bar [data-testid="search-input"] {
+  min-block-size: 30px !important;
+  height: 30px !important;
+  border-radius: 999px !important;
+  background: var(--spotibai-quinary) !important;
+  color: var(--spotibai-primary) !important;
+  box-shadow: inset 0 0 0 1px var(--spotibai-line) !important;
+  font-size: 13px !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  padding-inline: 34px 44px !important;
+  transition: background-color 140ms var(--spotibai-ease), box-shadow 140ms var(--spotibai-ease);
+}
+#global-nav-bar [data-testid="search-input"]:hover {
+  background: var(--spotibai-quaternary) !important;
+}
+#global-nav-bar [data-testid="search-input"]:focus {
+  background: var(--spotibai-panel-elevated) !important;
+  box-shadow: inset 0 0 0 1px rgb(30 215 96 / 0.65) !important;
+}
+#global-nav-bar [data-testid="search-input"] + div:has(kbd) {
+  display: none !important;
+}
+#global-nav-bar [data-testid="search-input"]::placeholder {
+  color: var(--spotibai-tertiary) !important;
+  opacity: 1;
+}
+#global-nav-bar form > div:has(> [data-testid="search-icon"]) {
+  height: 100% !important;
+  width: 34px !important;
+}
+#global-nav-bar [data-testid="search-icon"] {
+  width: 34px !important;
+  height: 30px !important;
+  color: var(--spotibai-tertiary) !important;
+}
+#global-nav-bar form svg {
+  width: 15px !important;
+  height: 15px !important;
+}
+#global-nav-bar [data-testid="browse-button"] {
+  width: 28px !important;
+  height: 28px !important;
+  min-block-size: 28px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: var(--spotibai-secondary) !important;
+}
+#global-nav-bar [data-testid="browse-button"]:hover {
+  background: var(--spotibai-quaternary) !important;
+  color: var(--spotibai-primary) !important;
+}
+#global-nav-bar [data-testid="login-button"] > span {
+  min-block-size: 28px !important;
+  padding: 5px 14px !important;
+  font: 600 13px/18px var(--spotibai-font);
+  background: var(--spotibai-primary) !important;
+  color: var(--spotibai-base) !important;
+}
+#global-nav-bar [data-testid="user-widget-link"] {
+  width: 28px !important;
+  height: 28px !important;
+  scale: 0.92;
+  background: var(--spotibai-quaternary) !important;
+  border: 1px solid var(--spotibai-line);
+}
+
