@@ -37,16 +37,42 @@ export function isEditable(el: EventTarget | null): boolean {
 
 // Baseline Spotify upsell, ad-slot, lyrics & miniplayer hiding CSS
 export const BASE_CSS = `
+  body, body * {
+    user-select: none !important;
+    -webkit-user-select: none !important;
+  }
+  input,
+  textarea,
+  select,
+  [contenteditable="true"],
+  [contenteditable="true"] * {
+    user-select: text !important;
+    -webkit-user-select: text !important;
+  }
   button[data-testid="upgrade-button"],
   a[data-testid="upgrade-button"],
   button[aria-label="Upgrade to Premium"],
-  a[aria-label="Install App"],
+  a[aria-label="Install App" i],
+  button[aria-label="Install App" i],
+  a[aria-label="Download app" i],
+  button[aria-label="Download app" i],
+  a[aria-label="Download Spotify" i],
+  button[aria-label="Download Spotify" i],
+  [data-testid="install-app-button"],
+  [data-testid="download-app-button"],
   a[href^="/download"],
+  a[href*="spotify.com/download"],
   [data-testid="leaderboard-ad-slot"],
   [data-testid="ad-slot-container"],
   [data-testid="hpto-parent-container"],
   [data-testid="sponsored-playlist-banner"],
   [data-testid="signup-bar"],
+  [data-testid="signup-button"],
+  [data-testid="signup-link"],
+  [data-testid="sign-up-link"],
+  #sign-up-link,
+  a[href*="/signup"],
+  a[href*="spotify.com/signup"],
   div[aria-label="Advertisement"],
   a[data-context-item-type="ad"],
   #leaderboard-ad-element,

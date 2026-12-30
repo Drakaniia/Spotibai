@@ -13,21 +13,7 @@ if (!window.__spotibaiLockdown) {
     { capture: true },
   );
 
-  // Block mouse Back/Forward side buttons
-  for (const evt of ["mousedown", "mouseup", "auxclick"] as const) {
-    window.addEventListener(
-      evt,
-      (e) => {
-        if (e.button === 3 || e.button === 4) {
-          e.preventDefault();
-          e.stopPropagation();
-        }
-      },
-      { capture: true },
-    );
-  }
-
-  // Block browser navigation / reload / devtools shortcuts while keeping Spotify shortcuts & text editing intact
+  // Block browser reload / devtools / popup shortcuts while keeping Back/Forward, Spotify shortcuts & text editing intact
   window.addEventListener(
     "keydown",
     (e) => {
@@ -36,12 +22,9 @@ if (!window.__spotibaiLockdown) {
       const ctrlOrMeta = e.ctrlKey || e.metaKey;
 
       if (
-        key === "BrowserBack" ||
-        key === "BrowserForward" ||
         key === "F5" ||
         key === "F12" ||
-        (e.altKey &&
-          (key === "ArrowLeft" || key === "ArrowRight" || key === "Home")) ||
+        (e.altKey && key === "Home") ||
         (key === "Backspace" && !isEditable(e.target)) ||
         (ctrlOrMeta &&
           !e.altKey &&
@@ -245,8 +228,41 @@ if (!window.__spotibaiLockdown) {
     );
   }
 
-  // Also remove OneTrust / custom cookie consent banners if injected dynamically.
-  const removeCookieBanners = () => {
+  // Also remove OneTrust / custom cookie consent banners and hide Spotify's "Download app" & "Sign up" prompts.
+  const HIDDEN_DOWNLOAD_LABELS = new Set([
+    "download app",
+    "install app",
+    "download spotify",
+    "get the app",
+    "open in desktop app",
+  ]);
+  const normalizeLabel = (text: string) =>
+    text.replace(/\s+/g, " ").trim().toLowerCase();
+  const hideEl = (target: HTMLElement) => {
+    target.dataset.spotibaiHidden = "1";
+    target.style.setProperty("display", "none", "important");
+    target.setAttribute("aria-hidden", "true");
+    target.setAttribute("hidden", "");
+    target.setAttribute("tabindex", "-1");
+  };
+  const isSpotifyDownloadEl = (el: Element): boolean => {
+    if (
+      el.closest("#spotibai-downloads-host") ||
+      el.hasAttribute("data-spotibai-context-dl") ||
+      el.hasAttribute("data-spotibai-downloads-item")
+    ) {
+      return false;
+    }
+    const href = el.getAttribute("href") || "";
+    const aria = el.getAttribute("aria-label") || "";
+    return (
+      /^\/download(?:[/?#]|$)/i.test(href) ||
+      /spotify\.com\/download/i.test(href) ||
+      HIDDEN_DOWNLOAD_LABELS.has(normalizeLabel(aria)) ||
+      HIDDEN_DOWNLOAD_LABELS.has(normalizeLabel(el.textContent || ""))
+    );
+  };
+  const cleanupSpotifyUi = () => {
     for (const el of document.querySelectorAll(
       '#onetrust-consent-sdk, #onetrust-banner-sdk, .onetrust-pc-dark-filter, [data-testid="cookie-banner"]',
     )) {
@@ -265,12 +281,57 @@ if (!window.__spotibaiLockdown) {
         el.remove();
       }
     }
+    const host = window.location.hostname;
+    if (host === "open.spotify.com") {
+      for (const el of document.querySelectorAll<HTMLElement>(
+        'a, button, [role="button"], [role="menuitem"]',
+      )) {
+        if (el.dataset.spotibaiHidden === "1") continue;
+        const inNavbar = Boolean(el.closest("#global-nav-bar"));
+        const label = normalizeLabel(el.textContent || "");
+        const isNavbarSignup =
+          inNavbar &&
+          (label === "sign up" ||
+            label === "sign up free" ||
+            el.getAttribute("data-testid") === "signup-button");
+        if (isSpotifyDownloadEl(el) || isNavbarSignup) {
+          // Hide instead of removing so React can unmount modals cleanly.
+          hideEl(el.closest<HTMLElement>('[role="menu"] li') ?? el);
+        }
+      }
+    } else if (host === "accounts.spotify.com") {
+      for (const el of document.querySelectorAll<HTMLElement>(
+        "p, div, span, section, footer",
+      )) {
+        if (el.dataset.spotibaiHidden === "1") continue;
+        const text = normalizeLabel(el.textContent || "");
+        if (
+          text.length > 0 &&
+          text.length < 120 &&
+          (text.includes("don't have an account") ||
+            text.includes("don\u2019t have an account")) &&
+          text.includes("sign up")
+        ) {
+          const hasChildMatch = Array.from(el.children).some((child) => {
+            const ct = normalizeLabel(child.textContent || "");
+            return (
+              (ct.includes("don't have an account") ||
+                ct.includes("don\u2019t have an account")) &&
+              ct.includes("sign up")
+            );
+          });
+          if (!hasChildMatch) {
+            hideEl(el);
+          }
+        }
+      }
+    }
   };
-  const cookieObserver = new MutationObserver(removeCookieBanners);
+  const cookieObserver = new MutationObserver(cleanupSpotifyUi);
   cookieObserver.observe(document, { childList: true, subtree: true });
-  if (document.body) removeCookieBanners();
+  if (document.body) cleanupSpotifyUi();
   else
-    document.addEventListener("DOMContentLoaded", removeCookieBanners, {
+    document.addEventListener("DOMContentLoaded", cleanupSpotifyUi, {
       once: true,
     });
 }

@@ -66,6 +66,24 @@ export function createShell(
     activeToggle?.click();
   }
 
+  function hasOpenRightPanel(): boolean {
+    if (!mobile) return false;
+    const panelEl = document.getElementById("Desktop_PanelContainer_Id");
+    if (!panelEl) return false;
+    const right = panelEl.closest<HTMLElement>(".Root > div > div");
+    return Boolean(right && !right.hasAttribute("data-spotibai-rail"));
+  }
+
+  function handleBack(): boolean {
+    if (downloadsOpen() || library || hasOpenRightPanel()) {
+      dismiss();
+      return true;
+    }
+    return false;
+  }
+
+  window.__spotibaiHandleBack = handleBack;
+
   function dismiss() {
     setLibrary(false);
     closeRightPanel();
@@ -195,7 +213,9 @@ export function createShell(
     back.title = "Back (Alt+Left)";
     back.innerHTML =
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>';
-    back.addEventListener("click", () => history.back());
+    back.addEventListener("click", () => {
+      if (!handleBack()) history.back();
+    });
     const fwd = document.createElement("button");
     fwd.type = "button";
     fwd.setAttribute("aria-label", "Forward");

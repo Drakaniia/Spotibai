@@ -17,6 +17,7 @@ declare global {
     __spotibaiSpotifySession?: SpotibaiSpotifySession;
     __spotibaiInjectCss?: (css: string) => void;
     __spotibaiSetMaximized?: (maximized: boolean) => void;
+    __spotibaiHandleBack?: () => boolean;
     __spotibaiDownloadsEvent?: (event: unknown) => void;
     SpotibaiDownloadsBridge?: {
       postMessage: (message: string) => void;
