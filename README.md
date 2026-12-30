@@ -2,8 +2,8 @@
 
 A Tauri 2 + Svelte 5 music workspace containing two standalone apps powered by a shared Rust core (`crates/spotibai-core`):
 
-- **Spotibai YTM** (`apps/ytm`) — YouTube Music player with a SvelteKit UI, local SQLite library, synced lyrics, native playback (`plugins/player`), OS secure storage (`plugins/secure-store`), and optional Spotify tools (`/spotify`).
-- **Spotibai Spotify** (`apps/spotify`) — Locked-down Spotify Web Player wrapper using Tauri 2, Brave `adblock-rust`, injected Svelte 5 chrome, and a Rust download service.
+- **Spotibai YTM** (`apps/red`) — YouTube Music player with a SvelteKit UI, local SQLite library, synced lyrics, native playback (`plugins/player`), OS secure storage (`plugins/secure-store`), and optional Spotify tools (`/spotify`).
+- **Spotibai Spotify** (`apps/spoti-web`) — Locked-down Spotify Web Player wrapper using Tauri 2, Brave `adblock-rust`, injected Svelte 5 chrome, and a Rust download service.
 
 ## Downloads
 
@@ -38,12 +38,6 @@ pnpm --filter spotibai-spotify exec tauri android build --apk
 # Shared Rust core tests
 cargo test -p spotibai-core
 ```
-
-## FAQ
-
-**Do I need an account?**
-- **Spotibai YTM** works anonymously out of the box with a local library; signing in is optional.
-- **Spotibai Spotify** wraps the Spotify Web Player and requires a Spotify account for playback.
 
 **Where are credentials stored?**
 Spotibai YTM stores session data in OS secure storage via `plugins/secure-store` and clears it on sign-out.

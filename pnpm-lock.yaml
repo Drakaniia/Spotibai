@@ -133,7 +133,59 @@ importers:
 
   .: {}
 
-  apps/spotify:
+  apps/red:
+    dependencies:
+      '@tauri-apps/api':
+        specifier: ^2.13.0
+        version: 2.13.0
+      '@tauri-apps/plugin-process':
+        specifier: ^2.4.0
+        version: 2.4.0
+      '@tauri-apps/plugin-updater':
+        specifier: ^2.14.1
+        version: 2.14.1
+    devDependencies:
+      '@fontsource-variable/dm-sans':
+        specifier: ^5.3.0
+        version: 5.3.0
+      '@lucide/svelte':
+        specifier: ^1.88.0
+        version: 1.88.0(svelte@5.60.2)
+      '@sveltejs/adapter-static':
+        specifier: ^4.0.1
+        version: 4.0.1(@sveltejs/kit@3.5.0(@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.60.2)(vite@8.4.1(jiti@2.7.0)))(svelte@5.60.2)(typescript@6.0.3)(vite@8.4.1(jiti@2.7.0)))
+      '@sveltejs/kit':
+        specifier: ^3.5.0
+        version: 3.5.0(@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.60.2)(vite@8.4.1(jiti@2.7.0)))(svelte@5.60.2)(typescript@6.0.3)(vite@8.4.1(jiti@2.7.0))
+      '@sveltejs/vite-plugin-svelte':
+        specifier: ^7.3.3
+        version: 7.3.3(svelte@5.60.2)(vite@8.4.1(jiti@2.7.0))
+      '@tailwindcss/vite':
+        specifier: ^4.3.5
+        version: 4.3.5(vite@8.4.1(jiti@2.7.0))
+      '@tauri-apps/cli':
+        specifier: ^2.13.0
+        version: 2.13.0
+      svelte:
+        specifier: ^5.60.2
+        version: 5.60.2
+      svelte-check:
+        specifier: ^4.7.9
+        version: 4.7.9(picomatch@4.0.7)(svelte@5.60.2)(typescript@6.0.3)
+      tailwindcss:
+        specifier: ^4.3.5
+        version: 4.3.5
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vite:
+        specifier: ^8.4.1
+        version: 8.4.1(jiti@2.7.0)
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(vite@8.4.1(jiti@2.7.0))
+
+  apps/spoti-web:
     devDependencies:
       '@fontsource-variable/dm-sans':
         specifier: ^5.3.0
@@ -192,58 +244,6 @@ importers:
       vite:
         specifier: ^8.4.1
         version: 8.4.1(jiti@2.7.0)
-
-  apps/ytm:
-    dependencies:
-      '@tauri-apps/api':
-        specifier: ^2.13.0
-        version: 2.13.0
-      '@tauri-apps/plugin-process':
-        specifier: ^2.4.0
-        version: 2.4.0
-      '@tauri-apps/plugin-updater':
-        specifier: ^2.14.1
-        version: 2.14.1
-    devDependencies:
-      '@fontsource-variable/dm-sans':
-        specifier: ^5.3.0
-        version: 5.3.0
-      '@lucide/svelte':
-        specifier: ^1.88.0
-        version: 1.88.0(svelte@5.60.2)
-      '@sveltejs/adapter-static':
-        specifier: ^4.0.1
-        version: 4.0.1(@sveltejs/kit@3.5.0(@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.60.2)(vite@8.4.1(jiti@2.7.0)))(svelte@5.60.2)(typescript@6.0.3)(vite@8.4.1(jiti@2.7.0)))
-      '@sveltejs/kit':
-        specifier: ^3.5.0
-        version: 3.5.0(@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.60.2)(vite@8.4.1(jiti@2.7.0)))(svelte@5.60.2)(typescript@6.0.3)(vite@8.4.1(jiti@2.7.0))
-      '@sveltejs/vite-plugin-svelte':
-        specifier: ^7.3.3
-        version: 7.3.3(svelte@5.60.2)(vite@8.4.1(jiti@2.7.0))
-      '@tailwindcss/vite':
-        specifier: ^4.3.5
-        version: 4.3.5(vite@8.4.1(jiti@2.7.0))
-      '@tauri-apps/cli':
-        specifier: ^2.13.0
-        version: 2.13.0
-      svelte:
-        specifier: ^5.60.2
-        version: 5.60.2
-      svelte-check:
-        specifier: ^4.7.9
-        version: 4.7.9(picomatch@4.0.7)(svelte@5.60.2)(typescript@6.0.3)
-      tailwindcss:
-        specifier: ^4.3.5
-        version: 4.3.5
-      typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
-      vite:
-        specifier: ^8.4.1
-        version: 8.4.1(jiti@2.7.0)
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(vite@8.4.1(jiti@2.7.0))
 
 packages:
 

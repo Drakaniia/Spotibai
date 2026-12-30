@@ -4,6 +4,6 @@ members = [
     "crates/spotibai-core",
     "plugins/player",
     "plugins/secure-store",
-    "apps/ytm/src-tauri",
-    "apps/spotify/src-tauri",
+    "apps/red/src-tauri",
+    "apps/spoti-web/src-tauri",
 ]
