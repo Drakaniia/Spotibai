@@ -1,4 +1,5 @@
 mod adblock_engine;
+mod downloads;
 mod policy;
 
 #[cfg(windows)]
@@ -6,14 +7,29 @@ mod windows_webview;
 
 #[cfg(target_os = "android")]
 mod android_adblock;
+#[cfg(target_os = "android")]
+mod android_bridge;
 
 use adblock_engine::AdblockState;
+use downloads::DownloadService;
 use tauri::utils::config::Color;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 use tauri::webview::NewWindowResponse;
 use tauri::{Manager, Theme, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 const LOCKDOWN_JS: &str = include_str!("../assets/lockdown.js");
+const DOWNLOADS_JS: &str = include_str!("../assets/downloads.js");
+
+#[cfg(windows)]
+const DESKTOP_CHROME_JS: &str = include_str!("../assets/desktop_chrome.js");
+
+#[cfg(windows)]
+pub(crate) fn sync_maximized(window: &WebviewWindow, maximized: bool) {
+    let flag = if maximized { "true" } else { "false" };
+    let _ = window.eval(format!(
+        "window.__sputSetMaximized && window.__sputSetMaximized({flag});"
+    ));
+}
 
 #[cfg(target_os = "android")]
 const ANDROID_LOCKDOWN_JS: &str = r#"(() => {
@@ -99,6 +115,7 @@ pub fn run() {
                 .background_color(Color(0, 0, 0, 255))
                 .user_agent(DESKTOP_CHROME_UA)
                 .initialization_script(LOCKDOWN_JS)
+                .initialization_script(DOWNLOADS_JS)
                 .on_navigation(|url| policy::is_allowed_top_level(url));
 
             #[cfg(target_os = "android")]
@@ -126,6 +143,13 @@ pub fn run() {
                     });
             }
 
+            #[cfg(windows)]
+            {
+                win_builder = win_builder
+                    .decorations(false)
+                    .initialization_script(DESKTOP_CHROME_JS);
+            }
+
             let adblock_on_load = adblock.clone();
             win_builder = win_builder.on_page_load(move |window, payload| {
                 if payload.url().host_str() == Some("open.spotify.com") {
@@ -135,8 +159,29 @@ pub fn run() {
 
             let window = win_builder.build()?;
 
+            let downloads = DownloadService::init(&app_data_dir, window.clone())
+                .map_err(|e| std::io::Error::other(e))?;
+
+            #[cfg(target_os = "android")]
+            android_bridge::register(downloads.clone());
+
             #[cfg(windows)]
-            windows_webview::configure(&window, adblock.clone())?;
+            {
+                let win_evt = window.clone();
+                let last_max = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(
+                    window.is_maximized().unwrap_or(false),
+                ));
+                window.on_window_event(move |event| {
+                    if matches!(event, tauri::WindowEvent::Resized(_)) {
+                        let cur = win_evt.is_maximized().unwrap_or(false);
+                        let prev = last_max.swap(cur, std::sync::atomic::Ordering::Relaxed);
+                        if cur != prev {
+                            sync_maximized(&win_evt, cur);
+                        }
+                    }
+                });
+                windows_webview::configure(&window, adblock.clone(), downloads.clone())?;
+            }
 
             if needs_refresh {
                 let adblock_bg = adblock.clone();

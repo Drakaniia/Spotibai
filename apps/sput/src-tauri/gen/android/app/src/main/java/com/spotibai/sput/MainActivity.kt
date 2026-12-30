@@ -7,6 +7,7 @@ import android.net.http.SslError
 import android.os.Build
 import android.os.Bundle
 import android.view.View
+import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.SslErrorHandler
 import android.webkit.WebResourceError
@@ -23,8 +24,12 @@ import androidx.webkit.ServiceWorkerClientCompat
 import androidx.webkit.ServiceWorkerControllerCompat
 import androidx.webkit.WebViewFeature
 import java.io.ByteArrayInputStream
+import java.io.File
+import java.io.FileInputStream
+import java.io.InputStream
 
 private const val SPOTIFY_HOME_URL = "https://open.spotify.com/"
+private const val LOCAL_AUDIO_PREFIX = "https://open.spotify.com/__sput_audio/"
 
 class MainActivity : TauriActivity() {
   @Volatile
@@ -99,6 +104,19 @@ class MainActivity : TauriActivity() {
     }
     webView.webViewClient = AdblockWebViewClient(delegate)
 
+    webView.addJavascriptInterface(
+      object {
+        @JavascriptInterface
+        fun postMessage(raw: String) {
+          val pageUrl = currentPageUrl
+          if (pageUrl.startsWith("https://open.spotify.com/")) {
+            DownloadBridge.sendCommand(raw)
+          }
+        }
+      },
+      "SputDownloadsBridge",
+    )
+
     installServiceWorkerBlocker()
   }
 
@@ -123,6 +141,11 @@ class MainActivity : TauriActivity() {
   private fun interceptIfBlocked(request: WebResourceRequest): WebResourceResponse? {
     val url = request.url.toString()
     val headers = request.requestHeaders
+
+    if (url.startsWith(LOCAL_AUDIO_PREFIX)) {
+      return serveLocalAudio(url, headers)
+    }
+
     val sourceUrl = findHeader(headers, "Referer")
       ?: findHeader(headers, "Origin")
       ?: currentPageUrl
@@ -170,6 +193,82 @@ class MainActivity : TauriActivity() {
       respHeaders["Access-Control-Allow-Origin"] = "*"
     }
     return WebResourceResponse(mime, null, status, reason, respHeaders, ByteArrayInputStream(slice))
+  }
+
+  private fun serveLocalAudio(
+    url: String,
+    reqHeaders: Map<String, String>?,
+  ): WebResourceResponse {
+    val videoId = url.removePrefix(LOCAL_AUDIO_PREFIX).substringBefore('?').substringBefore('#').substringBefore('/').trim()
+    val resolved = if (videoId.isNotEmpty()) DownloadBridge.resolveAudioPath(videoId) else ""
+    if (resolved.isEmpty()) {
+      return WebResourceResponse(
+        "text/plain",
+        "UTF-8",
+        404,
+        "Not Found",
+        mapOf("Cache-Control" to "no-store"),
+        ByteArrayInputStream(ByteArray(0)),
+      )
+    }
+    val sep = resolved.indexOf('\n')
+    val path = if (sep >= 0) resolved.substring(0, sep) else resolved
+    val mime = if (sep >= 0) resolved.substring(sep + 1) else "audio/mp4"
+    val file = File(path)
+    if (!file.isFile) {
+      return WebResourceResponse(
+        "text/plain",
+        "UTF-8",
+        404,
+        "Not Found",
+        mapOf("Cache-Control" to "no-store"),
+        ByteArrayInputStream(ByteArray(0)),
+      )
+    }
+    val total = file.length()
+    val range = findHeader(reqHeaders, "Range")?.let { parseLongByteRange(it, total) }
+    val start = range?.first ?: 0L
+    val end = range?.second ?: (total - 1L).coerceAtLeast(0L)
+    val len = if (total == 0L) 0L else (end - start + 1L)
+    val fis = FileInputStream(file)
+    if (start > 0L) {
+      var remaining = start
+      while (remaining > 0L) {
+        val skipped = fis.skip(remaining)
+        if (skipped <= 0L) break
+        remaining -= skipped
+      }
+    }
+    val limited: InputStream = object : InputStream() {
+      private var left = len
+      override fun read(): Int {
+        if (left <= 0L) return -1
+        val b = fis.read()
+        if (b >= 0) left--
+        return b
+      }
+      override fun read(b: ByteArray, off: Int, count: Int): Int {
+        if (left <= 0L) return -1
+        val toRead = minOf(count.toLong(), left).toInt()
+        val n = fis.read(b, off, toRead)
+        if (n > 0) left -= n.toLong()
+        return n
+      }
+      override fun close() {
+        fis.close()
+      }
+    }
+    val respHeaders = mutableMapOf(
+      "Content-Length" to len.toString(),
+      "Accept-Ranges" to "bytes",
+      "Cache-Control" to "no-store",
+    )
+    if (range != null) {
+      respHeaders["Content-Range"] = "bytes $start-$end/$total"
+    }
+    val status = if (range != null) 206 else 200
+    val reason = if (range != null) "Partial Content" else "OK"
+    return WebResourceResponse(mime, null, status, reason, respHeaders, limited)
   }
 
   private inner class AdblockWebViewClient(
@@ -271,6 +370,27 @@ private fun parseByteRange(header: String, total: Int): Pair<Int, Int>? {
   val start = startStr.toIntOrNull() ?: return null
   if (start !in 0..last) return null
   val end = if (endStr.isEmpty()) last else (endStr.toIntOrNull() ?: return null).coerceAtMost(last)
+  return if (start <= end) Pair(start, end) else null
+}
+
+private fun parseLongByteRange(header: String, total: Long): Pair<Long, Long>? {
+  if (total <= 0L) return null
+  val trimmed = header.trim()
+  if (!trimmed.startsWith("bytes=")) return null
+  val spec = trimmed.removePrefix("bytes=").substringBefore(',').trim()
+  val dash = spec.indexOf('-')
+  if (dash < 0) return null
+  val startStr = spec.substring(0, dash).trim()
+  val endStr = spec.substring(dash + 1).trim()
+  val last = total - 1L
+  if (startStr.isEmpty()) {
+    val suffix = endStr.toLongOrNull() ?: return null
+    if (suffix <= 0L) return null
+    return Pair((total - suffix).coerceAtLeast(0L), last)
+  }
+  val start = startStr.toLongOrNull() ?: return null
+  if (start !in 0L..last) return null
+  val end = if (endStr.isEmpty()) last else (endStr.toLongOrNull() ?: return null).coerceAtMost(last)
   return if (start <= end) Pair(start, end) else null
 }
 

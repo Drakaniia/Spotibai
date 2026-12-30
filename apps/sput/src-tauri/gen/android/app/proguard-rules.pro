@@ -16,8 +16,12 @@
 # debugging stack traces.
 #-keepattributes SourceFile,LineNumberTable
 
-# Preserve JNI adblock bridge called from Kotlin WebViewClient
+# Preserve JNI bridges called from Kotlin WebViewClient
 -keep class com.spotibai.sput.AdblockBridge { *; }
+-keep class com.spotibai.sput.DownloadBridge { *; }
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
 
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
