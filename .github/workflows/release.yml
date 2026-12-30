@@ -70,7 +70,7 @@ jobs:
           node -e '
             const fs = require("fs");
             const v = process.argv[1];
-            for (const p of ["apps/ytm/package.json", "apps/ytm/src-tauri/tauri.conf.json"]) {
+            for (const p of ["apps/red/package.json", "apps/red/src-tauri/tauri.conf.json"]) {
               const j = JSON.parse(fs.readFileSync(p, "utf8"));
               j.version = v;
               fs.writeFileSync(p, JSON.stringify(j, null, 2) + "\n");
@@ -98,7 +98,7 @@ jobs:
             if (-not $cert) {
               throw "Imported PFX does not contain a certificate with a private key."
             }
-            $configPath = "apps/ytm/src-tauri/tauri.conf.json"
+            $configPath = "apps/red/src-tauri/tauri.conf.json"
             $cfg = Get-Content -Raw $configPath | ConvertFrom-Json
             $cfg.bundle.windows | Add-Member -NotePropertyName certificateThumbprint -NotePropertyValue $cert.Thumbprint -Force
             $cfg | ConvertTo-Json -Depth 20 | Set-Content -Path $configPath -Encoding utf8NoBOM
@@ -113,7 +113,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          projectPath: apps/ytm
+          projectPath: apps/red
           tagName: ${{ github.ref_name }}
           releaseName: Spotibai ${{ github.ref_name }}
           releaseDraft: true
@@ -161,7 +161,7 @@ jobs:
           node -e '
             const fs = require("fs");
             const v = process.argv[1];
-            for (const p of ["apps/ytm/package.json", "apps/ytm/src-tauri/tauri.conf.json"]) {
+            for (const p of ["apps/red/package.json", "apps/red/src-tauri/tauri.conf.json"]) {
               const j = JSON.parse(fs.readFileSync(p, "utf8"));
               j.version = v;
               fs.writeFileSync(p, JSON.stringify(j, null, 2) + "\n");
@@ -188,7 +188,7 @@ jobs:
         with:
           draft: true
           generate_release_notes: true
-          files: apps/ytm/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          files: apps/red/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
 
   spotify-windows:
     needs: create-release
@@ -215,7 +215,7 @@ jobs:
           VER="${GITHUB_REF_NAME#v}"
           node -e '
             const fs = require("fs");
-            const p = "apps/spotify/src-tauri/tauri.conf.json";
+            const p = "apps/spoti-web/src-tauri/tauri.conf.json";
             const j = JSON.parse(fs.readFileSync(p, "utf8"));
             j.version = process.argv[1];
             fs.writeFileSync(p, JSON.stringify(j, null, 2) + "\n");
@@ -241,7 +241,7 @@ jobs:
             if (-not $cert) {
               throw "Imported PFX does not contain a certificate with a private key."
             }
-            $configPath = "apps/spotify/src-tauri/tauri.conf.json"
+            $configPath = "apps/spoti-web/src-tauri/tauri.conf.json"
             $cfg = Get-Content -Raw $configPath | ConvertFrom-Json
             $cfg.bundle.windows | Add-Member -NotePropertyName certificateThumbprint -NotePropertyValue $cert.Thumbprint -Force
             $cfg | ConvertTo-Json -Depth 20 | Set-Content -Path $configPath -Encoding utf8NoBOM
@@ -250,8 +250,8 @@ jobs:
           }
 
       - name: Build Spotibai Spotify installers and standalone executable
-        working-directory: apps/spotify
-        run: ..\ytm\node_modules\.bin\tauri.cmd build
+        working-directory: apps/spoti-web
+        run: ..\red\node_modules\.bin\tauri.cmd build
 
       - uses: softprops/action-gh-release@v2
         with:
@@ -301,20 +301,20 @@ jobs:
           VER="${GITHUB_REF_NAME#v}"
           node -e '
             const fs = require("fs");
-            const p = "apps/spotify/src-tauri/tauri.conf.json";
+            const p = "apps/spoti-web/src-tauri/tauri.conf.json";
             const j = JSON.parse(fs.readFileSync(p, "utf8"));
             j.version = process.argv[1];
             fs.writeFileSync(p, JSON.stringify(j, null, 2) + "\n");
           ' "$VER"
 
       - name: Build Spotibai Spotify APK
-        working-directory: apps/spotify
-        run: ../ytm/node_modules/.bin/tauri android build --apk
+        working-directory: apps/spoti-web
+        run: ../red/node_modules/.bin/tauri android build --apk
 
       - uses: softprops/action-gh-release@v2
         with:
           draft: true
-          files: apps/spotify/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          files: apps/spoti-web/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
 
   publish-release:
     needs: [ytm-desktop, ytm-android, spotify-windows, spotify-android]
