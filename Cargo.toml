@@ -6,4 +6,5 @@ members = [
     "plugins/secure-store",
     "research/spikes/m0-android/src-tauri",
     "apps/app/src-tauri",
+    "apps/sput/src-tauri",
 ]

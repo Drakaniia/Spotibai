@@ -1,0 +1,31 @@
+[package]
+name = "sput"
+version = "0.1.0"
+description = "Locked-down Spotify Web Player (sput) powered by Tauri v2 and Brave adblock-rust"
+edition = "2021"
+
+[lib]
+name = "sput_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+url = "2"
+adblock = { version = "0.13.9", default-features = false, features = ["embedded-domain-resolver", "full-regex-handling"] }
+ureq = "3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-single-instance = "2.5.5"
+
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39.1"
+windows = { version = "0.62.2", features = ["Win32_System_Com", "Win32_Foundation", "Win32_UI_Shell"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21.1"
+

@@ -1,0 +1,69 @@
+! Built-in fallback rules for sput (instant cold-start protection before upstream lists download)
+! Allow Spotify ad-state XHR handshakes so the player advances cleanly instead of stalling at 0:00
+@@||spotify.com/ads/$xhr,domain=open.spotify.com
+@@||spotify.com/ad-logic/$xhr,domain=open.spotify.com
+
+! Spotify telemetry & tracking
+||spotify.com/gabo-receiver-service/v3/events
+||spotify.com/gabo-receiver-service/public/v3/events
+||adeventtracker.spotify.com^
+||analytics.spotify.com^
+||pixel-static.spotify.com^
+||pixel.spotify.com^
+||pixel.byspotify.com^
+||log2.spotify.com^
+||crashdump.spotify.com^
+
+! Spotify unencrypted audio & video ads (real songs use Widevine/MSE via xmlhttprequest, not media)
+! Priority :20 overrides uBO's :10 noop-1s.mp4 so ads finish in ~0.15s instead of 1.1s
+||spotifycdn.com/audio/$media,redirect=noop-0.1s.mp3:20,domain=open.spotify.com
+||scdn.co/audio/$media,redirect=noop-0.1s.mp3:20,domain=open.spotify.com
+||scdn.co/mp3-ad/$media,redirect=noop-0.1s.mp3:20,domain=open.spotify.com
+||scdn.co/mp3/$media,redirect=noop-0.1s.mp3:20,domain=open.spotify.com
+||adstudio-assets.scdn.co^$media,redirect=noop-0.1s.mp3:20,domain=open.spotify.com
+||akamaized.net/audio/$media,redirect=noop-0.1s.mp3:20,domain=open.spotify.com
+||cloudfront.net/mp3-ad/$media,redirect=noop-0.1s.mp3:20,domain=open.spotify.com
+||amillionads.com^$media,redirect=noop-0.1s.mp3:20,domain=open.spotify.com
+||2mdn.net^$media,redirect=noop-0.1s.mp3:20,domain=open.spotify.com
+||adxcel.com^$media,redirect=noop-0.1s.mp3:20,domain=open.spotify.com
+||spotify.com/ads/$media,redirect=noop-0.1s.mp3:20,domain=open.spotify.com
+||spotify.com/ad-logic/$media,redirect=noop-0.1s.mp3:20,domain=open.spotify.com
+
+! Common third-party ad & tracking networks
+||doubleclick.net^
+||googlesyndication.com^
+||googleadservices.com^
+||googletagmanager.com^
+||googletagservices.com^
+||google-analytics.com^
+||adservice.google.com^
+||pagead2.googlesyndication.com^
+||tpc.googlesyndication.com^
+||securepubads.g.doubleclick.net^
+||stats.g.doubleclick.net^
+||scorecardresearch.com^
+||quantserve.com^
+||moatads.com^
+||adsrvr.org^
+||amazon-adsystem.com^
+||omtrdc.net^
+||demdex.net^
+||branch.io^
+||app.link^
+||sentry.io^
+||ingest.sentry.io^
+
+! Spotify upsell & ad-container cosmetic hiding
+open.spotify.com##button[data-testid="upgrade-button"]
+open.spotify.com##a[data-testid="upgrade-button"]
+open.spotify.com##button[aria-label="Upgrade to Premium"]
+open.spotify.com##a[aria-label="Install App"]
+open.spotify.com##[data-testid="leaderboard-ad-slot"]
+open.spotify.com##[data-testid="ad-slot-container"]
+open.spotify.com##[data-testid="hpto-parent-container"]
+open.spotify.com##[data-testid="sponsored-playlist-banner"]
+open.spotify.com##div[aria-label="Advertisement"]
+open.spotify.com##a[data-context-item-type="ad"]
+open.spotify.com###leaderboard-ad-element
+open.spotify.com##.ads-container
+open.spotify.com##[href^="https://adclick.g.doubleclick.net/"]

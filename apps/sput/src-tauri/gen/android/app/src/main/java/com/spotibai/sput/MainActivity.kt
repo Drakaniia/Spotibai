@@ -1,0 +1,311 @@
+package com.spotibai.sput
+
+import android.annotation.SuppressLint
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.net.http.SslError
+import android.os.Build
+import android.os.Bundle
+import android.view.View
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.SslErrorHandler
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.enableEdgeToEdge
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.webkit.ServiceWorkerClientCompat
+import androidx.webkit.ServiceWorkerControllerCompat
+import androidx.webkit.WebViewFeature
+import java.io.ByteArrayInputStream
+
+private const val SPOTIFY_HOME_URL = "https://open.spotify.com/"
+
+class MainActivity : TauriActivity() {
+  @Volatile
+  private var currentPageUrl: String = SPOTIFY_HOME_URL
+  private var serviceWorkerInstalled = false
+  private val noopMp4: ByteArray by lazy { AdblockBridge.getNoopMedia(AdblockBridge.ACTION_REDIRECT_MP4) }
+  private val noopMp3: ByteArray by lazy { AdblockBridge.getNoopMedia(AdblockBridge.ACTION_REDIRECT_MP3) }
+
+  override fun onCreate(savedInstanceState: Bundle?) {
+    enableEdgeToEdge()
+    super.onCreate(savedInstanceState)
+
+    window.decorView.setBackgroundColor(Color.BLACK)
+    WindowCompat.getInsetsController(window, window.decorView).apply {
+      isAppearanceLightStatusBars = false
+      isAppearanceLightNavigationBars = false
+    }
+
+    // Lock down hardware and gesture Back so users cannot navigate history or exit via Back.
+    onBackPressedDispatcher.addCallback(
+      this,
+      object : OnBackPressedCallback(true) {
+        override fun handleOnBackPressed() {
+          // Intentionally no-op
+        }
+      },
+    )
+  }
+
+  @SuppressLint("SetJavaScriptEnabled")
+  override fun setContentView(view: View?) {
+    if (view is RustWebView) {
+      configureWebView(view)
+    }
+    super.setContentView(view)
+  }
+
+  private fun configureWebView(webView: RustWebView) {
+    webView.setBackgroundColor(Color.BLACK)
+    ViewCompat.setOnApplyWindowInsetsListener(webView) { v, insets ->
+      val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+      v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+      insets
+    }
+
+    // Keep DevTools disabled even on debug builds for consistent lockdown.
+    WebView.setWebContentsDebuggingEnabled(false)
+
+    // Disable long-press browser context menu.
+    webView.isLongClickable = false
+    webView.setOnLongClickListener { true }
+
+    webView.settings.apply {
+      useWideViewPort = true
+      loadWithOverviewMode = true
+      setSupportZoom(true)
+      builtInZoomControls = true
+      displayZoomControls = false
+      setSupportMultipleWindows(false)
+      javaScriptCanOpenWindowsAutomatically = false
+      mediaPlaybackRequiresUserGesture = false
+      domStorageEnabled = true
+      databaseEnabled = true
+    }
+
+    // Tauri calls setContentView immediately after setWebViewClient(RustWebViewClient)
+    // and before the posted loadUrl runs, so wrapping here intercepts every request from t=0.
+    val delegate: WebViewClient = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      webView.webViewClient
+    } else {
+      RustWebViewClient(webView, this)
+    }
+    webView.webViewClient = AdblockWebViewClient(delegate)
+
+    installServiceWorkerBlocker()
+  }
+
+  private fun installServiceWorkerBlocker() {
+    if (serviceWorkerInstalled) return
+    if (
+      !WebViewFeature.isFeatureSupported(WebViewFeature.SERVICE_WORKER_BASIC_USAGE) ||
+      !WebViewFeature.isFeatureSupported(WebViewFeature.SERVICE_WORKER_SHOULD_INTERCEPT_REQUEST)
+    ) {
+      return
+    }
+    serviceWorkerInstalled = true
+    ServiceWorkerControllerCompat.getInstance().setServiceWorkerClient(
+      object : ServiceWorkerClientCompat() {
+        override fun shouldInterceptRequest(request: WebResourceRequest): WebResourceResponse? {
+          return interceptIfBlocked(request)
+        }
+      },
+    )
+  }
+
+  private fun interceptIfBlocked(request: WebResourceRequest): WebResourceResponse? {
+    val url = request.url.toString()
+    val headers = request.requestHeaders
+    val sourceUrl = findHeader(headers, "Referer")
+      ?: findHeader(headers, "Origin")
+      ?: currentPageUrl
+    val resourceType = inferResourceType(request, headers)
+    val method = request.method ?: "GET"
+
+    return when (AdblockBridge.checkUrl(url, sourceUrl, resourceType, method)) {
+      AdblockBridge.ACTION_BLOCK -> WebResourceResponse(
+        "text/plain",
+        "UTF-8",
+        403,
+        "Blocked",
+        mapOf("Cache-Control" to "no-store"),
+        ByteArrayInputStream(ByteArray(0)),
+      )
+      AdblockBridge.ACTION_REDIRECT_MP4 -> buildMediaRedirectResponse("video/mp4", noopMp4, headers)
+      AdblockBridge.ACTION_REDIRECT_MP3 -> buildMediaRedirectResponse("audio/mpeg", noopMp3, headers)
+      else -> null
+    }
+  }
+
+  private fun buildMediaRedirectResponse(
+    mime: String,
+    body: ByteArray,
+    reqHeaders: Map<String, String>?,
+  ): WebResourceResponse {
+    val range = findHeader(reqHeaders, "Range")?.let { parseByteRange(it, body.size) }
+    val slice = if (range != null) body.copyOfRange(range.first, range.second + 1) else body
+    val status = if (range != null) 206 else 200
+    val reason = if (range != null) "Partial Content" else "OK"
+    val respHeaders = mutableMapOf(
+      "Content-Length" to slice.size.toString(),
+      "Accept-Ranges" to "bytes",
+      "Cache-Control" to "no-store",
+    )
+    if (range != null) {
+      respHeaders["Content-Range"] = "bytes ${range.first}-${range.second}/${body.size}"
+    }
+    val origin = findHeader(reqHeaders, "Origin")
+    if (!origin.isNullOrEmpty()) {
+      respHeaders["Access-Control-Allow-Origin"] = origin
+      respHeaders["Access-Control-Allow-Credentials"] = "true"
+      respHeaders["Vary"] = "Origin"
+    } else {
+      respHeaders["Access-Control-Allow-Origin"] = "*"
+    }
+    return WebResourceResponse(mime, null, status, reason, respHeaders, ByteArrayInputStream(slice))
+  }
+
+  private inner class AdblockWebViewClient(
+    private val delegate: WebViewClient,
+  ) : WebViewClient() {
+    override fun shouldInterceptRequest(
+      view: WebView,
+      request: WebResourceRequest,
+    ): WebResourceResponse? {
+      return interceptIfBlocked(request) ?: delegate.shouldInterceptRequest(view, request)
+    }
+
+    override fun shouldOverrideUrlLoading(
+      view: WebView,
+      request: WebResourceRequest,
+    ): Boolean {
+      return delegate.shouldOverrideUrlLoading(view, request)
+    }
+
+    override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+      currentPageUrl = url
+      delegate.onPageStarted(view, url, favicon)
+    }
+
+    override fun onPageFinished(view: WebView, url: String) {
+      currentPageUrl = url
+      delegate.onPageFinished(view, url)
+    }
+
+    override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
+      delegate.doUpdateVisitedHistory(view, url, isReload)
+    }
+
+    override fun onReceivedError(
+      view: WebView,
+      request: WebResourceRequest,
+      error: WebResourceError,
+    ) {
+      delegate.onReceivedError(view, request, error)
+    }
+
+    override fun onReceivedHttpError(
+      view: WebView,
+      request: WebResourceRequest,
+      errorResponse: WebResourceResponse,
+    ) {
+      delegate.onReceivedHttpError(view, request, errorResponse)
+    }
+
+    override fun onReceivedSslError(
+      view: WebView,
+      handler: SslErrorHandler,
+      error: SslError,
+    ) {
+      delegate.onReceivedSslError(view, handler, error)
+    }
+
+    override fun onLoadResource(view: WebView, url: String) {
+      delegate.onLoadResource(view, url)
+    }
+
+    override fun onPageCommitVisible(view: WebView, url: String) {
+      delegate.onPageCommitVisible(view, url)
+    }
+
+    override fun onRenderProcessGone(
+      view: WebView,
+      detail: RenderProcessGoneDetail,
+    ): Boolean {
+      return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        delegate.onRenderProcessGone(view, detail)
+      } else {
+        super.onRenderProcessGone(view, detail)
+      }
+    }
+  }
+}
+
+private fun findHeader(headers: Map<String, String>?, name: String): String? {
+  if (headers.isNullOrEmpty()) return null
+  return headers.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value
+}
+
+private fun parseByteRange(header: String, total: Int): Pair<Int, Int>? {
+  if (total <= 0) return null
+  val trimmed = header.trim()
+  if (!trimmed.startsWith("bytes=")) return null
+  val spec = trimmed.removePrefix("bytes=").substringBefore(',').trim()
+  val dash = spec.indexOf('-')
+  if (dash < 0) return null
+  val startStr = spec.substring(0, dash).trim()
+  val endStr = spec.substring(dash + 1).trim()
+  val last = total - 1
+  if (startStr.isEmpty()) {
+    val suffix = endStr.toIntOrNull() ?: return null
+    if (suffix <= 0) return null
+    return Pair((total - suffix).coerceAtLeast(0), last)
+  }
+  val start = startStr.toIntOrNull() ?: return null
+  if (start !in 0..last) return null
+  val end = if (endStr.isEmpty()) last else (endStr.toIntOrNull() ?: return null).coerceAtMost(last)
+  return if (start <= end) Pair(start, end) else null
+}
+
+private fun inferResourceType(request: WebResourceRequest, headers: Map<String, String>?): String {
+  if (request.isForMainFrame) return "document"
+
+  when (findHeader(headers, "Sec-Fetch-Dest")?.lowercase()) {
+    "document" -> return "document"
+    "iframe", "frame", "embed", "object" -> return "sub_frame"
+    "script", "worker", "sharedworker", "serviceworker" -> return "script"
+    "style" -> return "stylesheet"
+    "image" -> return "image"
+    "font" -> return "font"
+    "audio", "video" -> return "media"
+    "empty" -> return "xmlhttprequest"
+  }
+
+  val accept = findHeader(headers, "Accept")?.lowercase().orEmpty()
+  if (accept.contains("text/css")) return "stylesheet"
+  if (accept.contains("javascript")) return "script"
+  if (accept.contains("image/")) return "image"
+  if (accept.contains("font/")) return "font"
+  if (accept.contains("audio/") || accept.contains("video/")) return "media"
+
+  val path = request.url.path?.lowercase().orEmpty()
+  return when {
+    path.endsWith(".css") -> "stylesheet"
+    path.endsWith(".js") || path.endsWith(".mjs") -> "script"
+    path.endsWith(".png") || path.endsWith(".jpg") || path.endsWith(".jpeg") ||
+      path.endsWith(".webp") || path.endsWith(".gif") || path.endsWith(".svg") ||
+      path.endsWith(".ico") -> "image"
+    path.endsWith(".woff2") || path.endsWith(".woff") ||
+      path.endsWith(".ttf") || path.endsWith(".otf") -> "font"
+    path.endsWith(".mp3") || path.endsWith(".mp4") || path.endsWith(".m4a") ||
+      path.endsWith(".ogg") || path.endsWith(".webm") || path.endsWith(".m3u8") -> "media"
+    else -> "xmlhttprequest"
+  }
+}
