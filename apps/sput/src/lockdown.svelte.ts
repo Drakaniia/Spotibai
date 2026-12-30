@@ -47,7 +47,12 @@ const BASE_CSS = `
   a[data-context-item-type="ad"],
   #leaderboard-ad-element,
   .ads-container,
-  [href^="https://adclick.g.doubleclick.net/"] {
+  [href^="https://adclick.g.doubleclick.net/"],
+  #onetrust-consent-sdk,
+  #onetrust-banner-sdk,
+  #onetrust-pc-sdk,
+  .onetrust-pc-dark-filter,
+  [data-testid="cookie-banner"] {
     display: none !important;
   }
 `;
@@ -456,4 +461,28 @@ if (!window.__sputLockdown) {
       once: true,
     });
   }
+
+  // Also remove OneTrust / custom cookie consent banners if injected dynamically.
+  const removeCookieBanners = () => {
+    for (const el of document.querySelectorAll(
+      '#onetrust-consent-sdk, #onetrust-banner-sdk, .onetrust-pc-dark-filter, [data-testid="cookie-banner"]',
+    )) {
+      el.remove();
+    }
+    for (const el of document.querySelectorAll('[role="region"], [role="dialog"], [role="alertdialog"]')) {
+      const text = el.textContent || "";
+      if (
+        text.length > 0 &&
+        text.length < 700 &&
+        text.includes("use cookies to personalize your experience") &&
+        text.includes("Cookie Policy")
+      ) {
+        el.remove();
+      }
+    }
+  };
+  const cookieObserver = new MutationObserver(removeCookieBanners);
+  cookieObserver.observe(document.documentElement, { childList: true, subtree: true });
+  if (document.body) removeCookieBanners();
+  else document.addEventListener("DOMContentLoaded", removeCookieBanners, { once: true });
 }
