@@ -20,7 +20,7 @@ private struct UrlArgs: Decodable {
 }
 
 class SecureStorePlugin: Plugin {
-  private let service = "com.spotibai.app.securestore"
+  private let service = "com.spotibai.ytm.securestore"
 
   private func baseQuery(_ key: String) -> [String: Any] {
     [

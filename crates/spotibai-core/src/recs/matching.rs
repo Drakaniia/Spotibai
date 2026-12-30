@@ -1,5 +1,5 @@
 //! Matches a song named elsewhere (title + artist) to a YouTube Music song.
-//! Port of `matchTrack` in `apps/app/src/lib/features/playlistImport/spotifyExport.ts`.
+//! Port of `matchTrack` in `apps/ytm/src/lib/features/playlistImport/spotifyExport.ts`.
 
 use std::sync::LazyLock;
 

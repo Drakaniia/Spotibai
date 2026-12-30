@@ -11,7 +11,7 @@ if (state.length === 1 && /^[A-Za-z0-9_-]{43}$/.test(state[0])) {
     const result = new URLSearchParams({ state: state[0] });
     result.set(granted ? "code" : "error", granted ? code[0] : "access_denied");
     const link = document.getElementById("return");
-    link.href = `com.spotibai.app://spotify/callback?${result}`;
+    link.href = `com.spotibai.ytm://spotify/callback?${result}`;
     link.hidden = false;
     document.getElementById("message").textContent =
       "Open Spotibai to finish Spotify sign-in.";
