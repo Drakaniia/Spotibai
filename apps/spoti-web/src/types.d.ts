@@ -2,6 +2,8 @@
 export {};
 
 declare global {
+  const __APP_VERSION__: string;
+
   interface SpotibaiSpotifySession {
     auth: string | null;
     clientToken: string | null;

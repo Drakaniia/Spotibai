@@ -2,6 +2,7 @@ mod adblock;
 mod downloads;
 mod platform;
 mod policy;
+mod updater;
 
 use adblock::AdblockState;
 use downloads::DownloadService;

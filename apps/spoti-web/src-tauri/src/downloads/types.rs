@@ -143,6 +143,11 @@ pub(super) enum Command {
         #[serde(default, rename = "videoId")]
         video_id: Option<String>,
     },
+    CheckUpdate,
+    InstallUpdate,
+    OpenReleaseUrl {
+        url: String,
+    },
 }
 
 #[derive(Debug, Clone, Deserialize)]

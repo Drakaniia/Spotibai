@@ -248,8 +248,10 @@ if (!window.__spotibaiLockdown) {
   const isSpotifyDownloadEl = (el: Element): boolean => {
     if (
       el.closest("#spotibai-downloads-host") ||
+      el.closest("#spotibai-update-host") ||
       el.hasAttribute("data-spotibai-context-dl") ||
-      el.hasAttribute("data-spotibai-downloads-item")
+      el.hasAttribute("data-spotibai-downloads-item") ||
+      el.hasAttribute("data-spotibai-update-item")
     ) {
       return false;
     }

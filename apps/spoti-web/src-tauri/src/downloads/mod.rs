@@ -13,8 +13,10 @@ use spotibai_core::downloads::{
 };
 use spotibai_core::innertube::{parser, InnertubeClient};
 use spotibai_core::library::{DownloadEntry, DownloadState, DownloadedList, LibraryStore};
-use tauri::WebviewWindow;
+use tauri::{Manager, WebviewWindow};
 use tokio::sync::Notify;
+
+use crate::updater::{self, UpdateService};
 
 pub const LOCAL_AUDIO_PREFIX: &str = "https://open.spotify.com/__spotibai_audio/";
 const DEFAULT_CONCURRENCY: usize = 2;
@@ -49,6 +51,7 @@ struct Inner {
     matching_count: AtomicUsize,
     in_flight: Mutex<HashSet<String>>,
     cancelled: Mutex<HashSet<String>>,
+    updater: UpdateService,
 }
 
 impl DownloadService {
@@ -84,6 +87,7 @@ impl DownloadService {
                 matching_count: AtomicUsize::new(0),
                 in_flight: Mutex::new(HashSet::new()),
                 cancelled: Mutex::new(HashSet::new()),
+                updater: UpdateService::new(),
             }),
         };
 
@@ -427,6 +431,20 @@ impl DownloadService {
                     .as_deref()
                     .and_then(|id| self.resolve_audio_file(id).map(|(p, _)| p));
                 self.open_folder(target.as_deref())
+            }
+            Command::CheckUpdate => {
+                let app = self.inner.window.app_handle().clone();
+                let res = self.inner.updater.check(&app).await?;
+                serde_json::to_value(res).map_err(|e| e.to_string())
+            }
+            Command::InstallUpdate => {
+                let app = self.inner.window.app_handle().clone();
+                let outcome = self.inner.updater.install(&app, &self.inner.window).await?;
+                Ok(json!({ "status": outcome }))
+            }
+            Command::OpenReleaseUrl { url } => {
+                updater::open_release_url(url.trim())?;
+                Ok(json!({ "opened": true }))
             }
         }
     }

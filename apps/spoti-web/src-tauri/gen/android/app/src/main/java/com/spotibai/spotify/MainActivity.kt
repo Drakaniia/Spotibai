@@ -42,6 +42,7 @@ class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    InstallerBridge.attach(this)
 
     window.decorView.setBackgroundColor(Color.BLACK)
     WindowCompat.getInsetsController(window, window.decorView).apply {
@@ -65,6 +66,11 @@ class MainActivity : TauriActivity() {
         }
       },
     )
+  }
+
+  override fun onDestroy() {
+    InstallerBridge.detach(this)
+    super.onDestroy()
   }
 
   @SuppressLint("SetJavaScriptEnabled")

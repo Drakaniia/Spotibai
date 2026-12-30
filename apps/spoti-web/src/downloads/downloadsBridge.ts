@@ -117,7 +117,8 @@ type BridgeEvent =
   | { type: "reply"; id: string; ok: true; data: unknown }
   | { type: "reply"; id: string; ok: false; error: string }
   | { type: "snapshot"; data: DownloadsSnapshot }
-  | { type: "toast"; message: string; level: ToastLevel };
+  | { type: "toast"; message: string; level: ToastLevel }
+  | { type: "update_progress"; progress: number; status: "downloading" | "installing" };
 
 type PendingCall = {
   resolve: (value: unknown) => void;
@@ -129,6 +130,9 @@ let seq = 0;
 const pending = new Map<string, PendingCall>();
 const snapshotListeners = new Set<(snap: DownloadsSnapshot) => void>();
 const toastListeners = new Set<(msg: string, level: ToastLevel) => void>();
+const updateProgressListeners = new Set<
+  (progress: number, status: "downloading" | "installing") => void
+>();
 
 function postRaw(payload: string): boolean {
   if (window.chrome?.webview?.postMessage) {
@@ -161,6 +165,10 @@ export function initBridgeReceiver(): void {
     }
     if (evt.type === "toast") {
       for (const fn of toastListeners) fn(evt.message, evt.level || "ok");
+      return;
+    }
+    if (evt.type === "update_progress") {
+      for (const fn of updateProgressListeners) fn(evt.progress, evt.status);
     }
   };
 }
@@ -175,6 +183,13 @@ export function onToast(
 ): () => void {
   toastListeners.add(fn);
   return () => toastListeners.delete(fn);
+}
+
+export function onUpdateProgress(
+  fn: (progress: number, status: "downloading" | "installing") => void,
+): () => void {
+  updateProgressListeners.add(fn);
+  return () => updateProgressListeners.delete(fn);
 }
 
 export function callBackend<T>(

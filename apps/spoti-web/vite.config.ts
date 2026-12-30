@@ -1,8 +1,13 @@
 import { defineConfig } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const rootUrl = (rel: string) => fileURLToPath(new URL(rel, import.meta.url));
+const tauriConf = JSON.parse(
+  readFileSync(rootUrl("./src-tauri/tauri.conf.json"), "utf8"),
+) as { version?: string };
+const appVersion = tauriConf.version ?? "0.0.0";
 
 const ENTRIES = {
   desktop: {
@@ -40,6 +45,9 @@ export default defineConfig(({ mode }) => {
         },
       }),
     ],
+    define: {
+      __APP_VERSION__: JSON.stringify(appVersion),
+    },
     build: {
       outDir: rootUrl("./src-tauri/assets"),
       emptyOutDir: false,

@@ -137,10 +137,11 @@ function hideAccountMenuItems(): void {
   for (const item of document.querySelectorAll<HTMLElement>(
     '[role="menu"] [role="menuitem"]',
   )) {
-    // Keep Spotibai's injected Downloads / Download menu items visible.
+    // Keep Spotibai's injected Downloads / Download / Update menu items visible.
     if (
       item.hasAttribute("data-spotibai-context-dl") ||
-      item.hasAttribute("data-spotibai-downloads-item")
+      item.hasAttribute("data-spotibai-downloads-item") ||
+      item.hasAttribute("data-spotibai-update-item")
     ) {
       continue;
     }
