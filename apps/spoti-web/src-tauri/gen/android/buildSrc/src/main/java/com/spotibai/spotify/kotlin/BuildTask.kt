@@ -23,7 +23,7 @@ abstract class BuildTask : DefaultTask() {
 
     @TaskAction
     fun assemble() {
-        val executable = File(projectDir, "$rootDirRel/../../ytm/node_modules/.bin/tauri").canonicalPath
+        val executable = File(projectDir, "$rootDirRel/../../red/node_modules/.bin/tauri").canonicalPath
         try {
             runTauriCli(executable)
         } catch (e: Exception) {
