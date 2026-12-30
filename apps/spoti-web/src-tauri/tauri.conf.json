@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "identifier": "com.spotibai.spotify",
   "build": {
+    "beforeBuildCommand": "pnpm build",
     "frontendDist": "../dist"
   },
   "app": {
