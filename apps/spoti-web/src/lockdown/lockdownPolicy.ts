@@ -5,8 +5,33 @@ const ALLOWED_HOSTS = new Set([
   "challenge.spotify.com",
   "accounts.google.com",
   "accounts.youtube.com",
+  "gds.google.com",
+  "consent.google.com",
+  "myaccount.google.com",
   "appleid.apple.com",
+  "idmsa.apple.com",
+  "facebook.com",
+  "www.facebook.com",
+  "m.facebook.com",
+  "web.facebook.com",
+  "touch.facebook.com",
 ]);
+
+const SPOTIFY_AUTH_HOSTS = new Set([
+  "accounts.spotify.com",
+  "login5.spotify.com",
+  "challenge.spotify.com",
+]);
+
+export function isAuthHost(hostname: string): boolean {
+  const lower = hostname.toLowerCase();
+  return lower !== "open.spotify.com" && ALLOWED_HOSTS.has(lower);
+}
+
+export function isThirdPartyAuthHost(hostname: string): boolean {
+  const lower = hostname.toLowerCase();
+  return isAuthHost(lower) && !SPOTIFY_AUTH_HOSTS.has(lower);
+}
 
 export function isAllowedUrl(raw: string | null | undefined): boolean {
   if (!raw || typeof raw !== "string") return false;

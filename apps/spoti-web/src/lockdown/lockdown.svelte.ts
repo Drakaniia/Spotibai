@@ -1,7 +1,16 @@
 import { installAdSkipper } from "./adSkipper";
-import { BASE_CSS, injectStyle, isAllowedUrl, isEditable } from "./lockdownPolicy";
+import {
+  BASE_CSS,
+  injectStyle,
+  isAllowedUrl,
+  isAuthHost,
+  isEditable,
+  isThirdPartyAuthHost,
+} from "./lockdownPolicy";
 
-if (!window.__spotibaiLockdown) {
+// Leave third-party OAuth providers (Google, Apple, Facebook) untouched in JS/DOM
+// so anti-bot and integrity checks never see modified globals; native navigation guards enforce allowlisting.
+if (!window.__spotibaiLockdown && !isThirdPartyAuthHost(window.location.hostname)) {
   window.__spotibaiLockdown = true;
 
   // Block browser context menu (Back / Forward / Inspect / Open in new tab)
@@ -64,9 +73,21 @@ if (!window.__spotibaiLockdown) {
     { capture: true },
   );
 
-  // Prevent popups escaping the allowlist; bounce allowed OAuth popups in-place
-  window.open = function (url?: string | URL): Window | null {
+  // Prevent popups escaping the allowlist; allow OAuth popups on auth hosts (enforced natively)
+  // and bounce allowed URLs in-place on open.spotify.com.
+  const origWindowOpen = window.open.bind(window);
+  window.open = function (
+    url?: string | URL,
+    target?: string,
+    features?: string,
+  ): Window | null {
     const raw = typeof url === "string" ? url : url?.toString();
+    if (isAuthHost(window.location.hostname)) {
+      if (!raw || raw === "about:blank" || isAllowedUrl(raw)) {
+        return origWindowOpen(url, target, features);
+      }
+      return null;
+    }
     if (typeof raw === "string" && isAllowedUrl(raw)) {
       window.location.assign(raw);
     }
@@ -315,14 +336,21 @@ if (!window.__spotibaiLockdown) {
         'a, button, [role="button"], [role="menuitem"]',
       )) {
         if (el.dataset.spotibaiHidden === "1") continue;
-        const inNavbar = Boolean(el.closest("#global-nav-bar"));
+        if (
+          el.closest("#spotibai-downloads-host") ||
+          el.closest("#spotibai-update-host")
+        ) {
+          continue;
+        }
         const label = normalizeLabel(el.textContent || "");
-        const isNavbarSignup =
-          inNavbar &&
-          (label === "sign up" ||
-            label === "sign up free" ||
-            el.getAttribute("data-testid") === "signup-button");
-        if (isSpotifyDownloadEl(el) || isNavbarSignup) {
+        const aria = normalizeLabel(el.getAttribute("aria-label") || "");
+        const isSignup =
+          label === "sign up" ||
+          label === "sign up free" ||
+          aria === "sign up" ||
+          aria === "sign up free" ||
+          el.getAttribute("data-testid") === "signup-button";
+        if (isSpotifyDownloadEl(el) || isSignup) {
           // Hide instead of removing so React can unmount modals cleanly.
           hideEl(el.closest<HTMLElement>('[role="menu"] li') ?? el);
         }

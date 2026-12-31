@@ -29,6 +29,7 @@ pub(crate) fn sync_maximized(window: &WebviewWindow, maximized: bool) {
 const ANDROID_LOCKDOWN_JS: &str = r#"(() => {
   if (window.__spotibaiAndroidInit) return;
   window.__spotibaiAndroidInit = true;
+  if (window.location.hostname !== "open.spotify.com") return;
   const allowZoom = () => {
     let meta = document.querySelector('meta[name="viewport"]');
     if (!meta) {
