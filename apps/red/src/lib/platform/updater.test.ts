@@ -123,20 +123,34 @@ describe("updater", () => {
       "fetch",
       vi.fn().mockResolvedValueOnce({
         ok: true,
-        json: async () => ({
-          tag_name: "v0.20.1",
-          body: "**Full Changelog**: https://github.com/Drakaniia/Spotibai/compare/v0.20.0...v0.20.1",
-          html_url:
-            "https://github.com/Drakaniia/Spotibai/releases/tag/v0.20.1",
-          assets: [
-            {
-              name: "spotibai-universal.apk",
-              browser_download_url:
-                "https://github.com/Drakaniia/Spotibai/releases/download/v0.20.1/spotibai-universal.apk",
-              digest: `sha256:${sampleDigest}`,
-            },
-          ],
-        }),
+        json: async () => [
+          {
+            tag_name: "spotify-v9.0.0",
+            html_url:
+              "https://github.com/Drakaniia/Spotibai/releases/tag/spotify-v9.0.0",
+            assets: [
+              {
+                name: "Spotibai.Spotify_9.0.0_universal.apk",
+                browser_download_url:
+                  "https://github.com/Drakaniia/Spotibai/releases/download/spotify-v9.0.0/Spotibai.Spotify_9.0.0_universal.apk",
+              },
+            ],
+          },
+          {
+            tag_name: "ytm-v0.20.1",
+            body: "**Full Changelog**: https://github.com/Drakaniia/Spotibai/compare/v0.20.0...ytm-v0.20.1",
+            html_url:
+              "https://github.com/Drakaniia/Spotibai/releases/tag/ytm-v0.20.1",
+            assets: [
+              {
+                name: "Spotibai.YTM_0.20.1_universal.apk",
+                browser_download_url:
+                  "https://github.com/Drakaniia/Spotibai/releases/download/ytm-v0.20.1/Spotibai.YTM_0.20.1_universal.apk",
+                digest: `sha256:${sampleDigest}`,
+              },
+            ],
+          },
+        ],
       }),
     );
     invokeMock.mockResolvedValue(undefined);
@@ -147,19 +161,20 @@ describe("updater", () => {
     );
     expect(parseSha256Digest("not-a-digest")).toBeNull();
     expect(await updater.check()).toBe(true);
+    expect(updater.availableVersion).toBe("0.20.1");
     expect(updater.releaseUrl).toBe(
-      "https://github.com/Drakaniia/Spotibai/releases/tag/v0.20.1",
+      "https://github.com/Drakaniia/Spotibai/releases/tag/ytm-v0.20.1",
     );
 
     await updater.install();
     expect(invokeMock).toHaveBeenCalledWith("apk_download_and_install", {
-      url: "https://github.com/Drakaniia/Spotibai/releases/download/v0.20.1/spotibai-universal.apk",
+      url: "https://github.com/Drakaniia/Spotibai/releases/download/ytm-v0.20.1/Spotibai.YTM_0.20.1_universal.apk",
       expectedSha256: sampleDigest,
     });
 
     await updater.openReleasePage();
     expect(invokeMock).toHaveBeenCalledWith("open_release_url", {
-      url: "https://github.com/Drakaniia/Spotibai/releases/tag/v0.20.1",
+      url: "https://github.com/Drakaniia/Spotibai/releases/tag/ytm-v0.20.1",
     });
   });
 });

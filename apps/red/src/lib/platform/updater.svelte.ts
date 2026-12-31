@@ -16,10 +16,10 @@ export type UpdateStatus =
   | "installing"
   | "error";
 
-const LATEST_RELEASE_URL =
-  "https://api.github.com/repos/Drakaniia/Spotibai/releases/latest";
+const RELEASES_LIST_URL =
+  "https://api.github.com/repos/Drakaniia/Spotibai/releases?per_page=30";
 const RELEASES_PAGE_URL =
-  "https://github.com/Drakaniia/Spotibai/releases/latest";
+  "https://github.com/Drakaniia/Spotibai/releases";
 const REPO_URL_PREFIX = "https://github.com/Drakaniia/Spotibai/";
 const APK_PROGRESS_EVENT = "apk-installer://progress";
 // Must match InstallerPlugin.NEEDS_PERMISSION in the Android shell.
@@ -111,25 +111,43 @@ function isNewer(a: string, b: string): boolean {
   return false;
 }
 
-/** The newest published release that ships an APK and is newer than this build, if any. */
+/** Extracts the bare version from a YTM tag (`ytm-vX` or legacy `vX`); ignores `spotify-v*`. */
+function parseYtmVersion(tag: string): string | null {
+  const trimmed = tag.trim();
+  if (/^ytm-v/i.test(trimmed)) return trimmed.slice(5) || null;
+  if (/^v/i.test(trimmed)) return trimmed.slice(1) || null;
+  return null;
+}
+
+/** The newest published YTM release that ships a YTM APK and is newer than this build, if any. */
 async function findAndroidRelease(): Promise<AndroidRelease | null> {
-  const res = await fetch(LATEST_RELEASE_URL, {
+  const res = await fetch(RELEASES_LIST_URL, {
     headers: { Accept: "application/vnd.github+json" },
   });
   if (!res.ok) throw new Error(`Update check failed (HTTP ${res.status})`);
-  const rel = (await res.json()) as {
+  const releases = (await res.json()) as Array<{
     tag_name?: string;
     body?: string;
     html_url?: string;
+    draft?: boolean;
+    prerelease?: boolean;
     assets?: Array<{
       name?: string;
       browser_download_url?: string;
       digest?: string | null;
     }>;
-  };
-  const version = (rel.tag_name ?? "").replace(/^v/i, "");
+  }>;
+  const rel = (Array.isArray(releases) ? releases : []).find((r) => {
+    if (r.draft || r.prerelease || !r.tag_name) return false;
+    return parseYtmVersion(r.tag_name) !== null;
+  });
+  if (!rel?.tag_name) return null;
+  const version = parseYtmVersion(rel.tag_name);
   const apks = (rel.assets ?? []).filter(
-    (a) => a.name?.endsWith(".apk") && a.browser_download_url,
+    (a) =>
+      a.name?.endsWith(".apk") &&
+      !/spotify|spoti-web|spotiweb/i.test(a.name) &&
+      a.browser_download_url,
   );
   const apk = apks.find((a) => /universal/i.test(a.name ?? "")) ?? apks[0];
   if (
@@ -138,7 +156,7 @@ async function findAndroidRelease(): Promise<AndroidRelease | null> {
     !isNewer(version, __APP_VERSION__)
   )
     return null;
-  const fallbackPage = `${REPO_URL_PREFIX}releases/tag/v${encodeURIComponent(version)}`;
+  const fallbackPage = `${REPO_URL_PREFIX}releases/tag/${encodeURIComponent(rel.tag_name)}`;
   const pageUrl =
     rel.html_url && isSpotibaiGithubUrl(rel.html_url)
       ? rel.html_url

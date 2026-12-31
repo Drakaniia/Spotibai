@@ -12,8 +12,10 @@ use spotibai_core::util::Sha256Hasher;
 use tauri::{AppHandle, Manager, WebviewWindow};
 use tokio::io::AsyncWriteExt;
 
-const LATEST_RELEASE_URL: &str = "https://api.github.com/repos/Drakaniia/Spotibai/releases/latest";
-const RELEASES_PAGE_URL: &str = "https://github.com/Drakaniia/Spotibai/releases/latest";
+const RELEASES_LIST_URL: &str =
+    "https://api.github.com/repos/Drakaniia/Spotibai/releases?per_page=30";
+const RELEASES_PAGE_URL: &str = "https://github.com/Drakaniia/Spotibai/releases";
+const TAG_PREFIX: &str = "spotify-v";
 const REPO_URL_PREFIX: &str = "https://github.com/Drakaniia/Spotibai/";
 const RELEASE_PATH_PREFIX: &str = "/Drakaniia/Spotibai/releases/download/";
 #[cfg(target_os = "android")]
@@ -47,6 +49,10 @@ struct GithubRelease {
     tag_name: Option<String>,
     body: Option<String>,
     html_url: Option<String>,
+    #[serde(default)]
+    draft: bool,
+    #[serde(default)]
+    prerelease: bool,
     #[serde(default)]
     assets: Vec<GithubAsset>,
 }
@@ -96,7 +102,7 @@ impl UpdateService {
 
         let client = build_http_client(Duration::from_secs(20))?;
         let resp = client
-            .get(LATEST_RELEASE_URL)
+            .get(RELEASES_LIST_URL)
             .header("Accept", "application/vnd.github+json")
             .header("User-Agent", USER_AGENT)
             .send()
@@ -105,12 +111,13 @@ impl UpdateService {
         if !resp.status().is_success() {
             return Err(format!("Update check failed (HTTP {})", resp.status()));
         }
-        let release: GithubRelease = resp
+        let releases: Vec<GithubRelease> = resp
             .json()
             .await
             .map_err(|e| format!("Invalid update response: {e}"))?;
 
-        let pending = find_compatible_release(&release, &current);
+        let latest_spotify = find_latest_spotify_release(&releases);
+        let pending = latest_spotify.and_then(|rel| find_compatible_release(rel, &current));
         let result = match &pending {
             Some(rel) => UpdateCheckResult {
                 available: true,
@@ -126,9 +133,8 @@ impl UpdateService {
                 current_version: current,
                 version: None,
                 notes: None,
-                page_url: release
-                    .html_url
-                    .as_deref()
+                page_url: latest_spotify
+                    .and_then(|rel| rel.html_url.as_deref())
                     .filter(|u| is_spotibai_github_url(u))
                     .unwrap_or(RELEASES_PAGE_URL)
                     .to_string(),
@@ -496,13 +502,32 @@ fn pick_android_asset(assets: &[GithubAsset]) -> Option<&GithubAsset> {
         .or_else(|| matching.into_iter().next())
 }
 
+fn strip_spotify_tag(tag: &str) -> Option<&str> {
+    let trimmed = tag.trim();
+    if trimmed.len() <= TAG_PREFIX.len() {
+        return None;
+    }
+    let (prefix, rest) = trimmed.split_at(TAG_PREFIX.len());
+    prefix.eq_ignore_ascii_case(TAG_PREFIX).then_some(rest)
+}
+
+fn find_latest_spotify_release(releases: &[GithubRelease]) -> Option<&GithubRelease> {
+    releases.iter().find(|r| {
+        !r.draft
+            && !r.prerelease
+            && r.tag_name
+                .as_deref()
+                .and_then(strip_spotify_tag)
+                .is_some()
+    })
+}
+
 fn find_compatible_release(release: &GithubRelease, current_version: &str) -> Option<PendingRelease> {
-    let version = release
-        .tag_name
-        .as_deref()?
-        .trim()
-        .trim_start_matches(['v', 'V'])
-        .to_string();
+    if release.draft || release.prerelease {
+        return None;
+    }
+    let tag = release.tag_name.as_deref()?.trim();
+    let version = strip_spotify_tag(tag)?.to_string();
     if version.is_empty() || !is_newer(&version, current_version) {
         return None;
     }
@@ -531,7 +556,7 @@ fn find_compatible_release(release: &GithubRelease, current_version: &str) -> Op
         .as_deref()
         .filter(|u| is_spotibai_github_url(u))
         .map(ToOwned::to_owned)
-        .unwrap_or_else(|| format!("{REPO_URL_PREFIX}releases/tag/v{version}"));
+        .unwrap_or_else(|| format!("{REPO_URL_PREFIX}releases/tag/{TAG_PREFIX}{version}"));
 
     Some(PendingRelease {
         version,
@@ -632,5 +657,48 @@ mod tests {
         ];
         assert!(pick_windows_asset(&ytm_only).is_none());
         assert!(pick_android_asset(&ytm_only).is_none());
+    }
+
+    #[test]
+    fn filters_spotify_release_tags() {
+        let base = "https://github.com/Drakaniia/Spotibai/releases/download/spotify-v0.2.0";
+        let releases = vec![
+            GithubRelease {
+                tag_name: Some("ytm-v9.0.0".into()),
+                body: None,
+                html_url: None,
+                draft: false,
+                prerelease: false,
+                assets: vec![asset("Spotibai.YTM_9.0.0_universal.apk", &format!("{base}/Spotibai.YTM_9.0.0_universal.apk"))],
+            },
+            GithubRelease {
+                tag_name: Some("spotify-v0.3.0".into()),
+                body: None,
+                html_url: None,
+                draft: true,
+                prerelease: false,
+                assets: vec![],
+            },
+            GithubRelease {
+                tag_name: Some("spotify-v0.2.0".into()),
+                body: None,
+                html_url: None,
+                draft: false,
+                prerelease: false,
+                assets: vec![
+                    asset("Spotibai.Spotify_0.2.0_x64-setup.exe", &format!("{base}/Spotibai.Spotify_0.2.0_x64-setup.exe")),
+                    asset("Spotibai.Spotify_0.2.0_universal.apk", &format!("{base}/Spotibai.Spotify_0.2.0_universal.apk")),
+                ],
+            },
+        ];
+        let picked = find_latest_spotify_release(&releases).unwrap();
+        assert_eq!(picked.tag_name.as_deref(), Some("spotify-v0.2.0"));
+        assert_eq!(strip_spotify_tag("spotify-v0.2.0"), Some("0.2.0"));
+        assert_eq!(strip_spotify_tag("ytm-v0.2.0"), None);
+        assert_eq!(strip_spotify_tag("v0.2.0"), None);
+        assert_eq!(
+            find_compatible_release(picked, "0.1.0").map(|r| r.version),
+            Some("0.2.0".into())
+        );
     }
 }
