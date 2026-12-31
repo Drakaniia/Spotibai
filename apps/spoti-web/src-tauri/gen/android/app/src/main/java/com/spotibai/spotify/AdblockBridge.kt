@@ -16,4 +16,10 @@ object AdblockBridge {
 
     @JvmStatic
     external fun getNoopMedia(kind: Int): ByteArray
+
+    @JvmStatic
+    external fun isAllowedTopLevel(url: String): Boolean
+
+    @JvmStatic
+    external fun isAuthUrl(url: String): Boolean
 }

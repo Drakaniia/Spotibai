@@ -1,6 +1,6 @@
 use crate::adblock::{noop_mp3_bytes, noop_mp4_bytes, AdblockState, NetworkDecision};
 use jni::objects::{JByteArray, JClass, JString};
-use jni::sys::jint;
+use jni::sys::{jboolean, jint, JNI_FALSE, JNI_TRUE};
 use jni::JNIEnv;
 use std::sync::OnceLock;
 
@@ -59,4 +59,28 @@ pub extern "system" fn Java_com_spotibai_spotify_AdblockBridge_getNoopMedia<'loc
     };
     env.byte_array_from_slice(bytes)
         .unwrap_or_else(|_| JByteArray::default())
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_spotibai_spotify_AdblockBridge_isAllowedTopLevel(
+    mut env: JNIEnv,
+    _class: JClass,
+    url: JString,
+) -> jboolean {
+    let allowed = read_jstring(&mut env, &url)
+        .and_then(|s| url::Url::parse(&s).ok())
+        .is_some_and(|u| crate::policy::is_allowed_top_level(&u));
+    if allowed { JNI_TRUE } else { JNI_FALSE }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_spotibai_spotify_AdblockBridge_isAuthUrl(
+    mut env: JNIEnv,
+    _class: JClass,
+    url: JString,
+) -> jboolean {
+    let auth = read_jstring(&mut env, &url)
+        .and_then(|s| url::Url::parse(&s).ok())
+        .is_some_and(|u| crate::policy::is_auth_host(&u));
+    if auth { JNI_TRUE } else { JNI_FALSE }
 }

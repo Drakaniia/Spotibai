@@ -6,16 +6,27 @@ import android.graphics.Color
 import android.net.http.SslError
 import android.os.Build
 import android.os.Bundle
+import android.os.Message
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.ConsoleMessage
+import android.webkit.CookieManager
+import android.webkit.GeolocationPermissions
 import android.webkit.JavascriptInterface
+import android.webkit.JsPromptResult
+import android.webkit.JsResult
+import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.SslErrorHandler
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
@@ -23,6 +34,9 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.ServiceWorkerClientCompat
 import androidx.webkit.ServiceWorkerControllerCompat
+import androidx.webkit.UserAgentMetadata
+import androidx.webkit.WebSettingsCompat
+import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -36,6 +50,7 @@ class MainActivity : TauriActivity() {
   @Volatile
   private var currentPageUrl: String = SPOTIFY_HOME_URL
   private var appWebView: RustWebView? = null
+  private var popupWebView: WebView? = null
   private var serviceWorkerInstalled = false
   private val noopMp4: ByteArray by lazy { AdblockBridge.getNoopMedia(AdblockBridge.ACTION_REDIRECT_MP4) }
   private val noopMp3: ByteArray by lazy { AdblockBridge.getNoopMedia(AdblockBridge.ACTION_REDIRECT_MP3) }
@@ -51,11 +66,20 @@ class MainActivity : TauriActivity() {
       isAppearanceLightNavigationBars = false
     }
 
-    // Handle hardware/gesture Back by closing open overlays first, then navigating WebView history.
+    // Handle hardware/gesture Back by closing OAuth popups or overlays first, then navigating WebView history.
     onBackPressedDispatcher.addCallback(
       this,
       object : OnBackPressedCallback(true) {
         override fun handleOnBackPressed() {
+          val popup = popupWebView
+          if (popup != null) {
+            if (popup.canGoBack()) {
+              popup.goBack()
+            } else {
+              closeAuthPopup()
+            }
+            return
+          }
           val webView = appWebView ?: return
           webView.evaluateJavascript(
             "(function(){try{return Boolean(window.__spotibaiHandleBack && window.__spotibaiHandleBack());}catch(_){return false;}})()",
@@ -70,6 +94,7 @@ class MainActivity : TauriActivity() {
   }
 
   override fun onDestroy() {
+    closeAuthPopup()
     InstallerBridge.detach(this)
     super.onDestroy()
   }
@@ -82,10 +107,8 @@ class MainActivity : TauriActivity() {
     super.setContentView(view)
   }
 
-  private fun configureWebView(webView: RustWebView) {
-    appWebView = webView
-    webView.setBackgroundColor(Color.BLACK)
-    ViewCompat.setOnApplyWindowInsetsListener(webView) { v, insets ->
+  private fun applySystemInsets(view: View) {
+    ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
       val bars = insets.getInsets(
         WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
       )
@@ -99,7 +122,73 @@ class MainActivity : TauriActivity() {
       }
       WindowInsetsCompat.CONSUMED
     }
-    ViewCompat.requestApplyInsets(webView)
+    ViewCompat.requestApplyInsets(view)
+  }
+
+  private fun resolveChromeVersion(): Pair<String, String> {
+    val defaultUa = runCatching { WebSettings.getDefaultUserAgent(this) }.getOrNull().orEmpty()
+    val match = Regex("""Chrome/(\d+)\.(\d+\.\d+\.\d+)""").find(defaultUa)
+    return if (match != null) {
+      val major = match.groupValues[1]
+      Pair(major, "$major.${match.groupValues[2]}")
+    } else {
+      Pair("136", "136.0.0.0")
+    }
+  }
+
+  // Keep UA, Client Hints (Sec-CH-UA*), and X-Requested-With aligned with the installed Chromium
+  // version so open.spotify.com serves the desktop player without flagging auth/reCAPTCHA checks.
+  private fun applyBrowserIdentity(settings: WebSettings) {
+    val (chromeMajor, chromeFull) = resolveChromeVersion()
+    settings.userAgentString =
+      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$chromeFull Safari/537.36"
+
+    if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
+      runCatching {
+        WebSettingsCompat.setRequestedWithHeaderOriginAllowList(settings, emptySet())
+      }
+    }
+
+    if (WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) {
+      runCatching {
+        val metadata = UserAgentMetadata.Builder()
+          .setBrandVersionList(
+            listOf(
+              UserAgentMetadata.BrandVersion.Builder()
+                .setBrand("Chromium")
+                .setMajorVersion(chromeMajor)
+                .setFullVersion(chromeFull)
+                .build(),
+              UserAgentMetadata.BrandVersion.Builder()
+                .setBrand("Google Chrome")
+                .setMajorVersion(chromeMajor)
+                .setFullVersion(chromeFull)
+                .build(),
+              UserAgentMetadata.BrandVersion.Builder()
+                .setBrand("Not)A;Brand")
+                .setMajorVersion("99")
+                .setFullVersion("99.0.0.0")
+                .build(),
+            ),
+          )
+          .setFullVersion(chromeFull)
+          .setPlatform("Linux")
+          .setPlatformVersion("6.6.0")
+          .setArchitecture("x86")
+          .setBitness(64)
+          .setModel("")
+          .setMobile(false)
+          .setWow64(false)
+          .build()
+        WebSettingsCompat.setUserAgentMetadata(settings, metadata)
+      }
+    }
+  }
+
+  private fun configureWebView(webView: RustWebView) {
+    appWebView = webView
+    webView.setBackgroundColor(Color.BLACK)
+    applySystemInsets(webView)
 
     // Keep DevTools disabled even on debug builds for consistent lockdown.
     WebView.setWebContentsDebuggingEnabled(false)
@@ -114,11 +203,20 @@ class MainActivity : TauriActivity() {
       setSupportZoom(true)
       builtInZoomControls = true
       displayZoomControls = false
-      setSupportMultipleWindows(false)
-      javaScriptCanOpenWindowsAutomatically = false
+      setSupportMultipleWindows(true)
+      javaScriptCanOpenWindowsAutomatically = true
       mediaPlaybackRequiresUserGesture = false
       domStorageEnabled = true
       databaseEnabled = true
+      mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+    }
+    applyBrowserIdentity(webView.settings)
+
+    // Third-party cookies are disabled by default on Android WebView; Spotify login,
+    // reCAPTCHA, and OAuth providers require them.
+    CookieManager.getInstance().apply {
+      setAcceptCookie(true)
+      setAcceptThirdPartyCookies(webView, true)
     }
 
     // Tauri calls setContentView immediately after setWebViewClient(RustWebViewClient)
@@ -129,6 +227,15 @@ class MainActivity : TauriActivity() {
       RustWebViewClient(webView, this)
     }
     webView.webViewClient = AdblockWebViewClient(delegate)
+
+    val chromeDelegate: WebChromeClient? = when {
+      WebViewFeature.isFeatureSupported(WebViewFeature.GET_WEB_CHROME_CLIENT) ->
+        WebViewCompat.getWebChromeClient(webView)
+      Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ->
+        webView.webChromeClient
+      else -> null
+    }
+    webView.webChromeClient = AuthWebChromeClient(chromeDelegate)
 
     webView.addJavascriptInterface(
       object {
@@ -297,6 +404,158 @@ class MainActivity : TauriActivity() {
     return WebResourceResponse(mime, null, status, reason, respHeaders, limited)
   }
 
+  @SuppressLint("SetJavaScriptEnabled")
+  private fun openAuthPopup(transport: WebView.WebViewTransport, resultMsg: Message): Boolean {
+    val root = findViewById<ViewGroup>(android.R.id.content) ?: return false
+    closeAuthPopup()
+
+    val child = WebView(this).apply {
+      setBackgroundColor(Color.BLACK)
+      settings.apply {
+        javaScriptEnabled = true
+        domStorageEnabled = true
+        databaseEnabled = true
+        useWideViewPort = true
+        loadWithOverviewMode = true
+        setSupportZoom(true)
+        builtInZoomControls = true
+        displayZoomControls = false
+        setSupportMultipleWindows(false)
+        javaScriptCanOpenWindowsAutomatically = false
+        mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+      }
+      applyBrowserIdentity(settings)
+      val popupView = this
+      CookieManager.getInstance().apply {
+        setAcceptCookie(true)
+        setAcceptThirdPartyCookies(popupView, true)
+      }
+      webViewClient = object : WebViewClient() {
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+          if (!request.isForMainFrame) {
+            val scheme = request.url.scheme?.lowercase()
+            return scheme != "https" && scheme != "http" && scheme != "about"
+          }
+          return !AdblockBridge.isAllowedTopLevel(request.url.toString())
+        }
+
+        override fun onPageFinished(view: WebView, url: String) {
+          CookieManager.getInstance().flush()
+        }
+      }
+      webChromeClient = object : WebChromeClient() {
+        override fun onCloseWindow(window: WebView) {
+          closeAuthPopup()
+        }
+      }
+    }
+
+    popupWebView = child
+    root.addView(
+      child,
+      FrameLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.MATCH_PARENT,
+      ),
+    )
+    applySystemInsets(child)
+    transport.webView = child
+    resultMsg.sendToTarget()
+    return true
+  }
+
+  private fun closeAuthPopup() {
+    val child = popupWebView ?: return
+    popupWebView = null
+    (child.parent as? ViewGroup)?.removeView(child)
+    child.stopLoading()
+    child.destroy()
+    CookieManager.getInstance().flush()
+  }
+
+  private inner class AuthWebChromeClient(
+    private val delegate: WebChromeClient?,
+  ) : WebChromeClient() {
+    override fun onCreateWindow(
+      view: WebView,
+      isDialog: Boolean,
+      isUserGesture: Boolean,
+      resultMsg: Message?,
+    ): Boolean {
+      if (!AdblockBridge.isAuthUrl(currentPageUrl)) return false
+      val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
+      return openAuthPopup(transport, resultMsg)
+    }
+
+    override fun onCloseWindow(window: WebView) {
+      if (window == popupWebView) {
+        closeAuthPopup()
+      } else {
+        delegate?.onCloseWindow(window) ?: super.onCloseWindow(window)
+      }
+    }
+
+    override fun onPermissionRequest(request: PermissionRequest) {
+      delegate?.onPermissionRequest(request) ?: super.onPermissionRequest(request)
+    }
+
+    override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+      delegate?.onShowCustomView(view, callback) ?: super.onShowCustomView(view, callback)
+    }
+
+    override fun onHideCustomView() {
+      delegate?.onHideCustomView() ?: super.onHideCustomView()
+    }
+
+    override fun getDefaultVideoPoster(): Bitmap? {
+      return delegate?.defaultVideoPoster ?: super.getDefaultVideoPoster()
+    }
+
+    override fun onJsAlert(view: WebView, url: String, message: String, result: JsResult): Boolean {
+      return delegate?.onJsAlert(view, url, message, result) ?: super.onJsAlert(view, url, message, result)
+    }
+
+    override fun onJsConfirm(view: WebView, url: String, message: String, result: JsResult): Boolean {
+      return delegate?.onJsConfirm(view, url, message, result) ?: super.onJsConfirm(view, url, message, result)
+    }
+
+    override fun onJsPrompt(
+      view: WebView,
+      url: String,
+      message: String,
+      defaultValue: String,
+      result: JsPromptResult,
+    ): Boolean {
+      return delegate?.onJsPrompt(view, url, message, defaultValue, result)
+        ?: super.onJsPrompt(view, url, message, defaultValue, result)
+    }
+
+    override fun onGeolocationPermissionsShowPrompt(
+      origin: String,
+      callback: GeolocationPermissions.Callback,
+    ) {
+      delegate?.onGeolocationPermissionsShowPrompt(origin, callback)
+        ?: super.onGeolocationPermissionsShowPrompt(origin, callback)
+    }
+
+    override fun onShowFileChooser(
+      webView: WebView,
+      filePathCallback: ValueCallback<Array<android.net.Uri>>,
+      fileChooserParams: FileChooserParams,
+    ): Boolean {
+      return delegate?.onShowFileChooser(webView, filePathCallback, fileChooserParams)
+        ?: super.onShowFileChooser(webView, filePathCallback, fileChooserParams)
+    }
+
+    override fun onConsoleMessage(consoleMessage: ConsoleMessage): Boolean {
+      return delegate?.onConsoleMessage(consoleMessage) ?: super.onConsoleMessage(consoleMessage)
+    }
+
+    override fun onReceivedTitle(view: WebView, title: String) {
+      delegate?.onReceivedTitle(view, title) ?: super.onReceivedTitle(view, title)
+    }
+  }
+
   private inner class AdblockWebViewClient(
     private val delegate: WebViewClient,
   ) : WebViewClient() {
@@ -304,6 +563,9 @@ class MainActivity : TauriActivity() {
       view: WebView,
       request: WebResourceRequest,
     ): WebResourceResponse? {
+      if (request.isForMainFrame) {
+        currentPageUrl = request.url.toString()
+      }
       return interceptIfBlocked(request) ?: delegate.shouldInterceptRequest(view, request)
     }
 
@@ -311,6 +573,12 @@ class MainActivity : TauriActivity() {
       view: WebView,
       request: WebResourceRequest,
     ): Boolean {
+      // Allow HTTPS/HTTP/about subframe navigations (e.g., reCAPTCHA and OAuth iframes);
+      // Rust's on_navigation allowlist is only for top-level pages.
+      if (!request.isForMainFrame) {
+        val scheme = request.url.scheme?.lowercase()
+        return scheme != "https" && scheme != "http" && scheme != "about"
+      }
       return delegate.shouldOverrideUrlLoading(view, request)
     }
 
@@ -321,6 +589,9 @@ class MainActivity : TauriActivity() {
 
     override fun onPageFinished(view: WebView, url: String) {
       currentPageUrl = url
+      if (url.startsWith(SPOTIFY_HOME_URL)) {
+        CookieManager.getInstance().flush()
+      }
       delegate.onPageFinished(view, url)
     }
 
