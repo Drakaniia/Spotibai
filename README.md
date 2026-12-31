@@ -15,8 +15,6 @@ Click any link below to download directly from [GitHub Releases](https://github.
 | --- | --- |
 | **Android (Universal APK)** | [Spotibai.YTM_0.27.0_universal.apk](https://github.com/Drakaniia/Spotibai/releases/download/ytm-v0.27.0/Spotibai.YTM_0.27.0_universal.apk) |
 | **Windows (Installer)** | [NSIS Setup (`.exe`)](https://github.com/Drakaniia/Spotibai/releases/download/ytm-v0.27.0/Spotibai.YTM_0.27.0_x64-setup.exe) · [MSI (`.msi`)](https://github.com/Drakaniia/Spotibai/releases/download/ytm-v0.27.0/Spotibai.YTM_0.27.0_x64_en-US.msi) |
-| **macOS (Universal)** | [Spotibai.YTM_0.27.0_universal.dmg](https://github.com/Drakaniia/Spotibai/releases/download/ytm-v0.27.0/Spotibai.YTM_0.27.0_universal.dmg) |
-| **Linux** | [AppImage](https://github.com/Drakaniia/Spotibai/releases/download/ytm-v0.27.0/Spotibai.YTM_0.27.0_amd64.AppImage) · [deb](https://github.com/Drakaniia/Spotibai/releases/download/ytm-v0.27.0/Spotibai.YTM_0.27.0_amd64.deb) · [rpm](https://github.com/Drakaniia/Spotibai/releases/download/ytm-v0.27.0/Spotibai.YTM-0.27.0-1.x86_64.rpm) |
 
 ### Spotibai Spotify (`spotify-v0.27.0`)
 
