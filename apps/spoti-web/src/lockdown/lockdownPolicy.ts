@@ -17,20 +17,11 @@ const ALLOWED_HOSTS = new Set([
   "touch.facebook.com",
 ]);
 
-const SPOTIFY_AUTH_HOSTS = new Set([
-  "accounts.spotify.com",
-  "login5.spotify.com",
-  "challenge.spotify.com",
-]);
-
-export function isAuthHost(hostname: string): boolean {
-  const lower = hostname.toLowerCase();
-  return lower !== "open.spotify.com" && ALLOWED_HOSTS.has(lower);
-}
-
-export function isThirdPartyAuthHost(hostname: string): boolean {
-  const lower = hostname.toLowerCase();
-  return isAuthHost(lower) && !SPOTIFY_AUTH_HOSTS.has(lower);
+export function shouldRunLockdown(
+  hostname: string,
+  isTopFrame: boolean,
+): boolean {
+  return isTopFrame && hostname.toLowerCase() === "open.spotify.com";
 }
 
 export function isAllowedUrl(raw: string | null | undefined): boolean {

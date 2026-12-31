@@ -193,7 +193,7 @@ function isDragRegion(target: EventTarget | null, clientY: number): boolean {
   return clientY <= 32;
 }
 
-if (!window.__spotibaiDesktopChrome) {
+if (window.top === window && !window.__spotibaiDesktopChrome) {
   window.__spotibaiDesktopChrome = true;
 
   window.__spotibaiSetMaximized = (maximized: boolean) => {

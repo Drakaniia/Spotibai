@@ -3,14 +3,16 @@ import {
   BASE_CSS,
   injectStyle,
   isAllowedUrl,
-  isAuthHost,
   isEditable,
-  isThirdPartyAuthHost,
+  shouldRunLockdown,
 } from "./lockdownPolicy";
 
-// Leave third-party OAuth providers (Google, Apple, Facebook) untouched in JS/DOM
-// so anti-bot and integrity checks never see modified globals; native navigation guards enforce allowlisting.
-if (!window.__spotibaiLockdown && !isThirdPartyAuthHost(window.location.hostname)) {
+// Only run JS/DOM lockdown in the top-level Spotify player frame so login pages,
+// reCAPTCHA iframes, and third-party OAuth hosts never see modified globals or DOM mutations.
+if (
+  !window.__spotibaiLockdown &&
+  shouldRunLockdown(window.location.hostname, window.top === window)
+) {
   window.__spotibaiLockdown = true;
 
   // Block browser context menu (Back / Forward / Inspect / Open in new tab)
@@ -73,21 +75,9 @@ if (!window.__spotibaiLockdown && !isThirdPartyAuthHost(window.location.hostname
     { capture: true },
   );
 
-  // Prevent popups escaping the allowlist; allow OAuth popups on auth hosts (enforced natively)
-  // and bounce allowed URLs in-place on open.spotify.com.
-  const origWindowOpen = window.open.bind(window);
-  window.open = function (
-    url?: string | URL,
-    target?: string,
-    features?: string,
-  ): Window | null {
+  // Prevent popups escaping the allowlist; bounce allowed URLs in-place on open.spotify.com.
+  window.open = function (url?: string | URL): Window | null {
     const raw = typeof url === "string" ? url : url?.toString();
-    if (isAuthHost(window.location.hostname)) {
-      if (!raw || raw === "about:blank" || isAllowedUrl(raw)) {
-        return origWindowOpen(url, target, features);
-      }
-      return null;
-    }
     if (typeof raw === "string" && isAllowedUrl(raw)) {
       window.location.assign(raw);
     }
@@ -301,11 +291,11 @@ if (!window.__spotibaiLockdown && !isThirdPartyAuthHost(window.location.hostname
     );
   const hasProtectedMenuItem = (el: Element): boolean =>
     el.matches(
-      "[data-spotibai-downloads-item], [data-spotibai-update-item], [data-spotibai-context-dl]",
+      "[data-spotibai-downloads-item], [data-spotibai-update-item], [data-spotibai-session-item], [data-spotibai-context-dl]",
     ) ||
     Boolean(
       el.querySelector(
-        "[data-spotibai-downloads-item], [data-spotibai-update-item], [data-spotibai-context-dl]",
+        "[data-spotibai-downloads-item], [data-spotibai-update-item], [data-spotibai-session-item], [data-spotibai-context-dl]",
       ),
     ) ||
     isProfileMenuRoot(el);
@@ -382,6 +372,108 @@ if (!window.__spotibaiLockdown && !isThirdPartyAuthHost(window.location.hostname
       }
     }
   };
+  const SETTINGS_CONTROL_SELECTOR =
+    'input, select, [role="switch"], [role="combobox"]';
+  const hideSettingsPlaybackUpsell = () => {
+    if (
+      !/^\/(?:intl-[^/]+\/)?preferences(?:\/|$)/i.test(
+        window.location.pathname,
+      )
+    ) {
+      return;
+    }
+    for (const el of document.querySelectorAll<HTMLElement>(
+      "h1, h2, h3, h4, p, div, span",
+    )) {
+      if (
+        el.dataset.spotibaiHidden === "1" ||
+        el.closest('[data-spotibai-hidden="1"]')
+      ) {
+        continue;
+      }
+      const text = normalizeLabel(el.textContent || "");
+      if (text.length === 0 || text.length > 160) continue;
+      if (text === "listening activity and insights") {
+        if (
+          Array.from(el.children).some(
+            (child) =>
+              normalizeLabel(child.textContent || "") ===
+              "listening activity and insights",
+          )
+        ) {
+          continue;
+        }
+        const parent = el.parentElement;
+        if (
+          parent &&
+          parent !== document.body &&
+          parent !== document.documentElement &&
+          !parent.matches('main, [role="main"]') &&
+          parent.querySelectorAll(SETTINGS_CONTROL_SELECTOR).length <= 1 &&
+          normalizeLabel(parent.textContent || "").length <= 450
+        ) {
+          hideEl(parent);
+        } else {
+          const next = el.nextElementSibling;
+          if (
+            next instanceof HTMLElement &&
+            next.dataset.spotibaiHidden !== "1" &&
+            next.querySelectorAll(SETTINGS_CONTROL_SELECTOR).length <= 1 &&
+            normalizeLabel(next.textContent || "").length <= 450 &&
+            normalizeLabel(next.textContent || "").includes("listening activity")
+          ) {
+            hideEl(next);
+          }
+          hideEl(el);
+        }
+        continue;
+      }
+      if (!text.includes("fine-tune your sound")) {
+        continue;
+      }
+      if (
+        Array.from(el.children).some((child) =>
+          normalizeLabel(child.textContent || "").includes(
+            "fine-tune your sound",
+          ),
+        )
+      ) {
+        continue;
+      }
+      let target: HTMLElement = el;
+      while (
+        target.parentElement &&
+        target.parentElement !== document.body &&
+        target.parentElement !== document.documentElement &&
+        !target.parentElement.matches('main, [role="main"]') &&
+        !target.parentElement.querySelector(SETTINGS_CONTROL_SELECTOR)
+      ) {
+        const parentText = normalizeLabel(
+          target.parentElement.textContent || "",
+        );
+        if (
+          parentText.length > 900 ||
+          parentText.includes("listening activity")
+        ) {
+          break;
+        }
+        target = target.parentElement;
+      }
+      if (target.querySelector(SETTINGS_CONTROL_SELECTOR)) continue;
+      let prev = target.previousElementSibling;
+      while (
+        prev instanceof HTMLElement &&
+        prev.dataset.spotibaiHidden !== "1" &&
+        !prev.querySelector(SETTINGS_CONTROL_SELECTOR)
+      ) {
+        const prevLabel = normalizeLabel(prev.textContent || "");
+        if (prevLabel !== "equalizer" && prevLabel !== "playback") break;
+        hideEl(prev);
+        prev = prev.previousElementSibling;
+      }
+      hideEl(target);
+    }
+  };
   const cleanupSpotifyUi = () => {
     for (const el of document.querySelectorAll(
       '#onetrust-consent-sdk, #onetrust-banner-sdk, .onetrust-pc-dark-filter, [data-testid="cookie-banner"]',
@@ -452,32 +544,7 @@ if (!window.__spotibaiLockdown && !isThirdPartyAuthHost(window.location.hostname
         }
       }
       hideYourUpdates();
-    } else if (host === "accounts.spotify.com") {
-      for (const el of document.querySelectorAll<HTMLElement>(
-        "p, div, span, section, footer",
-      )) {
-        if (el.dataset.spotibaiHidden === "1") continue;
-        const text = normalizeLabel(el.textContent || "");
-        if (
-          text.length > 0 &&
-          text.length < 120 &&
-          (text.includes("don't have an account") ||
-            text.includes("don\u2019t have an account")) &&
-          text.includes("sign up")
-        ) {
-          const hasChildMatch = Array.from(el.children).some((child) => {
-            const ct = normalizeLabel(child.textContent || "");
-            return (
-              (ct.includes("don't have an account") ||
-                ct.includes("don\u2019t have an account")) &&
-              ct.includes("sign up")
-            );
-          });
-          if (!hasChildMatch) {
-            hideEl(el);
-          }
-        }
-      }
+      hideSettingsPlaybackUpsell();
     }
   };
   const cookieObserver = new MutationObserver(cleanupSpotifyUi);

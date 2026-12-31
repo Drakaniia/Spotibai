@@ -8,6 +8,7 @@ pub const ALLOWED_TOP_LEVEL_HOSTS: &[&str] = &[
     "accounts.spotify.com",
     "login5.spotify.com",
     "challenge.spotify.com",
+    "challenges.spotify.com",
     "accounts.google.com",
     "accounts.youtube.com",
     "gds.google.com",
@@ -75,7 +76,10 @@ fn is_captcha_or_auth_url(url: &Url) -> bool {
     {
         return true;
     }
-    if (host == "www.google.com" || host == "www.gstatic.com") && path.starts_with("/recaptcha/") {
+    if host == "www.google.com" && (path.starts_with("/recaptcha/") || path.starts_with("/js/bg/")) {
+        return true;
+    }
+    if host == "www.gstatic.com" && (path.starts_with("/recaptcha/") || path.starts_with("/bg/")) {
         return true;
     }
     false
@@ -155,6 +159,7 @@ mod tests {
         assert!(is_allowed_top_level(&u("https://accounts.spotify.com/en/login")));
         assert!(is_allowed_top_level(&u("https://login5.spotify.com/v3/login")));
         assert!(is_allowed_top_level(&u("https://challenge.spotify.com/")));
+        assert!(is_allowed_top_level(&u("https://challenges.spotify.com/")));
         assert!(is_allowed_top_level(&u("https://accounts.google.com/o/oauth2/v2/auth")));
         assert!(is_allowed_top_level(&u("https://accounts.youtube.com/accounts/SetSID")));
         assert!(is_allowed_top_level(&u("https://gds.google.com/web/chip")));
@@ -189,6 +194,11 @@ mod tests {
         assert!(is_core_bypass(
             "https://www.google.com/recaptcha/enterprise.js",
             login,
+            "script"
+        ));
+        assert!(is_core_bypass(
+            "https://www.google.com/js/bg/abc123.js",
+            "https://www.google.com/",
             "script"
         ));
         assert!(is_core_bypass(
