@@ -37,14 +37,25 @@ export function createShell(
 ) {
   const narrow = matchMedia("(max-width: 799px)");
   let mobile = $state(narrow.matches);
+  let collapsed = $state(false);
   let library = $state(false);
   let path = $state(location.pathname);
   const host = document.createElement("div");
   host.id = "spotibai-navigation";
 
+  const DOCK_SCROLL_THRESHOLD = 44;
+  const lastScrollTop = new WeakMap<EventTarget, number>();
+  let scrollRun = 0;
+
+  function expandDock() {
+    collapsed = false;
+    scrollRun = 0;
+  }
+
   function setLibrary(open: boolean) {
     library = open;
     document.documentElement.toggleAttribute("data-spotibai-library", open);
+    if (open) expandDock();
   }
 
   function closeRightPanel() {
@@ -99,6 +110,9 @@ export function createShell(
       get mobile() {
         return mobile;
       },
+      get collapsed() {
+        return collapsed;
+      },
       get library() {
         return library;
       },
@@ -109,6 +123,8 @@ export function createShell(
         return activeCount();
       },
       dismiss,
+      expandDock,
+      openFullscreen: toggleFullscreen,
       toggleDownloads() {
         setLibrary(false);
         closeRightPanel();
@@ -286,6 +302,7 @@ export function createShell(
     else if (!target) host.remove();
     if (location.pathname !== path) {
       path = location.pathname;
+      expandDock();
       dismiss();
     }
     syncArtwork();
@@ -293,9 +310,42 @@ export function createShell(
 
   narrow.addEventListener("change", () => {
     mobile = narrow.matches;
+    expandDock();
     setLibrary(false);
     sync();
   });
+
+  document.addEventListener(
+    "scroll",
+    (e) => {
+      if (!mobile) return;
+      const target = e.target;
+      if (!(target instanceof HTMLElement)) return;
+      if (target.scrollHeight <= target.clientHeight + 48) return;
+      if (
+        target.closest(
+          '[data-testid="carousel-scroller"], [role="menu"], #spotibai-fullscreen-host',
+        )
+      ) {
+        return;
+      }
+      const maxTop = Math.max(0, target.scrollHeight - target.clientHeight);
+      const top = Math.min(maxTop, Math.max(0, target.scrollTop));
+      const prev = lastScrollTop.get(target) ?? top;
+      lastScrollTop.set(target, top);
+      const delta = top - prev;
+      if (top <= 8) {
+        expandDock();
+        return;
+      }
+      if (delta === 0) return;
+      if (Math.sign(delta) !== Math.sign(scrollRun)) scrollRun = 0;
+      scrollRun += delta;
+      if (scrollRun >= DOCK_SCROLL_THRESHOLD) collapsed = true;
+      else if (scrollRun <= -DOCK_SCROLL_THRESHOLD) expandDock();
+    },
+    { capture: true, passive: true },
+  );
   document.addEventListener("focusin", (e) => {
     if (
       e.target instanceof Element &&

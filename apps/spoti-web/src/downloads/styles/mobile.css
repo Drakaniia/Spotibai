@@ -3,8 +3,18 @@
   :root {
     --spotibai-safe-top: env(safe-area-inset-top, 0px);
     --spotibai-safe-bottom: env(safe-area-inset-bottom, 0px);
-    --spotibai-dock: calc(74px + var(--spotibai-safe-bottom));
+    --spotibai-dock: calc(82px + var(--spotibai-safe-bottom));
     --spotibai-header: calc(50px + var(--spotibai-safe-top));
+  }
+  body:has(.ot-mini):not(:has(#spotibai-downloads-host .mini-player)) {
+    --spotibai-dock: calc(152px + var(--spotibai-safe-bottom));
+  }
+  button,
+  a,
+  [role="button"],
+  [data-testid="tracklist-row"] {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
   }
   .Root > div:has(> #main-view) {
     grid-template-columns: 0 minmax(0, 1fr) 0 !important;
@@ -56,9 +66,11 @@
     position: fixed;
     bottom: max(12px, env(safe-area-inset-bottom, 0px));
     inset-inline: 12px;
-    max-width: 520px;
+    max-width: 560px;
+    height: 0;
     margin-inline: auto;
     z-index: 9001;
+    pointer-events: none;
   }
   #main-view,
   .Root__main-view {
@@ -66,11 +78,13 @@
     overflow-x: hidden !important;
   }
 
-  /* Full-width Library overlay */
+  /* Full-width Library overlay with smooth open/close transition */
   #Desktop_LeftSidebar_Id,
   .Root__nav-bar {
     grid-area: main-view !important;
     visibility: hidden;
+    opacity: 0;
+    transform: translateY(10px);
     pointer-events: none;
     width: 100% !important;
     max-width: 100% !important;
@@ -78,6 +92,10 @@
     z-index: 5;
     border-right: 0 !important;
     background: var(--spotibai-base) !important;
+    transition:
+      opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s linear 220ms;
   }
   #Desktop_LeftSidebar_Id > nav,
   #Desktop_LeftSidebar_Id > nav > div:not(#spotibai-navigation) {
@@ -87,14 +105,29 @@
   }
   :root[data-spotibai-library] :is(#Desktop_LeftSidebar_Id, .Root__nav-bar) {
     visibility: visible;
+    opacity: 1;
+    transform: translateY(0);
     pointer-events: auto;
-  }
-  :root[data-spotibai-library] #main-view {
-    visibility: hidden;
+    transition:
+      opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s linear 0s;
   }
   #Desktop_LeftSidebar_Id [data-testid="LayoutResizer__resize-bar"],
   #Desktop_PanelContainer_Id [data-testid="LayoutResizer__resize-bar"],
   .Root > div > div:has(#Desktop_PanelContainer_Id) [data-testid="LayoutResizer__resize-bar"] {
+    display: none !important;
+  }
+  /* Hide Spotify's desktop sidebar/panel edge toggle buttons that peek at the right/left edge on mobile */
+  #main-view button[aria-label*="Now Playing" i][aria-expanded="false"],
+  #main-view button[aria-label*="Open Now Playing" i],
+  #main-view button[aria-label*="Expand Now Playing" i],
+  #main-view button[aria-label*="Open sidebar" i],
+  #main-view button[aria-label*="Expand Your Library" i],
+  #main-view button[aria-label*="Collapse Your Library" i],
+  [data-testid="right-sidebar-toggle-button"],
+  [data-testid="panel-open-button"],
+  [data-testid="left-sidebar-toggle-button"] {
     display: none !important;
   }
 
@@ -131,6 +164,7 @@
   }
   .Root > div > div[data-spotibai-rail],
   :root[data-spotibai-library] .Root > div > div:has(#Desktop_PanelContainer_Id) {
+    display: none !important;
     visibility: hidden !important;
     pointer-events: none !important;
   }
@@ -196,147 +230,31 @@
     min-height: 40px;
   }
 
-  /* Floating glass player card stacked above the split dock (20px radius prevents corner clipping on 2-row controls) */
+  /* Keep Spotify's native desktop player bar mounted for state/controls, hidden visually behind our red-style mini-player */
   .Root > div > div:has(> [data-testid="now-playing-bar"]) {
-    padding: 0 12px 10px !important;
-    background: transparent !important;
-  }
-  [data-testid="now-playing-bar"] {
-    border-radius: 20px !important;
-    border: 1px solid var(--spotibai-line-strong) !important;
-    box-shadow: 0 10px 30px rgb(0 0 0 / 0.48) !important;
-    background: var(--spotibai-glass) !important;
-    max-width: 520px;
-    margin-inline: auto;
-    padding: 10px 12px 8px !important;
-    height: auto !important;
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: 0 !important;
     overflow: hidden !important;
-  }
-  [data-testid="now-playing-bar"]::before {
-    clip-path: inset(0 round 20px);
-    opacity: 0.28;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    clip-path: inset(50%) !important;
   }
   #spotibai-downloads-host .mini-player {
     border-radius: 999px !important;
     border: 1px solid var(--spotibai-line-strong) !important;
     box-shadow: 0 10px 30px rgb(0 0 0 / 0.48) !important;
     background: var(--spotibai-glass) !important;
-    max-width: 520px;
+    max-width: 560px;
     margin-inline: auto;
   }
   #spotibai-downloads-host .mini-player::before {
     clip-path: inset(0 round 999px);
     opacity: 0.28;
-  }
-  [data-testid="now-playing-bar"] [data-npb-layer] {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    height: auto !important;
-    min-width: 0 !important;
-    width: 100%;
-    column-gap: 8px;
-    row-gap: 6px;
-  }
-  [data-testid="now-playing-bar"] [data-npb-layer] > div {
-    width: auto !important;
-    min-width: 0 !important;
-    padding: 0 !important;
-  }
-  [data-testid="now-playing-bar"] [data-npb-layer] > div:first-child:empty {
-    display: none;
-  }
-  [data-testid="now-playing-bar"]
-    [data-npb-layer]
-    > div:first-child:not(:empty)
-    + div {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    padding-inline: 2px !important;
-  }
-  [data-testid="now-playing-bar"] [data-npb-layer] > div:last-child {
-    grid-column: 2;
-    grid-row: 1;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: flex-end !important;
-    gap: 2px;
-    max-width: none;
-    overflow: visible;
-    flex-shrink: 0;
-  }
-  /* Clean concentric album art (remove Spotify's dark 56x56 square backdrop) */
-  [data-testid="now-playing-bar"] [data-testid="now-playing-widget"] {
-    gap: 10px !important;
-    min-width: 0 !important;
-    padding-inline: 0 !important;
-    align-items: center !important;
-  }
-  [data-testid="now-playing-bar"] [data-testid="now-playing-widget"] > div:first-child,
-  [data-testid="now-playing-bar"] [data-testid="cover-art-button"] {
-    width: 44px !important;
-    height: 44px !important;
-    min-width: 44px !important;
-    min-height: 44px !important;
-    border-radius: 10px !important;
-    overflow: hidden !important;
-    background: transparent !important;
-    flex-shrink: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-  [data-testid="now-playing-bar"] [data-testid="cover-art-button"] > div {
-    width: 44px !important;
-    height: 44px !important;
-    border-radius: 10px !important;
-    overflow: hidden !important;
-    background: transparent !important;
-  }
-  [data-testid="now-playing-bar"] img {
-    width: 44px !important;
-    height: 44px !important;
-    border-radius: 10px !important;
-    object-fit: cover !important;
-    display: block !important;
-  }
-  /* Hide desktop-only extra bar controls on mobile so primary controls never crowd */
-  [data-testid="now-playing-bar"] [data-testid="volume-bar"],
-  [data-testid="now-playing-bar"] [data-testid="pip-toggle-button"],
-  [data-testid="now-playing-bar"] [data-testid="miniplayer-button"],
-  [data-testid="now-playing-bar"] [data-testid="fullscreen-mode-button"],
-  [data-testid="now-playing-bar"] [data-testid="lyrics-button"] {
-    display: none !important;
-  }
-  [data-testid="now-playing-bar"] #spotibai-fullscreen-btn {
-    width: 36px;
-    height: 36px;
-    margin-left: 0;
-  }
-  [data-testid="player-controls"] {
-    gap: 4px !important;
-    min-width: 0 !important;
-    width: 100% !important;
-  }
-  [data-testid="player-controls"] > div:first-child {
-    margin-bottom: 0 !important;
-  }
-  [data-testid="general-controls"],
-  [data-testid="general-controls"] > div {
-    gap: clamp(4px, 2vw, 12px) !important;
-  }
-  [data-testid="general-controls"] button {
-    min-width: 34px !important;
-    min-height: 34px !important;
-  }
-  [data-testid="now-playing-bar"] button[data-spotibai-icon="playpause"] {
-    width: 38px !important;
-    height: 38px !important;
-    min-width: 38px !important;
-    min-height: 38px !important;
-  }
-  [data-npb-layer]:has(> div:first-child:empty)
-    :is([data-testid="playback-position"], [data-testid="playback-duration"]) {
-    display: none;
   }
 }
 
@@ -398,9 +316,6 @@
     ) {
     grid-template-columns: minmax(0, 1fr) auto !important;
   }
-  .Root > div > div:has(> [data-testid="now-playing-bar"]) {
-    padding: 0 8px 8px !important;
-  }
   #spotibai-navigation {
     inset-inline: 8px;
   }
@@ -408,11 +323,10 @@
 
 @media (max-width: 360px) {
   :root {
-    --spotibai-dock: calc(70px + env(safe-area-inset-bottom, 0px));
+    --spotibai-dock: calc(76px + env(safe-area-inset-bottom, 0px));
   }
-  [data-testid="general-controls"],
-  [data-testid="general-controls"] > div {
-    gap: 2px !important;
+  body:has(.ot-mini):not(:has(#spotibai-downloads-host .mini-player)) {
+    --spotibai-dock: calc(144px + env(safe-area-inset-bottom, 0px));
   }
   #global-nav-bar {
     gap: 4px;
@@ -420,6 +334,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  #Desktop_LeftSidebar_Id,
+  .Root__nav-bar,
   #spotibai-history-nav button,
   #Desktop_LeftSidebar_Id [role="row"],
   #main-view [data-testid="tracklist-row"],

@@ -757,6 +757,8 @@
     color: inherit;
     cursor: pointer;
     padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
   }
 
   .spotibai-fs :is(button, [role="slider"], input[type="range"]):focus-visible {
