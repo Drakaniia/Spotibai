@@ -233,6 +233,7 @@ if (!window.__spotibaiLockdown) {
     "download app",
     "install app",
     "download spotify",
+    "download the free app",
     "get the app",
     "open in desktop app",
   ]);
@@ -285,6 +286,31 @@ if (!window.__spotibaiLockdown) {
     }
     const host = window.location.hostname;
     if (host === "open.spotify.com") {
+      // Hide Spotify's right-panel "Download Spotify for ..." upsell card and restore the column
+      // automatically if the panel switches to real content (e.g. Queue or Now Playing View).
+      const rightPanel = document.getElementById("Desktop_PanelContainer_Id");
+      if (rightPanel) {
+        const rightCol =
+          rightPanel.closest<HTMLElement>(".Root > div > div") ?? rightPanel;
+        const text = normalizeLabel(rightPanel.textContent || "");
+        const isDownloadPanel =
+          text.length > 0 &&
+          text.length < 400 &&
+          text.includes("download spotify") &&
+          (text.includes("download the free app") ||
+            text.includes("offline playback"));
+        if (isDownloadPanel) {
+          if (rightCol.dataset.spotibaiHidden !== "1") {
+            rightCol.dataset.spotibaiHidden = "1";
+            rightCol.style.setProperty("display", "none", "important");
+            rightCol.setAttribute("aria-hidden", "true");
+          }
+        } else if (rightCol.dataset.spotibaiHidden === "1") {
+          delete rightCol.dataset.spotibaiHidden;
+          rightCol.style.removeProperty("display");
+          rightCol.removeAttribute("aria-hidden");
+        }
+      }
       for (const el of document.querySelectorAll<HTMLElement>(
         'a, button, [role="button"], [role="menuitem"]',
       )) {
