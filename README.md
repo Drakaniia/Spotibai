@@ -7,12 +7,23 @@ A Tauri 2 + Svelte 5 music workspace containing two standalone apps powered by a
 
 ## Downloads
 
-Pre-built artifacts are published on [GitHub Releases](https://github.com/Drakaniia/Spotibai/releases/latest):
+Click any link below to download directly from [GitHub Releases](https://github.com/Drakaniia/Spotibai/releases):
 
-| App | Platforms | Artifacts |
-| --- | --- | --- |
-| **Spotibai YTM** | Windows, macOS (Universal), Linux, Android | Desktop installers/bundles (with updater) & `.apk` |
-| **Spotibai Spotify** | Windows, Android | Windows `.exe` / `.msi` & `.apk` |
+### Spotibai YTM (`ytm-v0.27.0`)
+
+| Platform | Direct Download |
+| --- | --- |
+| **Android (Universal APK)** | [Spotibai.YTM_0.27.0_universal.apk](https://github.com/Drakaniia/Spotibai/releases/download/ytm-v0.27.0/Spotibai.YTM_0.27.0_universal.apk) |
+| **Windows (Installer)** | [NSIS Setup (`.exe`)](https://github.com/Drakaniia/Spotibai/releases/download/ytm-v0.27.0/Spotibai.YTM_0.27.0_x64-setup.exe) · [MSI (`.msi`)](https://github.com/Drakaniia/Spotibai/releases/download/ytm-v0.27.0/Spotibai.YTM_0.27.0_x64_en-US.msi) |
+| **macOS (Universal)** | [Spotibai.YTM_0.27.0_universal.dmg](https://github.com/Drakaniia/Spotibai/releases/download/ytm-v0.27.0/Spotibai.YTM_0.27.0_universal.dmg) |
+| **Linux** | [AppImage](https://github.com/Drakaniia/Spotibai/releases/download/ytm-v0.27.0/Spotibai.YTM_0.27.0_amd64.AppImage) · [deb](https://github.com/Drakaniia/Spotibai/releases/download/ytm-v0.27.0/Spotibai.YTM_0.27.0_amd64.deb) · [rpm](https://github.com/Drakaniia/Spotibai/releases/download/ytm-v0.27.0/Spotibai.YTM-0.27.0-1.x86_64.rpm) |
+
+### Spotibai Spotify (`spotify-v0.27.0`)
+
+| Platform | Direct Download |
+| --- | --- |
+| **Android (Universal APK)** | [Spotibai.Spotify_0.27.0_universal.apk](https://github.com/Drakaniia/Spotibai/releases/download/spotify-v0.27.0/Spotibai.Spotify_0.27.0_universal.apk) |
+| **Windows (Installer)** | [NSIS Setup (`.exe`)](https://github.com/Drakaniia/Spotibai/releases/download/spotify-v0.27.0/Spotibai.Spotify_0.27.0_x64-setup.exe) · [MSI (`.msi`)](https://github.com/Drakaniia/Spotibai/releases/download/spotify-v0.27.0/Spotibai.Spotify_0.27.0_x64_en-US.msi) |
 
 ## Build from source
 
