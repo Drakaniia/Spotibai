@@ -1,14 +1,25 @@
 package com.spotibai.spotify
 
 import android.annotation.SuppressLint
+import android.content.ClipboardManager
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.net.http.SslError
 import android.os.Build
 import android.os.Bundle
 import android.os.Message
+import android.text.InputType
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import android.webkit.ConsoleMessage
 import android.webkit.CookieManager
 import android.webkit.GeolocationPermissions
@@ -49,8 +60,15 @@ private const val LOCAL_AUDIO_PREFIX = "https://open.spotify.com/__spotibai_audi
 class MainActivity : TauriActivity() {
   @Volatile
   private var currentPageUrl: String = SPOTIFY_HOME_URL
+  @Volatile
+  private var authOverlayOpen: Boolean = false
   private var appWebView: RustWebView? = null
+  private var authWebView: WebView? = null
+  private var authPageUrl: String = ""
+  private var authDefaultUserAgentMetadata: UserAgentMetadata? = null
+  private var authUsingMobileChromeIdentity: Boolean = false
   private var popupWebView: WebView? = null
+  private var sessionImportButton: Button? = null
   private var serviceWorkerInstalled = false
   private val noopMp4: ByteArray by lazy { AdblockBridge.getNoopMedia(AdblockBridge.ACTION_REDIRECT_MP4) }
   private val noopMp3: ByteArray by lazy { AdblockBridge.getNoopMedia(AdblockBridge.ACTION_REDIRECT_MP3) }
@@ -66,7 +84,7 @@ class MainActivity : TauriActivity() {
       isAppearanceLightNavigationBars = false
     }
 
-    // Handle hardware/gesture Back by closing OAuth popups or overlays first, then navigating WebView history.
+    // Handle hardware/gesture Back by closing OAuth popups or auth overlays first, then navigating WebView history.
     onBackPressedDispatcher.addCallback(
       this,
       object : OnBackPressedCallback(true) {
@@ -77,6 +95,15 @@ class MainActivity : TauriActivity() {
               popup.goBack()
             } else {
               closeAuthPopup()
+            }
+            return
+          }
+          val auth = authWebView
+          if (auth != null) {
+            if (auth.canGoBack()) {
+              auth.goBack()
+            } else {
+              closeAuthWebView()
             }
             return
           }
@@ -93,8 +120,21 @@ class MainActivity : TauriActivity() {
     )
   }
 
+  override fun onPause() {
+    authWebView?.onPause()
+    popupWebView?.onPause()
+    CookieManager.getInstance().flush()
+    super.onPause()
+  }
+
+  override fun onResume() {
+    super.onResume()
+    authWebView?.onResume()
+    popupWebView?.onResume()
+  }
+
   override fun onDestroy() {
-    closeAuthPopup()
+    closeAuthWebView()
     InstallerBridge.detach(this)
     super.onDestroy()
   }
@@ -105,6 +145,9 @@ class MainActivity : TauriActivity() {
       configureWebView(view)
     }
     super.setContentView(view)
+    if (view is RustWebView) {
+      installSessionImportButton()
+    }
   }
 
   private fun applySystemInsets(view: View) {
@@ -136,12 +179,24 @@ class MainActivity : TauriActivity() {
     }
   }
 
-  // Keep UA, Client Hints (Sec-CH-UA*), and X-Requested-With aligned with the installed Chromium
-  // version so open.spotify.com serves the desktop player without flagging auth/reCAPTCHA checks.
-  private fun applyBrowserIdentity(settings: WebSettings) {
+  private fun resolveLinuxArch(): Triple<String, String, Int> {
+    val primaryAbi = Build.SUPPORTED_ABIS.firstOrNull().orEmpty().lowercase()
+    return when {
+      primaryAbi.contains("arm64") -> Triple("aarch64", "arm", 64)
+      primaryAbi.contains("arm") -> Triple("armv7l", "arm", 32)
+      primaryAbi.contains("x86_64") -> Triple("x86_64", "x86", 64)
+      primaryAbi.contains("x86") -> Triple("i686", "x86", 32)
+      else -> Triple("aarch64", "arm", 64)
+    }
+  }
+
+  // Keep UA, Client Hints (Sec-CH-UA*), and X-Requested-With aligned for the desktop player
+  // on open.spotify.com. Auth pages never use this desktop identity; they run in authWebView.
+  private fun applyDesktopBrowserIdentity(settings: WebSettings) {
     val (chromeMajor, chromeFull) = resolveChromeVersion()
+    val (uaArch, chArch, bitness) = resolveLinuxArch()
     settings.userAgentString =
-      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$chromeFull Safari/537.36"
+      "Mozilla/5.0 (X11; Linux $uaArch) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$chromeFull Safari/537.36"
 
     if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
       runCatching {
@@ -174,8 +229,8 @@ class MainActivity : TauriActivity() {
           .setFullVersion(chromeFull)
           .setPlatform("Linux")
           .setPlatformVersion("6.6.0")
-          .setArchitecture("x86")
-          .setBitness(64)
+          .setArchitecture(chArch)
+          .setBitness(bitness)
           .setModel("")
           .setMobile(false)
           .setWow64(false)
@@ -185,13 +240,101 @@ class MainActivity : TauriActivity() {
     }
   }
 
+  // Restore the genuine unmodified Android WebView identity after leaving Google OAuth.
+  private fun restoreDefaultAndroidWebViewIdentity(settings: WebSettings) {
+    settings.userAgentString = null
+    if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
+      runCatching {
+        WebSettingsCompat.setRequestedWithHeaderOriginAllowList(settings, emptySet())
+      }
+    }
+    if (WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) {
+      authDefaultUserAgentMetadata?.let { defaultMeta ->
+        runCatching {
+          WebSettingsCompat.setUserAgentMetadata(settings, defaultMeta)
+        }
+      }
+    }
+  }
+
+  // Google OAuth rejects `; wv` / `Version/4.0` with 403 disallowed_useragent; strip only those
+  // WebView markers while keeping an authentic Android mobile UA and Client Hints.
+  private fun applyAndroidMobileChromeIdentity(settings: WebSettings) {
+    val defaultUa = runCatching { WebSettings.getDefaultUserAgent(this) }.getOrNull().orEmpty()
+    val (chromeMajor, chromeFull) = resolveChromeVersion()
+    val mobileUa = if (defaultUa.isNotEmpty()) {
+      defaultUa
+        .replace(Regex(""";\s*wv\b"""), "")
+        .replace(Regex("""Version/\d+(?:\.\d+)*\s+"""), "")
+    } else {
+      "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$chromeFull Mobile Safari/537.36"
+    }
+    settings.userAgentString = mobileUa
+
+    if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
+      runCatching {
+        WebSettingsCompat.setRequestedWithHeaderOriginAllowList(settings, emptySet())
+      }
+    }
+
+    if (WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) {
+      runCatching {
+        val metadata = UserAgentMetadata.Builder()
+          .setBrandVersionList(
+            listOf(
+              UserAgentMetadata.BrandVersion.Builder()
+                .setBrand("Chromium")
+                .setMajorVersion(chromeMajor)
+                .setFullVersion(chromeFull)
+                .build(),
+              UserAgentMetadata.BrandVersion.Builder()
+                .setBrand("Google Chrome")
+                .setMajorVersion(chromeMajor)
+                .setFullVersion(chromeFull)
+                .build(),
+              UserAgentMetadata.BrandVersion.Builder()
+                .setBrand("Not)A;Brand")
+                .setMajorVersion("99")
+                .setFullVersion("99.0.0.0")
+                .build(),
+            ),
+          )
+          .setFullVersion(chromeFull)
+          .setPlatform("Android")
+          .setPlatformVersion(Build.VERSION.RELEASE.takeIf { !it.isNullOrBlank() } ?: "13")
+          .setArchitecture("")
+          .setBitness(UserAgentMetadata.BITNESS_DEFAULT)
+          .setModel(Build.MODEL.orEmpty())
+          .setMobile(true)
+          .setWow64(false)
+          .build()
+        WebSettingsCompat.setUserAgentMetadata(settings, metadata)
+      }
+    }
+  }
+
+  private fun isSpotifyHomeUrl(url: String): Boolean {
+    val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return false
+    return uri.scheme.equals("https", ignoreCase = true) &&
+      uri.host.equals("open.spotify.com", ignoreCase = true)
+  }
+
+  private fun isGoogleOAuthUrl(url: String): Boolean {
+    val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull() ?: return false
+    return host == "accounts.google.com" ||
+      host == "accounts.youtube.com" ||
+      host == "gds.google.com" ||
+      host == "consent.google.com" ||
+      host == "myaccount.google.com"
+  }
+
   private fun configureWebView(webView: RustWebView) {
     appWebView = webView
     webView.setBackgroundColor(Color.BLACK)
     applySystemInsets(webView)
 
-    // Keep DevTools disabled even on debug builds for consistent lockdown.
-    WebView.setWebContentsDebuggingEnabled(false)
+    // Enable DevTools only on debug builds so failed login requests can be inspected.
+    WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
 
     // Disable long-press browser context menu.
     webView.isLongClickable = false
@@ -210,7 +353,7 @@ class MainActivity : TauriActivity() {
       databaseEnabled = true
       mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
     }
-    applyBrowserIdentity(webView.settings)
+    applyDesktopBrowserIdentity(webView.settings)
 
     // Third-party cookies are disabled by default on Android WebView; Spotify login,
     // reCAPTCHA, and OAuth providers require them.
@@ -237,18 +380,34 @@ class MainActivity : TauriActivity() {
     }
     webView.webChromeClient = AuthWebChromeClient(chromeDelegate)
 
-    webView.addJavascriptInterface(
-      object {
-        @JavascriptInterface
-        fun postMessage(raw: String) {
-          val pageUrl = currentPageUrl
-          if (pageUrl.startsWith("https://open.spotify.com/")) {
-            DownloadBridge.sendCommand(raw)
+    if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+      WebViewCompat.addWebMessageListener(
+        webView,
+        "SpotibaiDownloadsBridge",
+        setOf("https://open.spotify.com"),
+      ) { _, message, _, isMainFrame, _ ->
+        if (!isMainFrame) return@addWebMessageListener
+        val raw = try {
+          message.data
+        } catch (_: IllegalStateException) {
+          null
+        } ?: return@addWebMessageListener
+        DownloadBridge.sendCommand(raw)
+      }
+    } else {
+      webView.addJavascriptInterface(
+        object {
+          @JavascriptInterface
+          fun postMessage(raw: String) {
+            val pageUrl = currentPageUrl
+            if (pageUrl.startsWith("https://open.spotify.com/")) {
+              DownloadBridge.sendCommand(raw)
+            }
           }
-        }
-      },
-      "SpotibaiDownloadsBridge",
-    )
+        },
+        "SpotibaiDownloadsBridge",
+      )
+    }
 
     installServiceWorkerBlocker()
   }
@@ -277,6 +436,11 @@ class MainActivity : TauriActivity() {
 
     if (url.startsWith(LOCAL_AUDIO_PREFIX)) {
       return serveLocalAudio(url, headers)
+    }
+
+    // Never run adblock (including process-wide ServiceWorker interception) during auth flows.
+    if (authOverlayOpen || AdblockBridge.isAuthUrl(currentPageUrl)) {
+      return null
     }
 
     val sourceUrl = findHeader(headers, "Referer")
@@ -404,6 +568,180 @@ class MainActivity : TauriActivity() {
     return WebResourceResponse(mime, null, status, reason, respHeaders, limited)
   }
 
+  // Run login & OAuth inside a clean stock WebView (no Tauri initScripts, window.ipc, adblock,
+  // or desktop Linux UA spoofing) sharing the process CookieManager with appWebView.
+  @SuppressLint("SetJavaScriptEnabled")
+  private fun openAuthWebView(initialUrl: String) {
+    runOnUiThread {
+      val existing = authWebView
+      if (existing != null) {
+        val wantsGoogle = isGoogleOAuthUrl(initialUrl)
+        if (wantsGoogle && !authUsingMobileChromeIdentity) {
+          applyAndroidMobileChromeIdentity(existing.settings)
+          authUsingMobileChromeIdentity = true
+        } else if (!wantsGoogle && authUsingMobileChromeIdentity) {
+          restoreDefaultAndroidWebViewIdentity(existing.settings)
+          authUsingMobileChromeIdentity = false
+        }
+        authPageUrl = initialUrl
+        updateSessionImportButton(initialUrl)
+        existing.loadUrl(initialUrl)
+        return@runOnUiThread
+      }
+
+      val root = findViewById<ViewGroup>(android.R.id.content) ?: return@runOnUiThread
+      val authView = WebView(this).apply {
+        setBackgroundColor(Color.BLACK)
+        settings.apply {
+          javaScriptEnabled = true
+          domStorageEnabled = true
+          databaseEnabled = true
+          useWideViewPort = true
+          loadWithOverviewMode = true
+          setSupportZoom(true)
+          builtInZoomControls = true
+          displayZoomControls = false
+          setSupportMultipleWindows(true)
+          javaScriptCanOpenWindowsAutomatically = true
+          mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        }
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
+          runCatching {
+            WebSettingsCompat.setRequestedWithHeaderOriginAllowList(settings, emptySet())
+          }
+        }
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) {
+          authDefaultUserAgentMetadata = runCatching {
+            WebSettingsCompat.getUserAgentMetadata(settings)
+          }.getOrNull()
+        }
+        if (isGoogleOAuthUrl(initialUrl)) {
+          applyAndroidMobileChromeIdentity(settings)
+          authUsingMobileChromeIdentity = true
+        } else {
+          // Leave userAgentString and UserAgentMetadata completely untouched on Spotify auth pages.
+          authUsingMobileChromeIdentity = false
+        }
+
+        val currentAuthView = this
+        CookieManager.getInstance().apply {
+          setAcceptCookie(true)
+          setAcceptThirdPartyCookies(currentAuthView, true)
+        }
+
+        webViewClient = object : WebViewClient() {
+          override fun shouldOverrideUrlLoading(
+            view: WebView,
+            request: WebResourceRequest,
+          ): Boolean {
+            if (!request.isForMainFrame) {
+              val scheme = request.url.scheme?.lowercase()
+              return scheme != "https" && scheme != "http" && scheme != "about"
+            }
+            val target = request.url.toString()
+            if (isSpotifyHomeUrl(target)) {
+              completeAuthSignIn(target)
+              return true
+            }
+            if (!AdblockBridge.isAllowedTopLevel(target)) {
+              return true
+            }
+            if (isGoogleOAuthUrl(target) && !authUsingMobileChromeIdentity) {
+              applyAndroidMobileChromeIdentity(view.settings)
+              authUsingMobileChromeIdentity = true
+              view.loadUrl(target)
+              return true
+            }
+            if (
+              !isGoogleOAuthUrl(target) &&
+              authUsingMobileChromeIdentity &&
+              target.startsWith("https://accounts.spotify.com/") &&
+              !target.contains("/callback")
+            ) {
+              restoreDefaultAndroidWebViewIdentity(view.settings)
+              authUsingMobileChromeIdentity = false
+              view.loadUrl(target)
+              return true
+            }
+            return false
+          }
+
+          override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+            if (isSpotifyHomeUrl(url)) {
+              view.stopLoading()
+              completeAuthSignIn(url)
+              return
+            }
+            authPageUrl = url
+            updateSessionImportButton(url)
+          }
+
+          override fun onPageFinished(view: WebView, url: String) {
+            authPageUrl = url
+            CookieManager.getInstance().flush()
+            updateSessionImportButton(url)
+          }
+        }
+
+        webChromeClient = object : WebChromeClient() {
+          override fun onCreateWindow(
+            view: WebView,
+            isDialog: Boolean,
+            isUserGesture: Boolean,
+            resultMsg: Message?,
+          ): Boolean {
+            val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
+            return openAuthPopup(transport, resultMsg)
+          }
+
+          override fun onCloseWindow(window: WebView) {
+            if (window == popupWebView) {
+              closeAuthPopup()
+            } else if (window == authWebView) {
+              closeAuthWebView()
+            }
+          }
+        }
+      }
+
+      authWebView = authView
+      authOverlayOpen = true
+      authPageUrl = initialUrl
+      root.addView(
+        authView,
+        FrameLayout.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT,
+          ViewGroup.LayoutParams.MATCH_PARENT,
+        ),
+      )
+      applySystemInsets(authView)
+      sessionImportButton?.bringToFront()
+      updateSessionImportButton(initialUrl)
+      authView.loadUrl(initialUrl)
+    }
+  }
+
+  private fun closeAuthWebView() {
+    closeAuthPopup()
+    val view = authWebView ?: return
+    authWebView = null
+    authPageUrl = ""
+    authUsingMobileChromeIdentity = false
+    authDefaultUserAgentMetadata = null
+    authOverlayOpen = popupWebView != null
+    (view.parent as? ViewGroup)?.removeView(view)
+    view.stopLoading()
+    view.destroy()
+    CookieManager.getInstance().flush()
+    updateSessionImportButton(currentPageUrl)
+  }
+
+  private fun completeAuthSignIn(targetUrl: String) {
+    CookieManager.getInstance().flush()
+    closeAuthWebView()
+    appWebView?.loadUrl(targetUrl)
+  }
+
   @SuppressLint("SetJavaScriptEnabled")
   private fun openAuthPopup(transport: WebView.WebViewTransport, resultMsg: Message): Boolean {
     val root = findViewById<ViewGroup>(android.R.id.content) ?: return false
@@ -424,7 +762,7 @@ class MainActivity : TauriActivity() {
         javaScriptCanOpenWindowsAutomatically = false
         mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
       }
-      applyBrowserIdentity(settings)
+      applyAndroidMobileChromeIdentity(settings)
       val popupView = this
       CookieManager.getInstance().apply {
         setAcceptCookie(true)
@@ -436,7 +774,12 @@ class MainActivity : TauriActivity() {
             val scheme = request.url.scheme?.lowercase()
             return scheme != "https" && scheme != "http" && scheme != "about"
           }
-          return !AdblockBridge.isAllowedTopLevel(request.url.toString())
+          val target = request.url.toString()
+          if (isSpotifyHomeUrl(target)) {
+            completeAuthSignIn(target)
+            return true
+          }
+          return !AdblockBridge.isAllowedTopLevel(target)
         }
 
         override fun onPageFinished(view: WebView, url: String) {
@@ -451,6 +794,8 @@ class MainActivity : TauriActivity() {
     }
 
     popupWebView = child
+    authOverlayOpen = true
+    updateSessionImportButton(if (authWebView != null) authPageUrl else currentPageUrl)
     root.addView(
       child,
       FrameLayout.LayoutParams(
@@ -467,10 +812,119 @@ class MainActivity : TauriActivity() {
   private fun closeAuthPopup() {
     val child = popupWebView ?: return
     popupWebView = null
+    authOverlayOpen = authWebView != null
     (child.parent as? ViewGroup)?.removeView(child)
     child.stopLoading()
     child.destroy()
     CookieManager.getInstance().flush()
+    updateSessionImportButton(if (authWebView != null) authPageUrl else currentPageUrl)
+  }
+
+  private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+  private fun installSessionImportButton() {
+    if (sessionImportButton != null) return
+    val root = findViewById<ViewGroup>(android.R.id.content) ?: return
+    val btn = Button(this).apply {
+      text = "Sign in with desktop session"
+      isAllCaps = false
+      setTextColor(Color.WHITE)
+      textSize = 13f
+      setPadding(dp(18), dp(10), dp(18), dp(10))
+      minHeight = dp(40)
+      background = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        cornerRadius = dp(999).toFloat()
+        setColor(Color.parseColor("#181818"))
+        setStroke(dp(1), Color.parseColor("#1ED760"))
+      }
+      visibility = View.GONE
+      setOnClickListener { showSessionImportDialog() }
+    }
+    val params = FrameLayout.LayoutParams(
+      ViewGroup.LayoutParams.WRAP_CONTENT,
+      ViewGroup.LayoutParams.WRAP_CONTENT,
+      Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL,
+    ).apply {
+      bottomMargin = dp(20)
+    }
+    root.addView(btn, params)
+    ViewCompat.setOnApplyWindowInsetsListener(btn) { v, insets ->
+      val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+      val lp = v.layoutParams as? ViewGroup.MarginLayoutParams
+      if (lp != null) {
+        lp.bottomMargin = bars.bottom + dp(20)
+        v.layoutParams = lp
+      }
+      insets
+    }
+    sessionImportButton = btn
+    updateSessionImportButton(currentPageUrl)
+  }
+
+  private fun updateSessionImportButton(url: String) {
+    runOnUiThread {
+      val show = popupWebView == null && url.startsWith("https://accounts.spotify.com/")
+      sessionImportButton?.visibility = if (show) View.VISIBLE else View.GONE
+    }
+  }
+
+  private fun showSessionImportDialog() {
+    val container = LinearLayout(this).apply {
+      orientation = LinearLayout.VERTICAL
+      setPadding(dp(20), dp(12), dp(20), dp(4))
+    }
+    val input = EditText(this).apply {
+      hint = "sp_dc=..."
+      isSingleLine = true
+      inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+    }
+    container.addView(input)
+
+    val dialog = AlertDialog.Builder(this)
+      .setTitle("Sign in with desktop session")
+      .setMessage("In Spotibai desktop, open your profile menu → Copy mobile login, then paste it here.")
+      .setView(container)
+      .setPositiveButton("Sign in", null)
+      .setNeutralButton("Paste", null)
+      .setNegativeButton("Cancel", null)
+      .create()
+
+    dialog.setOnShowListener {
+      dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+        val clip = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        val text = clip?.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()?.trim().orEmpty()
+        if (text.isNotEmpty()) {
+          input.setText(text)
+          input.setSelection(text.length)
+        } else {
+          Toast.makeText(this, "Clipboard is empty", Toast.LENGTH_SHORT).show()
+        }
+      }
+      dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+        val cookies = parseSpotifySessionCookies(input.text?.toString().orEmpty())
+        if (cookies == null) {
+          input.error = "Paste a valid sp_dc session token"
+          return@setOnClickListener
+        }
+        applySpotifySessionCookies(cookies)
+        dialog.dismiss()
+      }
+    }
+    dialog.show()
+  }
+
+  private fun applySpotifySessionCookies(cookies: List<Pair<String, String>>) {
+    val cm = CookieManager.getInstance()
+    cm.setAcceptCookie(true)
+    for ((name, value) in cookies) {
+      cm.setCookie(SPOTIFY_HOME_URL, "$name=$value; Domain=.spotify.com; Path=/; Secure; HttpOnly")
+    }
+    cm.flush()
+    closeAuthWebView()
+    updateSessionImportButton(SPOTIFY_HOME_URL)
+    Toast.makeText(this, "Session imported — opening Spotify", Toast.LENGTH_SHORT).show()
+    appWebView?.loadUrl(SPOTIFY_HOME_URL)
   }
 
   private inner class AuthWebChromeClient(
@@ -579,11 +1033,22 @@ class MainActivity : TauriActivity() {
         val scheme = request.url.scheme?.lowercase()
         return scheme != "https" && scheme != "http" && scheme != "about"
       }
+      val target = request.url.toString()
+      if (AdblockBridge.isAuthUrl(target)) {
+        openAuthWebView(target)
+        return true
+      }
       return delegate.shouldOverrideUrlLoading(view, request)
     }
 
     override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+      if (AdblockBridge.isAuthUrl(url)) {
+        view.stopLoading()
+        openAuthWebView(url)
+        return
+      }
       currentPageUrl = url
+      updateSessionImportButton(url)
       delegate.onPageStarted(view, url, favicon)
     }
 
@@ -592,6 +1057,7 @@ class MainActivity : TauriActivity() {
       if (url.startsWith(SPOTIFY_HOME_URL)) {
         CookieManager.getInstance().flush()
       }
+      updateSessionImportButton(url)
       delegate.onPageFinished(view, url)
     }
 
@@ -642,6 +1108,41 @@ class MainActivity : TauriActivity() {
       }
     }
   }
+}
+
+private val SESSION_COOKIE_VALUE_RE = Regex("^[A-Za-z0-9._~:%+=-]+$")
+
+private fun parseSpotifySessionCookies(raw: String): List<Pair<String, String>>? {
+  val trimmed = raw.trim()
+  if (trimmed.isEmpty() || trimmed.contains('\r') || trimmed.contains('\n')) return null
+
+  val parsed = mutableMapOf<String, String>()
+  if (trimmed.contains('=')) {
+    for (part in trimmed.split(';')) {
+      val kv = part.trim()
+      if (kv.isEmpty()) continue
+      val eq = kv.indexOf('=')
+      if (eq <= 0) continue
+      val name = kv.substring(0, eq).trim()
+      val value = kv.substring(eq + 1).trim()
+      if (name == "sp_dc" || name == "sp_key") {
+        parsed[name] = value
+      }
+    }
+  } else {
+    parsed["sp_dc"] = trimmed
+  }
+
+  val dc = parsed["sp_dc"] ?: return null
+  if (dc.length !in 20..1024 || !SESSION_COOKIE_VALUE_RE.matches(dc)) return null
+
+  val out = mutableListOf("sp_dc" to dc)
+  val key = parsed["sp_key"]
+  if (key != null) {
+    if (key.length !in 8..512 || !SESSION_COOKIE_VALUE_RE.matches(key)) return null
+    out.add("sp_key" to key)
+  }
+  return out
 }
 
 private fun findHeader(headers: Map<String, String>?, name: String): String? {
