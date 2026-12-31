@@ -651,7 +651,13 @@ body:has(#spotibai-downloads-host .mini-player)
   color: var(--spotibai-primary) !important;
   border-radius: 6px !important;
 }
-[role="menu"] [role="menuitem"]:hover {
+/* Prevent Spotify's JS-managed focus/hover state from staying lit on sibling items when hovering injected buttons. */
+[role="menu"] [role="menuitem"]:not(:hover):not(:focus-visible):not([aria-expanded="true"]),
+[role="menu"]:has([role="menuitem"]:hover) [role="menuitem"]:not(:hover):not([aria-expanded="true"]) {
+  background: transparent !important;
+}
+[role="menu"] [role="menuitem"]:hover,
+[role="menu"] [role="menuitem"]:focus-visible {
   background: var(--spotibai-quaternary) !important;
 }
 

@@ -27,6 +27,7 @@ const UPDATE_HOST_ID = "spotibai-update-host";
 const STYLE_ID = "spotibai-downloads-menu-css";
 const MENU_ITEM_ATTR = "data-spotibai-downloads-item";
 const UPDATE_MENU_ATTR = "data-spotibai-update-item";
+const INJECTED_MENU_SELECTOR = `button[${MENU_ITEM_ATTR}], button[${UPDATE_MENU_ATTR}], button[${CONTEXT_DL_ITEM_ATTR}]`;
 
 const MENU_CSS = `
   #${HOST_ID} {
@@ -626,6 +627,18 @@ if (IS_SPOTIFY && window.top === window && !window.__spotibaiDownloads) {
       subtree: true,
     });
     window.addEventListener("resize", scheduleSync, { passive: true });
+    // Hand focus to injected menu items on hover so Spotify's menu clears focus on the previous sibling without firing an outside blur.
+    document.addEventListener(
+      "pointerenter",
+      (e) => {
+        if (!(e.target instanceof HTMLButtonElement)) return;
+        if (!e.target.matches(INJECTED_MENU_SELECTOR) || e.target.disabled) return;
+        if (document.activeElement !== e.target) {
+          e.target.focus({ preventScroll: true });
+        }
+      },
+      { capture: true },
+    );
   };
 
   if (document.body) {
