@@ -27,7 +27,8 @@ const UPDATE_HOST_ID = "spotibai-update-host";
 const STYLE_ID = "spotibai-downloads-menu-css";
 const MENU_ITEM_ATTR = "data-spotibai-downloads-item";
 const UPDATE_MENU_ATTR = "data-spotibai-update-item";
-const INJECTED_MENU_SELECTOR = `button[${MENU_ITEM_ATTR}], button[${UPDATE_MENU_ATTR}], button[${CONTEXT_DL_ITEM_ATTR}]`;
+const SESSION_MENU_ATTR = "data-spotibai-session-item";
+const INJECTED_MENU_SELECTOR = `button[${MENU_ITEM_ATTR}], button[${UPDATE_MENU_ATTR}], button[${SESSION_MENU_ATTR}], button[${CONTEXT_DL_ITEM_ATTR}]`;
 
 const MENU_CSS = `
   #${HOST_ID} {
@@ -42,6 +43,21 @@ const MENU_CSS = `
 
   #${HOST_ID}[data-open="false"] .dl-scroll {
     display: none;
+  }
+
+  #${HOST_ID}[data-open="true"] .dl-scroll {
+    animation: spotibai-panel-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes spotibai-panel-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 
   #${HOST_ID}[data-open="false"] .dl-toast {
@@ -72,7 +88,8 @@ const MENU_CSS = `
   }
 
   button[${MENU_ITEM_ATTR}],
-  button[${UPDATE_MENU_ATTR}] {
+  button[${UPDATE_MENU_ATTR}],
+  button[${SESSION_MENU_ATTR}] {
     width: 100%;
     border: 0;
     background: transparent;
@@ -97,6 +114,8 @@ const MENU_CSS = `
   button[${MENU_ITEM_ATTR}]:focus-visible,
   button[${UPDATE_MENU_ATTR}]:hover,
   button[${UPDATE_MENU_ATTR}]:focus-visible,
+  button[${SESSION_MENU_ATTR}]:hover,
+  button[${SESSION_MENU_ATTR}]:focus-visible,
   button[${CONTEXT_DL_ITEM_ATTR}]:hover,
   button[${CONTEXT_DL_ITEM_ATTR}]:focus-visible {
     background: rgb(246 237 233 / 0.11);
@@ -533,6 +552,45 @@ function injectProfileMenuItem(): void {
         list.appendChild(updLi);
       }
     }
+
+    // Desktop WebView2 only: copy the HttpOnly Spotify session cookie natively to clipboard for mobile import.
+    if (
+      typeof window.chrome?.webview?.postMessage === "function" &&
+      !menu.querySelector(`[${SESSION_MENU_ATTR}]`)
+    ) {
+      const sesLi = document.createElement("li");
+      sesLi.setAttribute("role", "presentation");
+      sesLi.setAttribute("data-spotibai-session-row", "true");
+
+      const sesBtn = document.createElement("button");
+      sesBtn.type = "button";
+      sesBtn.setAttribute("role", "menuitem");
+      sesBtn.setAttribute(SESSION_MENU_ATTR, "true");
+      const sesLabel = document.createElement("span");
+      sesLabel.textContent = "Copy mobile login";
+      sesBtn.appendChild(sesLabel);
+
+      sesBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        closeSpotifyMenu();
+        window.chrome?.webview?.postMessage("spotibai:copy-session");
+      });
+
+      sesLi.appendChild(sesBtn);
+      const rows = Array.from(list.children);
+      const updRow = rows.find((r) => r.hasAttribute("data-spotibai-update-row"));
+      const logoutRow = rows.find(
+        (r) => (r.textContent || "").trim().toLowerCase() === "log out",
+      );
+      if (updRow && updRow.nextSibling) {
+        list.insertBefore(sesLi, updRow.nextSibling);
+      } else if (logoutRow) {
+        list.insertBefore(sesLi, logoutRow);
+      } else {
+        list.appendChild(sesLi);
+      }
+    }
   }
   updateMenuBadges();
   updateMenuButtons();
@@ -568,6 +626,8 @@ if (IS_SPOTIFY && window.top === window && !window.__spotibaiDownloads) {
   });
 
   onToast((msg, level) => notify(msg, level));
+  window.__spotibaiSessionCopied = (ok, msg) =>
+    notify(msg, ok ? "ok" : "error");
 
   // Close overlay when the user navigates via Spotify's own sidebar/nav links.
   window.addEventListener(

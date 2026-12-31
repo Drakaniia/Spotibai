@@ -21,6 +21,7 @@ declare global {
     __spotibaiSetMaximized?: (maximized: boolean) => void;
     __spotibaiHandleBack?: () => boolean;
     __spotibaiDownloadsEvent?: (event: unknown) => void;
+    __spotibaiSessionCopied?: (ok: boolean, message: string) => void;
     SpotibaiDownloadsBridge?: {
       postMessage: (message: string) => void;
     };

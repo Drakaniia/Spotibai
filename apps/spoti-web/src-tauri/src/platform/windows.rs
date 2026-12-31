@@ -13,10 +13,18 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS_ALL,
 };
 use webview2_com::{
-    take_pwstr, WebMessageReceivedEventHandler, WebResourceRequestedEventHandler,
+    take_pwstr, GetCookiesCompletedHandler, WebMessageReceivedEventHandler,
+    WebResourceRequestedEventHandler,
 };
 use windows::core::{Interface, HSTRING, PWSTR};
+use windows::Win32::Foundation::{GlobalFree, HANDLE, HGLOBAL};
+use windows::Win32::System::DataExchange::{
+    CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData,
+};
+use windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
 use windows::Win32::UI::Shell::SHCreateMemStream;
+
+const CF_UNICODETEXT: u32 = 13;
 
 fn map_resource_context(ctx: COREWEBVIEW2_WEB_RESOURCE_CONTEXT) -> &'static str {
     match ctx {
@@ -234,6 +242,7 @@ pub fn configure(
         }
 
         // Narrow window-chrome bridge for the frameless title bar; keeps Tauri IPC locked down.
+        let core_wv2_2_for_msg = core_webview2_2.clone();
         let msg_handler = WebMessageReceivedEventHandler::create(Box::new(move |_sender, args| {
             let Some(args) = args else {
                 return Ok(());
@@ -260,6 +269,14 @@ pub fn configure(
             if let Some(payload) = msg.strip_prefix("spotibai:dl:") {
                 if url.host_str().map(|h| h.eq_ignore_ascii_case("open.spotify.com")).unwrap_or(false) {
                     downloads_for_msg.handle_raw_message(payload);
+                }
+                return Ok(());
+            }
+
+            // Copy Spotify's HttpOnly session cookie natively to the clipboard without exposing it to JS.
+            if msg == "spotibai:copy-session" {
+                if url.host_str().map(|h| h.eq_ignore_ascii_case("open.spotify.com")).unwrap_or(false) {
+                    copy_spotify_session(&core_wv2_2_for_msg, win_for_msg.clone());
                 }
                 return Ok(());
             }
@@ -317,5 +334,105 @@ unsafe fn apply_lockdown_settings(core_webview2: &ICoreWebView2) {
 
     if let Ok(settings3) = settings.cast::<ICoreWebView2Settings3>() {
         let _ = settings3.SetAreBrowserAcceleratorKeysEnabled(false);
+    }
+}
+
+fn notify_session_copied(window: &WebviewWindow, ok: bool, message: &str) {
+    if let Ok(encoded) = serde_json::to_string(message) {
+        let flag = if ok { "true" } else { "false" };
+        let _ = window.eval(format!(
+            "window.__spotibaiSessionCopied && window.__spotibaiSessionCopied({flag}, {encoded});"
+        ));
+    }
+}
+
+unsafe fn set_clipboard_text(text: &str) -> bool {
+    let utf16: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();
+    let byte_len = utf16.len() * std::mem::size_of::<u16>();
+    let Ok(hmem) = GlobalAlloc(GMEM_MOVEABLE, byte_len) else {
+        return false;
+    };
+    let ptr = GlobalLock(hmem) as *mut u16;
+    if ptr.is_null() {
+        let _ = GlobalFree(Some(hmem));
+        return false;
+    }
+    std::ptr::copy_nonoverlapping(utf16.as_ptr(), ptr, utf16.len());
+    let _ = GlobalUnlock(hmem);
+
+    if OpenClipboard(None).is_err() {
+        let _ = GlobalFree(Some(hmem));
+        return false;
+    }
+    let _ = EmptyClipboard();
+    let ok = SetClipboardData(CF_UNICODETEXT, Some(HANDLE(hmem.0))).is_ok();
+    let _ = CloseClipboard();
+    if !ok {
+        let _ = GlobalFree(Some(HGLOBAL(hmem.0)));
+    }
+    ok
+}
+
+unsafe fn copy_spotify_session(core_wv2_2: &ICoreWebView2_2, window: WebviewWindow) {
+    let Ok(manager) = core_wv2_2.CookieManager() else {
+        notify_session_copied(&window, false, "Could not access WebView cookies");
+        return;
+    };
+    let win_cb = window.clone();
+    let handler = GetCookiesCompletedHandler::create(Box::new(move |hr, list| {
+        if hr.is_err() {
+            notify_session_copied(&win_cb, false, "Could not read Spotify cookies");
+            return Ok(());
+        }
+        let Some(list) = list else {
+            notify_session_copied(&win_cb, false, "Sign in on desktop first");
+            return Ok(());
+        };
+        let mut count = 0u32;
+        if list.Count(&mut count).is_err() {
+            notify_session_copied(&win_cb, false, "Could not read Spotify cookies");
+            return Ok(());
+        }
+        let mut sp_dc: Option<String> = None;
+        let mut sp_key: Option<String> = None;
+        for idx in 0..count {
+            let Ok(cookie) = list.GetValueAtIndex(idx) else {
+                continue;
+            };
+            let mut name_ptr = PWSTR::null();
+            let mut val_ptr = PWSTR::null();
+            if cookie.Name(&mut name_ptr).is_err() || cookie.Value(&mut val_ptr).is_err() {
+                continue;
+            }
+            let name = take_pwstr(name_ptr);
+            let value = take_pwstr(val_ptr);
+            if name == "sp_dc" && !value.is_empty() {
+                sp_dc = Some(value);
+            } else if name == "sp_key" && !value.is_empty() {
+                sp_key = Some(value);
+            }
+        }
+        let Some(dc) = sp_dc else {
+            notify_session_copied(&win_cb, false, "Sign in on desktop first");
+            return Ok(());
+        };
+        let payload = match sp_key {
+            Some(key) => format!("sp_dc={dc}; sp_key={key}"),
+            None => format!("sp_dc={dc}"),
+        };
+        if set_clipboard_text(&payload) {
+            notify_session_copied(
+                &win_cb,
+                true,
+                "Copied! Paste it in Spotibai mobile → Sign in with desktop session",
+            );
+        } else {
+            notify_session_copied(&win_cb, false, "Could not write to clipboard");
+        }
+        Ok(())
+    }));
+    let uri = HSTRING::from(policy::SPOTIFY_HOME_URL);
+    if manager.GetCookies(&uri, &handler).is_err() {
+        notify_session_copied(&window, false, "Could not read Spotify cookies");
     }
 }
