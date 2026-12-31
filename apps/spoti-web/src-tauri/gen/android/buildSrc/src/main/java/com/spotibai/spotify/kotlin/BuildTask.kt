@@ -28,13 +28,15 @@ abstract class BuildTask : DefaultTask() {
             runTauriCli(executable)
         } catch (e: Exception) {
             if (Os.isFamily(Os.FAMILY_WINDOWS)) {
-                // Try different Windows-specific extensions
+                // Only try fallback extensions that actually exist so a real CLI error isn't masked
+                // by a missing .bat lookup.
                 val fallbacks = listOf(
                     "$executable.exe",
                     "$executable.cmd",
                     "$executable.bat",
-                )
+                ).filter { File(it).isFile }
 
+                if (fallbacks.isEmpty()) throw e
                 var lastException: Exception = e
                 for (fallback in fallbacks) {
                     try {
