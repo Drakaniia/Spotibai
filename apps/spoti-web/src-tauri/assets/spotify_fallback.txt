@@ -1,7 +1,7 @@
 ! Built-in fallback rules for Spotibai Spotify (instant cold-start protection before upstream lists download)
-! Allow Spotify ad-state XHR handshakes so the player advances cleanly instead of stalling at 0:00
-@@||spotify.com/ads/$xhr,domain=open.spotify.com
-@@||spotify.com/ad-logic/$xhr,domain=open.spotify.com
+! Allow Spotify ad-state XHR/beacon handshakes so the player advances cleanly instead of stalling at 0:00
+@@||spotify.com/ads/$xhr,other,domain=open.spotify.com
+@@||spotify.com/ad-logic/$xhr,other,domain=open.spotify.com
 
 ! Spotify telemetry & tracking
 ||spotify.com/gabo-receiver-service/v3/events
@@ -28,6 +28,9 @@
 ||adxcel.com^$media,redirect=noop-0.1s.mp3:20,domain=open.spotify.com
 ||spotify.com/ads/$media,redirect=noop-0.1s.mp3:20,domain=open.spotify.com
 ||spotify.com/ad-logic/$media,redirect=noop-0.1s.mp3:20,domain=open.spotify.com
+||video-fa.scdn.co^$media,redirect=noop-1s.mp4:20,domain=open.spotify.com
+||scdn.co/video/$media,redirect=noop-1s.mp4:20,domain=open.spotify.com
+||spotifycdn.com/video/$media,redirect=noop-1s.mp4:20,domain=open.spotify.com
 
 ! Common third-party ad & tracking networks
 ||doubleclick.net^

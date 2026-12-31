@@ -84,22 +84,30 @@ impl AdblockState {
             return NetworkDecision::Allow;
         }
         if let Some(redirect) = res.redirect.as_deref() {
+            if redirect.starts_with("data:video/mp4;")
+                || (resource_type == "media" && is_video_media_url(url))
+            {
+                return NetworkDecision::Redirect {
+                    mime: "video/mp4",
+                    body: noop_mp4_bytes(),
+                };
+            }
             if redirect.starts_with("data:audio/mp3;") {
                 return NetworkDecision::Redirect {
                     mime: "audio/mpeg",
                     body: noop_mp3_bytes(),
                 };
             }
-            if redirect.starts_with("data:video/mp4;") {
+        }
+        // Never hard-block HTML5 media with HTTP 403; serving silent MP4/MP3 lets
+        // <video>/<audio> fire `ended` cleanly instead of stalling at 0:00.
+        if resource_type == "media" {
+            if is_video_media_url(url) {
                 return NetworkDecision::Redirect {
                     mime: "video/mp4",
                     body: noop_mp4_bytes(),
                 };
             }
-        }
-        // Never hard-block HTML5 media with HTTP 403; serving silent MP3 lets
-        // <audio>/<video> fire `ended` cleanly instead of stalling at 0:00.
-        if resource_type == "media" {
             return NetworkDecision::Redirect {
                 mime: "audio/mpeg",
                 body: noop_mp3_bytes(),
@@ -167,6 +175,16 @@ impl AdblockState {
         }
         Ok(())
     }
+}
+
+fn is_video_media_url(raw_url: &str) -> bool {
+    let lower = raw_url.to_ascii_lowercase();
+    let path = lower.split(['?', '#']).next().unwrap_or("");
+    path.ends_with(".mp4")
+        || path.ends_with(".webm")
+        || path.ends_with(".m4v")
+        || path.contains("/video/")
+        || lower.contains("video-fa.scdn.co")
 }
 
 fn cache_file_name() -> String {
@@ -333,7 +351,7 @@ mod tests {
                 body: noop_mp3_bytes(),
             }
         );
-        // Even a third-party blocked domain requested as `media` must return silent audio, never 403.
+        // Even a third-party blocked domain requested as `media` must return silent audio/video, never 403.
         assert_eq!(
             state.check_request(
                 "https://pubads.g.doubleclick.net/media/ad.mp3",
@@ -344,6 +362,30 @@ mod tests {
             NetworkDecision::Redirect {
                 mime: "audio/mpeg",
                 body: noop_mp3_bytes(),
+            }
+        );
+        assert_eq!(
+            state.check_request(
+                "https://video-fa.scdn.co/video/ad123.mp4",
+                "https://open.spotify.com/",
+                "media",
+                "GET"
+            ),
+            NetworkDecision::Redirect {
+                mime: "video/mp4",
+                body: noop_mp4_bytes(),
+            }
+        );
+        assert_eq!(
+            state.check_request(
+                "https://pubads.g.doubleclick.net/media/ad.mp4?foo=1",
+                "https://open.spotify.com/",
+                "media",
+                "GET"
+            ),
+            NetworkDecision::Redirect {
+                mime: "video/mp4",
+                body: noop_mp4_bytes(),
             }
         );
         // Real encrypted music uses MSE via xmlhttprequest/fetch, never HTMLMediaElement media.
