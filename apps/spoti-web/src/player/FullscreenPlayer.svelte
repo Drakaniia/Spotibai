@@ -1399,7 +1399,7 @@
       --art: clamp(150px, min(80vw, calc(100dvh - 350px)), 420px);
     }
     .spotibai-fs-top {
-      padding: max(14px, env(safe-area-inset-top, 0px)) clamp(14px, 3vw, 24px) 6px;
+      padding: calc(14px + env(safe-area-inset-top, 0px)) clamp(14px, 3vw, 24px) 6px;
     }
     .spotibai-fs-corner,
     .spotibai-fs-like,
@@ -1507,7 +1507,7 @@
       --art: clamp(120px, calc(100dvh - 305px), 240px);
     }
     .spotibai-fs-top {
-      padding-top: max(8px, env(safe-area-inset-top, 0px));
+      padding-top: calc(8px + env(safe-area-inset-top, 0px));
       padding-bottom: 2px;
     }
     .spotibai-fs-meta {

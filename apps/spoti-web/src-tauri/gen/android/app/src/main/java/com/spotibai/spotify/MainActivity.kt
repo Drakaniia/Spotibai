@@ -7,6 +7,7 @@ import android.net.http.SslError
 import android.os.Build
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.SslErrorHandler
@@ -85,10 +86,20 @@ class MainActivity : TauriActivity() {
     appWebView = webView
     webView.setBackgroundColor(Color.BLACK)
     ViewCompat.setOnApplyWindowInsetsListener(webView) { v, insets ->
-      val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-      v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-      insets
+      val bars = insets.getInsets(
+        WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+      )
+      val lp = v.layoutParams
+      if (lp is ViewGroup.MarginLayoutParams) {
+        lp.setMargins(bars.left, bars.top, bars.right, bars.bottom)
+        v.layoutParams = lp
+        v.setPadding(0, 0, 0, 0)
+      } else {
+        v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+      }
+      WindowInsetsCompat.CONSUMED
     }
+    ViewCompat.requestApplyInsets(webView)
 
     // Keep DevTools disabled even on debug builds for consistent lockdown.
     WebView.setWebContentsDebuggingEnabled(false)

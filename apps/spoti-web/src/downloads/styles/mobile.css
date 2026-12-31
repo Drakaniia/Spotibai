@@ -1,8 +1,10 @@
 /* ---- Mobile Layout: Split Dock + Floating Glass Mini-Player + Full-Width Panels ---- */
 @media (max-width: 799px) {
   :root {
-    --spotibai-dock: calc(74px + env(safe-area-inset-bottom, 0px));
-    --spotibai-header: calc(50px + env(safe-area-inset-top, 0px));
+    --spotibai-safe-top: env(safe-area-inset-top, 0px);
+    --spotibai-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --spotibai-dock: calc(74px + var(--spotibai-safe-bottom));
+    --spotibai-header: calc(50px + var(--spotibai-safe-top));
   }
   .Root > div:has(> #main-view) {
     grid-template-columns: 0 minmax(0, 1fr) 0 !important;
@@ -13,7 +15,7 @@
   }
   #global-nav-bar {
     gap: 8px;
-    padding: env(safe-area-inset-top, 0px) calc(10px + var(--spotibai-controls-w, 0px)) 0 10px !important;
+    padding: var(--spotibai-safe-top) calc(10px + var(--spotibai-controls-w, 0px)) 0 10px !important;
   }
   #spotibai-history-nav,
   #global-nav-bar a[href="/"]::after,
