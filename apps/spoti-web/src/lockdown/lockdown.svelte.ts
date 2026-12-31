@@ -286,6 +286,102 @@ if (!window.__spotibaiLockdown && !isThirdPartyAuthHost(window.location.hostname
       HIDDEN_DOWNLOAD_LABELS.has(normalizeLabel(el.textContent || ""))
     );
   };
+  const CORE_PROFILE_MENU_LABELS = new Set([
+    "profile",
+    "recents",
+    "settings",
+    "log out",
+    "logout",
+  ]);
+  const isProfileMenuRoot = (el: Element): boolean =>
+    Array.from(el.querySelectorAll('[role="menuitem"]')).some((item) =>
+      CORE_PROFILE_MENU_LABELS.has(
+        normalizeLabel(item.textContent || "").replace(/\d+$/, "").trim(),
+      ),
+    );
+  const hasProtectedMenuItem = (el: Element): boolean =>
+    el.matches(
+      "[data-spotibai-downloads-item], [data-spotibai-update-item], [data-spotibai-context-dl]",
+    ) ||
+    Boolean(
+      el.querySelector(
+        "[data-spotibai-downloads-item], [data-spotibai-update-item], [data-spotibai-context-dl]",
+      ),
+    ) ||
+    isProfileMenuRoot(el);
+  const isMenuSeparator = (el: HTMLElement): boolean =>
+    el.getAttribute("role") === "separator" ||
+    el.tagName === "HR" ||
+    (!normalizeLabel(el.textContent || "") &&
+      !el.querySelector("a, button, [role='menuitem']") &&
+      (el.tagName === "LI" ||
+        (() => {
+          const h = el.getBoundingClientRect().height;
+          return h > 0 && h <= 4;
+        })()));
+  const hideYourUpdates = () => {
+    const roots = new Set<HTMLElement>();
+    for (const menu of document.querySelectorAll<HTMLElement>(
+      '[role="menu"], [data-testid="user-widget-menu"]',
+    )) {
+      if (!isProfileMenuRoot(menu)) continue;
+      const widget = menu.closest<HTMLElement>(
+        '[data-testid="user-widget-menu"], [data-tippy-root]',
+      );
+      if (widget) {
+        roots.add(widget);
+      } else if (
+        menu.parentElement &&
+        menu.parentElement !== document.body &&
+        menu.parentElement !== document.documentElement &&
+        menu.parentElement.childElementCount <= 4
+      ) {
+        roots.add(menu.parentElement);
+      } else {
+        roots.add(menu);
+      }
+    }
+    for (const root of roots) {
+      for (const el of root.querySelectorAll<HTMLElement>("*")) {
+        if (
+          el.dataset.spotibaiHidden === "1" ||
+          el.closest('[data-spotibai-hidden="1"]') ||
+          el.closest("#spotibai-downloads-host") ||
+          el.closest("#spotibai-update-host")
+        ) {
+          continue;
+        }
+        const label = normalizeLabel(el.textContent || "");
+        const aria = normalizeLabel(el.getAttribute("aria-label") || "");
+        if (label !== "your updates" && aria !== "your updates") continue;
+        let target: HTMLElement = el;
+        while (
+          target.parentElement &&
+          target.parentElement !== root &&
+          target.parentElement !== document.body &&
+          target.parentElement !== document.documentElement &&
+          !target.parentElement.matches('[role="menu"], ul') &&
+          !hasProtectedMenuItem(target.parentElement)
+        ) {
+          target = target.parentElement;
+        }
+        if (hasProtectedMenuItem(target)) continue;
+        const prev = target.previousElementSibling;
+        const hadSeparator =
+          prev instanceof HTMLElement && isMenuSeparator(prev);
+        if (hadSeparator) hideEl(prev);
+        hideEl(target);
+        if (target.tagName === "LI" || hadSeparator) {
+          let sib = target.nextElementSibling;
+          while (sib instanceof HTMLElement) {
+            if (isMenuSeparator(sib) || hasProtectedMenuItem(sib)) break;
+            hideEl(sib);
+            sib = sib.nextElementSibling;
+          }
+        }
+      }
+    }
+  };
   const cleanupSpotifyUi = () => {
     for (const el of document.querySelectorAll(
       '#onetrust-consent-sdk, #onetrust-banner-sdk, .onetrust-pc-dark-filter, [data-testid="cookie-banner"]',
@@ -355,6 +451,7 @@ if (!window.__spotibaiLockdown && !isThirdPartyAuthHost(window.location.hostname
           hideEl(el.closest<HTMLElement>('[role="menu"] li') ?? el);
         }
       }
+      hideYourUpdates();
     } else if (host === "accounts.spotify.com") {
       for (const el of document.querySelectorAll<HTMLElement>(
         "p, div, span, section, footer",
