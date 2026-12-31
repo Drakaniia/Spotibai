@@ -70,7 +70,7 @@ impl AdblockState {
         resource_type: &str,
         method: &str,
     ) -> NetworkDecision {
-        if policy::is_core_bypass(url, resource_type) {
+        if policy::is_core_bypass(url, source_url, resource_type) {
             return NetworkDecision::Allow;
         }
         let Ok(request) = Request::new(url, source_url, resource_type, method) else {
