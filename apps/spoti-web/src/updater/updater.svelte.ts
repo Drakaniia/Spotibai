@@ -2,7 +2,7 @@ import { callBackend, onUpdateProgress } from "../downloads/downloadsBridge";
 
 const FIRST_CHECK_MS = 10_000;
 const RELEASES_PAGE_URL =
-  "https://github.com/Drakaniia/Spotibai/releases/latest";
+  "https://github.com/Drakaniia/Spotibai/releases";
 const NEEDS_INSTALL_PERMISSION = "needs_install_permission";
 
 export type UpdateStatus =
