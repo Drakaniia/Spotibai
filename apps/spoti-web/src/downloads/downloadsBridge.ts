@@ -64,6 +64,9 @@ export interface DownloadedList {
 export interface DownloadSettings {
   quality: DownloadQuality;
   saveOpusAsOgg: boolean;
+  wifiOnly?: boolean;
+  smartDownloads?: boolean;
+  smartDownloadLimit?: number;
 }
 
 export interface StorageStats {
@@ -79,7 +82,9 @@ export interface DownloadsSnapshot {
   settings: DownloadSettings;
   stats: StorageStats;
   concurrency: number;
+  paused?: boolean;
   downloadsDir: string;
+  defaultDownloadsDir?: string;
   platform: "desktop" | "android";
   matchingCount: number;
 }

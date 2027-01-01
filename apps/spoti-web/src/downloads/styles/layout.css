@@ -67,23 +67,21 @@
     border: 1px solid var(--spotibai-line) !important;
     box-shadow: 0 2px 16px rgb(0 0 0 / 0.22);
   }
-  .Root > div > div:has(> #Desktop_PanelContainer_Id),
-  #Desktop_PanelContainer_Id {
-    background: transparent !important;
-  }
-  #Desktop_PanelContainer_Id {
-    margin: 8px 8px 8px 0 !important;
-    border-radius: 12px !important;
-    border: 1px solid var(--spotibai-line) !important;
-    background: var(--spotibai-panel) !important;
-    overflow: hidden;
-  }
-  .Root > div > div[data-spotibai-rail] #Desktop_PanelContainer_Id {
-    margin: 0 !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-    background: transparent !important;
-  }
+}
+
+/* Hide the right sidebar (Now Playing view / right panel) and its toggles */
+.Root > div > div:has(#Desktop_PanelContainer_Id),
+#Desktop_PanelContainer_Id,
+[data-testid="right-sidebar-toggle-button"],
+[data-testid="panel-open-button"],
+[data-testid="control-button-npv"],
+#main-view button[aria-label*="Now Playing" i][aria-expanded="false"],
+#main-view button[aria-label*="Open Now Playing" i],
+#main-view button[aria-label*="Expand Now Playing" i],
+#main-view button[aria-label*="Open sidebar" i] {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
 #main-view {
   isolation: isolate;

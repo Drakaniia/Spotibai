@@ -78,11 +78,7 @@ export function createShell(
   }
 
   function hasOpenRightPanel(): boolean {
-    if (!mobile) return false;
-    const panelEl = document.getElementById("Desktop_PanelContainer_Id");
-    if (!panelEl) return false;
-    const right = panelEl.closest<HTMLElement>(".Root > div > div");
-    return Boolean(right && !right.hasAttribute("data-spotibai-rail"));
+    return false;
   }
 
   function handleBack(): boolean {

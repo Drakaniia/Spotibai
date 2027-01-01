@@ -24,7 +24,7 @@ export interface SpotifyContextTarget {
 
 let lastTarget: SpotifyContextTarget | null = null;
 
-function parseSpotifyHref(
+export function parseSpotifyHref(
   href: string | null | undefined,
 ): { kind: SpotifyTargetKind; id: string } | null {
   if (!href) return null;
@@ -227,6 +227,7 @@ async function enqueueResolvedPreview(
   const spTracks = resolved.tracks
     .filter((t) => !t.track)
     .map((t) => ({
+      key: t.key,
       title: t.title,
       artist: t.artist,
       album: t.album ?? null,
@@ -259,6 +260,108 @@ async function enqueueResolvedPreview(
   );
 }
 
+async function resolveSpotifyPlaylistViaSession(
+  id: string,
+): Promise<ResolvedPreview | null> {
+  const s = window.__spotibaiSpotifySession;
+  if (!s?.auth) return null;
+  const headers: Record<string, string> = {
+    authorization: s.auth,
+    accept: "application/json",
+    "app-platform": "WebPlayer",
+  };
+  if (s.clientToken) headers["client-token"] = s.clientToken;
+  if (s.appVersion) headers["spotify-app-version"] = s.appVersion;
+
+  type SpotifyImg = { url?: string };
+  type SpotifyArtist = { name?: string };
+  type SpotifyTrackItem = {
+    track?: {
+      id?: string;
+      name?: string;
+      duration_ms?: number;
+      artists?: SpotifyArtist[];
+      album?: { name?: string; images?: SpotifyImg[] };
+    } | null;
+  };
+  type SpotifyPlaylistResp = {
+    name?: string;
+    owner?: { display_name?: string };
+    images?: SpotifyImg[];
+    tracks?: {
+      items?: SpotifyTrackItem[];
+      next?: string | null;
+    };
+  };
+
+  try {
+    const firstResp = await fetch(
+      `https://api.spotify.com/v1/playlists/${encodeURIComponent(id)}?market=from_token`,
+      { headers },
+    );
+    if (!firstResp.ok) return null;
+    const data = (await firstResp.json()) as SpotifyPlaylistResp;
+    const playlistThumb = data.images?.[0]?.url ?? null;
+    const collected: ResolvedPreview["tracks"] = [];
+
+    const appendItems = (items: SpotifyTrackItem[] | undefined) => {
+      if (!Array.isArray(items)) return;
+      for (const entry of items) {
+        const t = entry?.track;
+        if (!t?.name) continue;
+        const artist = (t.artists ?? [])
+          .map((a) => a.name?.trim() || "")
+          .filter(Boolean)
+          .join(", ");
+        if (!artist) continue;
+        const durationSec =
+          typeof t.duration_ms === "number" && t.duration_ms > 0
+            ? Math.round(t.duration_ms / 1000)
+            : null;
+        collected.push({
+          key: t.id ? `sp:${t.id}` : `sp:${id}:${collected.length}`,
+          title: t.name.trim(),
+          artist,
+          album: t.album?.name ?? null,
+          durationSec,
+          thumbnail: t.album?.images?.[0]?.url ?? null,
+          track: null,
+          source: "spotify",
+        });
+      }
+    };
+
+    appendItems(data.tracks?.items);
+    let nextUrl = data.tracks?.next ?? null;
+    let pages = 0;
+    // Cap pagination at 20 extra pages (~2,100 tracks) to guard against unexpected loops.
+    while (nextUrl && pages < 20) {
+      pages++;
+      const pageResp = await fetch(nextUrl, { headers });
+      if (!pageResp.ok) break;
+      const page = (await pageResp.json()) as {
+        items?: SpotifyTrackItem[];
+        next?: string | null;
+      };
+      appendItems(page.items);
+      nextUrl = page.next ?? null;
+    }
+
+    if (collected.length === 0) return null;
+    return {
+      kind: "playlist",
+      id,
+      title: data.name?.trim() || "Playlist",
+      subtitle: data.owner?.display_name?.trim() || "Spotify Playlist",
+      thumbnail: playlistThumb,
+      source: "spotify",
+      tracks: collected,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function downloadContextTarget(
   target: SpotifyContextTarget,
   notify: (msg: string, level?: ToastLevel) => void,
@@ -278,11 +381,15 @@ export async function downloadContextTarget(
     }
 
     notify(`Resolving ${target.kind}…`, "ok");
-    const resolved = await callBackend<ResolvedPreview>(
-      "resolve_url",
-      { url: target.url },
-      35000,
-    );
+    const resolved =
+      (target.kind === "playlist"
+        ? await resolveSpotifyPlaylistViaSession(target.id)
+        : null) ??
+      (await callBackend<ResolvedPreview>(
+        "resolve_url",
+        { url: target.url },
+        35000,
+      ));
     await enqueueResolvedPreview(resolved, notify);
   } catch (err) {
     notify(

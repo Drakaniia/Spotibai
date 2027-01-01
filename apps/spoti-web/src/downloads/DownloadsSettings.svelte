@@ -1,13 +1,29 @@
 <script lang="ts">
-  import type { DownloadQuality, DownloadsSnapshot } from "./downloadsBridge";
+  import { formatBytes, type DownloadQuality, type DownloadsSnapshot } from "./downloadsBridge";
   import { updater } from "../updater/updater.svelte";
 
   interface Props {
     snapshot: DownloadsSnapshot;
-    onUpdate: (patch: { quality?: DownloadQuality; concurrency?: number; saveOpusAsOgg?: boolean }) => void;
+    onUpdate: (patch: {
+      quality?: DownloadQuality;
+      concurrency?: number;
+      saveOpusAsOgg?: boolean;
+      wifiOnly?: boolean;
+      smartDownloads?: boolean;
+      smartDownloadLimit?: number;
+    }) => void;
+    onClearCache: () => void;
+    onSetDownloadsDir: (path: string | null) => void;
   }
 
-  let { snapshot, onUpdate }: Props = $props();
+  let { snapshot, onUpdate, onClearCache, onSetDownloadsDir }: Props = $props();
+
+  let dirDraft = $state("");
+  let editingDir = $state(false);
+
+  const isCustomDir = $derived(
+    !!snapshot.defaultDownloadsDir && snapshot.downloadsDir !== snapshot.defaultDownloadsDir,
+  );
 
   const updateStatusText = $derived.by(() => {
     switch (updater.status) {
@@ -73,6 +89,104 @@
     />
     <span>Save Opus streams as <code>.ogg</code></span>
   </label>
+
+  <label class="toggle-row">
+    <input
+      type="checkbox"
+      checked={!!snapshot.settings.wifiOnly}
+      onchange={(e) =>
+        onUpdate({ wifiOnly: (e.currentTarget as HTMLInputElement).checked })}
+    />
+    <span>Wi-Fi only downloads</span>
+  </label>
+
+  <div class="setting-group">
+    <label class="toggle-row">
+      <input
+        type="checkbox"
+        checked={!!snapshot.settings.smartDownloads}
+        onchange={(e) =>
+          onUpdate({ smartDownloads: (e.currentTarget as HTMLInputElement).checked })}
+      />
+      <span>Smart downloads</span>
+    </label>
+    {#if snapshot.settings.smartDownloads}
+      <div class="chip-row">
+        {#each [25, 50, 100, 200] as lim (lim)}
+          <button
+            type="button"
+            class="chip"
+            class:active={(snapshot.settings.smartDownloadLimit ?? 50) === lim}
+            onclick={() => onUpdate({ smartDownloadLimit: lim })}
+          >
+            {lim} songs
+          </button>
+        {/each}
+      </div>
+    {/if}
+  </div>
+
+  <div class="setting-group">
+    <span class="setting-label">Storage</span>
+    <div class="storage-row">
+      <span class="storage-meta">
+        Downloads: {formatBytes(snapshot.stats.downloadsBytes)} ({snapshot.stats.downloadsCount}) ·
+        Cache: {formatBytes(snapshot.stats.cacheBytes)} ({snapshot.stats.cacheCount})
+      </span>
+      <button
+        type="button"
+        class="chip"
+        disabled={snapshot.stats.cacheCount === 0 && snapshot.stats.cacheBytes === 0}
+        onclick={onClearCache}
+      >
+        Clear cache
+      </button>
+    </div>
+    {#if snapshot.platform === "desktop"}
+      {#if editingDir}
+        <form
+          class="dir-form"
+          onsubmit={(e) => {
+            e.preventDefault();
+            const trimmed = dirDraft.trim();
+            if (trimmed) onSetDownloadsDir(trimmed);
+            editingDir = false;
+          }}
+        >
+          <input
+            type="text"
+            class="add-input"
+            placeholder="Absolute folder path"
+            aria-label="Downloads folder path"
+            bind:value={dirDraft}
+          />
+          <button type="submit" class="chip active">Save</button>
+          <button type="button" class="chip" onclick={() => (editingDir = false)}>Cancel</button>
+        </form>
+      {:else}
+        <div class="storage-row">
+          <span class="storage-path" title={snapshot.downloadsDir}>{snapshot.downloadsDir}</span>
+          <div class="dir-actions">
+            <button
+              type="button"
+              class="chip"
+              onclick={() => {
+                dirDraft = snapshot.downloadsDir;
+                editingDir = true;
+              }}
+            >
+              Change folder
+            </button>
+            {#if isCustomDir}
+              <button type="button" class="chip" onclick={() => onSetDownloadsDir(null)}>
+                Reset
+              </button>
+            {/if}
+          </div>
+        </div>
+      {/if}
+    {/if}
+  </div>
 
   <div class="setting-group">
     <span class="setting-label">App updates</span>

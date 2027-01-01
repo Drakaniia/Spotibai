@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { FolderOpen, Play, SlidersHorizontal, X } from "@lucide/svelte";
+  import { FolderOpen, Pause, Play, SlidersHorizontal, X } from "@lucide/svelte";
   import { onMount } from "svelte";
   import DownloadsAddTab from "./DownloadsAddTab.svelte";
   import DownloadsLibraryTab from "./DownloadsLibraryTab.svelte";
@@ -15,6 +15,7 @@
     musicItemToTrack,
     type DownloadEntry,
     type DownloadQuality,
+    type DownloadedList,
     type DownloadsSnapshot,
     type MusicItem,
     type PreviewTrack,
@@ -51,13 +52,29 @@
   let busyIds = $state<Set<string>>(new Set());
 
   // Local audio player state
+  type RepeatMode = "off" | "all" | "one";
   let audioEl = $state<HTMLAudioElement | null>(null);
   let playingEntry = $state<DownloadEntry | null>(null);
+  let playQueue = $state<DownloadEntry[] | null>(null);
   let isPlaying = $state(false);
   let currentTime = $state(0);
   let duration = $state(0);
   let volume = $state(0.9);
+  let shuffle = $state(false);
+  let repeatMode = $state<RepeatMode>("off");
   let showSettings = $state(false);
+
+  // Confirm modal & tab refs
+  let confirmState = $state<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    action: () => Promise<void>;
+  } | null>(null);
+  let libraryTabRef = $state<{ clearSelection: () => void } | null>(null);
+  let queueTabRef = $state<{ clearSelection: () => void } | null>(null);
+
+  const paused = $derived(!!snapshot?.paused);
 
   const entries = $derived(snapshot?.entries ?? []);
   const lists = $derived(snapshot?.lists ?? []);
@@ -119,7 +136,8 @@
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (showSettings) showSettings = false;
+        if (confirmState) confirmState = null;
+        else if (showSettings) showSettings = false;
         else onClose();
       }
     };
@@ -165,15 +183,46 @@
   }
 
   function playAll(): void {
+    playQueue = null;
     const first = filteredLibrary[0] ?? doneEntries[0];
     if (first) playEntry(first);
   }
 
-  function playAdjacent(delta: number): void {
-    if (!playingEntry || filteredLibrary.length === 0) return;
-    const idx = filteredLibrary.findIndex((e) => e.videoId === playingEntry?.videoId);
-    const nextIdx = idx < 0 ? 0 : (idx + delta + filteredLibrary.length) % filteredLibrary.length;
-    playEntry(filteredLibrary[nextIdx]);
+  function playEntries(list: DownloadEntry[]): void {
+    if (list.length === 0) return;
+    playQueue = list;
+    playEntry(list[0]);
+  }
+
+  function playAdjacent(delta: number, fromEnded = false): void {
+    const pool = playQueue && playQueue.length > 0 ? playQueue : filteredLibrary;
+    if (!playingEntry || pool.length === 0) return;
+    if (fromEnded && repeatMode === "one") {
+      if (audioEl) {
+        audioEl.currentTime = 0;
+        audioEl.play().catch(() => {});
+      }
+      return;
+    }
+    const idx = pool.findIndex((e) => e.videoId === playingEntry?.videoId);
+    if (shuffle && pool.length > 1) {
+      let nextIdx = idx;
+      while (nextIdx === idx) {
+        nextIdx = Math.floor(Math.random() * pool.length);
+      }
+      playEntry(pool[nextIdx]);
+      return;
+    }
+    if (fromEnded && repeatMode === "off" && idx === pool.length - 1 && delta > 0) {
+      isPlaying = false;
+      return;
+    }
+    const nextIdx = idx < 0 ? 0 : (idx + delta + pool.length) % pool.length;
+    playEntry(pool[nextIdx]);
+  }
+
+  function cycleRepeat(): void {
+    repeatMode = repeatMode === "off" ? "all" : repeatMode === "all" ? "one" : "off";
   }
 
   function playList(tracks: Track[]): void {
@@ -273,6 +322,7 @@
         await callBackend("enqueue_track", { track: pt.track });
       } else {
         await callBackend("enqueue_spotify_track", {
+          key: pt.key,
           title: pt.title,
           artist: pt.artist,
           album: pt.album ?? null,
@@ -298,6 +348,7 @@
     const spTracks = chosen
       .filter((t) => !t.track)
       .map((t) => ({
+        key: t.key,
         title: t.title,
         artist: t.artist,
         album: t.album ?? null,
@@ -333,20 +384,96 @@
     }
   }
 
-  async function removeEntry(videoId: string): Promise<void> {
-    if (playingEntry?.videoId === videoId) stopPlayer();
+  function askConfirm(
+    title: string,
+    message: string,
+    confirmLabel: string,
+    action: () => Promise<void>,
+  ): void {
+    confirmState = { title, message, confirmLabel, action };
+  }
+
+  async function togglePaused(): Promise<void> {
+    const next = !paused;
     try {
-      const snap = await callBackend<DownloadsSnapshot>("cancel_or_remove", { videoId });
+      const snap = await callBackend<DownloadsSnapshot>("set_paused", { paused: next });
       onSnapshotUpdate(snap);
+      onNotify(next ? "Downloads paused" : "Downloads resumed", "ok");
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : "Remove failed", "error");
+      onNotify(err instanceof Error ? err.message : "Could not update queue state", "error");
     }
+  }
+
+  function confirmRemoveEntry(entry: DownloadEntry): void {
+    const isSaved = entry.state === "done";
+    askConfirm(
+      isSaved ? "Delete download?" : entry.state === "failed" ? "Remove failed item?" : "Cancel download?",
+      isSaved
+        ? `Delete "${entry.track.title}" from offline storage?`
+        : `Remove "${entry.track.title}" from the queue?`,
+      isSaved ? "Delete" : "Remove",
+      async () => {
+        if (playingEntry?.videoId === entry.videoId) stopPlayer();
+        try {
+          const snap = await callBackend<DownloadsSnapshot>("cancel_or_remove", {
+            videoId: entry.videoId,
+          });
+          onSnapshotUpdate(snap);
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : "Remove failed", "error");
+        }
+      },
+    );
+  }
+
+  function confirmRemoveMany(videoIds: string[], source: "library" | "queue"): void {
+    if (videoIds.length === 0) return;
+    const count = videoIds.length;
+    askConfirm(
+      source === "library" ? `Delete ${count} downloads?` : `Remove ${count} queue items?`,
+      source === "library"
+        ? `This permanently deletes ${count} downloaded ${count === 1 ? "song" : "songs"} from offline storage.`
+        : `This cancels or removes ${count} ${count === 1 ? "item" : "items"} from the queue.`,
+      source === "library" ? "Delete all" : "Remove all",
+      async () => {
+        if (playingEntry && videoIds.includes(playingEntry.videoId)) stopPlayer();
+        try {
+          const res = await callBackend<{ removed: number; snapshot: DownloadsSnapshot }>(
+            "remove_many",
+            { videoIds },
+          );
+          onSnapshotUpdate(res.snapshot);
+          if (source === "library") libraryTabRef?.clearSelection();
+          else queueTabRef?.clearSelection();
+          onNotify(`Removed ${res.removed} ${res.removed === 1 ? "item" : "items"}`, "ok");
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : "Bulk remove failed", "error");
+        }
+      },
+    );
   }
 
   async function retryEntry(videoId: string): Promise<void> {
     try {
       const snap = await callBackend<DownloadsSnapshot>("retry", { videoId });
       onSnapshotUpdate(snap);
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : "Retry failed", "error");
+    }
+  }
+
+  async function retryMany(videoIds: string[]): Promise<void> {
+    try {
+      const res = await callBackend<{ retried: number; snapshot: DownloadsSnapshot }>(
+        "retry_many",
+        { videoIds },
+      );
+      onSnapshotUpdate(res.snapshot);
+      queueTabRef?.clearSelection();
+      onNotify(
+        res.retried > 0 ? `Retrying ${res.retried} tracks` : "No failed items selected",
+        "ok",
+      );
     } catch (err) {
       onNotify(err instanceof Error ? err.message : "Retry failed", "error");
     }
@@ -361,18 +488,76 @@
     }
   }
 
-  async function removeList(id: string): Promise<void> {
-    try {
-      const snap = await callBackend<DownloadsSnapshot>("remove_list", { id });
-      onSnapshotUpdate(snap);
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : "Remove list failed", "error");
-    }
+  function confirmClearFailed(): void {
+    askConfirm(
+      "Clear failed downloads?",
+      `Remove all ${failedCount} failed ${failedCount === 1 ? "item" : "items"} from the queue?`,
+      "Clear failed",
+      async () => {
+        try {
+          const res = await callBackend<{ removed: number }>("clear_failed");
+          onNotify(`Cleared ${res.removed} failed`, "ok");
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : "Clear failed error", "error");
+        }
+      },
+    );
+  }
+
+  function confirmCancelAll(): void {
+    askConfirm(
+      "Cancel all active downloads?",
+      "Stop and remove all queued and downloading tracks from the queue?",
+      "Cancel all",
+      async () => {
+        try {
+          const res = await callBackend<{ cancelled: number }>("cancel_all");
+          onNotify(`Cancelled ${res.cancelled} downloads`, "ok");
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : "Cancel all failed", "error");
+        }
+      },
+    );
+  }
+
+  function confirmClearCompleted(): void {
+    askConfirm(
+      "Clear completed list?",
+      "Remove all finished downloads from your library list?",
+      "Clear completed",
+      async () => {
+        try {
+          const res = await callBackend<{ removed: number }>("clear_completed");
+          onNotify(`Cleared ${res.removed} completed`, "ok");
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : "Clear completed failed", "error");
+        }
+      },
+    );
+  }
+
+  function confirmRemoveList(list: DownloadedList): void {
+    askConfirm(
+      "Remove saved collection?",
+      `Remove "${list.title}"? Tracks not used by other collections will also be deleted.`,
+      "Remove",
+      async () => {
+        try {
+          const snap = await callBackend<DownloadsSnapshot>("remove_list", { id: list.id });
+          onSnapshotUpdate(snap);
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : "Remove list failed", "error");
+        }
+      },
+    );
   }
 
   async function updateSettings(patch: {
     quality?: DownloadQuality;
     saveOpusAsOgg?: boolean;
+    wifiOnly?: boolean;
+    smartDownloads?: boolean;
+    smartDownloadLimit?: number;
     concurrency?: number;
   }): Promise<void> {
     try {
@@ -380,6 +565,26 @@
       onSnapshotUpdate(snap);
     } catch (err) {
       onNotify(err instanceof Error ? err.message : "Failed to save settings", "error");
+    }
+  }
+
+  async function clearCache(): Promise<void> {
+    try {
+      const res = await callBackend<{ cleared: number; snapshot: DownloadsSnapshot }>("clear_cache");
+      onSnapshotUpdate(res.snapshot);
+      onNotify("Audio cache cleared", "ok");
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : "Could not clear cache", "error");
+    }
+  }
+
+  async function setDownloadsDir(path: string | null): Promise<void> {
+    try {
+      const snap = await callBackend<DownloadsSnapshot>("set_downloads_dir", { path });
+      onSnapshotUpdate(snap);
+      onNotify(path ? "Downloads folder updated" : "Reset to default downloads folder", "ok");
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : "Could not update folder", "error");
     }
   }
 
@@ -414,7 +619,7 @@
     onloadedmetadata={() => {
       if (audioEl && Number.isFinite(audioEl.duration)) duration = audioEl.duration;
     }}
-    onended={() => playAdjacent(1)}
+    onended={() => playAdjacent(1, true)}
   ></audio>
 
   <div class="dl-scroll">
@@ -425,11 +630,29 @@
           <p class="dl-meta">
             {doneEntries.length} {doneEntries.length === 1 ? "song" : "songs"} · {formatBytes(snapshot?.stats.downloadsBytes ?? 0)}
             {#if activeCount > 0}
-              <span> · {activeCount} active</span>
+              <span> · {activeCount} {paused ? "paused" : "active"}</span>
+            {:else if paused}
+              <span> · paused</span>
             {/if}
           </p>
         </div>
         <div class="dl-actions">
+          {#if activeCount > 0 || paused}
+            <button
+              type="button"
+              class="icon-btn"
+              class:active-pause={paused}
+              aria-label={paused ? "Resume all downloads" : "Pause all downloads"}
+              title={paused ? "Resume all downloads" : "Pause all downloads"}
+              onclick={togglePaused}
+            >
+              {#if paused}
+                <Play size={16} fill="currentColor" />
+              {:else}
+                <Pause size={16} fill="currentColor" />
+              {/if}
+            </button>
+          {/if}
           {#if doneEntries.length > 0}
             <button type="button" class="play-hero-btn" aria-label="Play downloaded tracks" title="Play downloads" onclick={playAll}>
               <Play size={17} fill="currentColor" />
@@ -450,7 +673,12 @@
       </div>
 
       {#if showSettings && snapshot}
-        <DownloadsSettings {snapshot} onUpdate={updateSettings} />
+        <DownloadsSettings
+          {snapshot}
+          onUpdate={updateSettings}
+          onClearCache={clearCache}
+          onSetDownloadsDir={setDownloadsDir}
+        />
       {/if}
 
       <div class="dl-tabs" role="tablist" aria-label="Downloads views">
@@ -495,30 +723,43 @@
     <main class="dl-body">
       {#if activeTab === "library"}
         <DownloadsLibraryTab
+          bind:this={libraryTabRef}
           {lists}
           {doneEntries}
           {filteredLibrary}
+          {entryById}
           {playingEntry}
           {isPlaying}
           platform={snapshot?.platform}
           bind:libraryQuery
           bind:sortBy
           onPlayEntry={playEntry}
+          onPlayEntries={playEntries}
           onPlayList={playList}
-          onRemoveList={removeList}
-          onRemoveEntry={removeEntry}
+          onRemoveList={confirmRemoveList}
+          onRemoveEntry={confirmRemoveEntry}
+          onRemoveMany={(ids) => confirmRemoveMany(ids, "library")}
           onOpenFolder={openFolder}
           onFindMusic={() => (activeTab = "add")}
         />
       {:else if activeTab === "queue"}
         <DownloadsQueueTab
+          bind:this={queueTabRef}
           {entries}
           {queueEntries}
           {failedCount}
+          doneCount={doneEntries.length}
           matchingCount={snapshot?.matchingCount ?? 0}
+          {paused}
+          onTogglePaused={togglePaused}
           onRetryFailed={retryFailed}
+          onClearFailed={confirmClearFailed}
+          onCancelAll={confirmCancelAll}
+          onClearCompleted={confirmClearCompleted}
           onRetryEntry={retryEntry}
-          onRemoveEntry={removeEntry}
+          onRetryMany={retryMany}
+          onRemoveEntry={confirmRemoveEntry}
+          onRemoveMany={(ids) => confirmRemoveMany(ids, "queue")}
           onGoToAdd={() => (activeTab = "add")}
           {progressPct}
         />
@@ -547,6 +788,43 @@
     </main>
   </div>
 
+  {#if confirmState}
+    <div
+      class="dl-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="dl-confirm-title"
+      tabindex="-1"
+      onclick={(e) => {
+        if (e.target === e.currentTarget) confirmState = null;
+      }}
+      onkeydown={(e) => {
+        if (e.key === "Escape") confirmState = null;
+      }}
+    >
+      <div class="dl-modal">
+        <h3 id="dl-confirm-title">{confirmState.title}</h3>
+        <p>{confirmState.message}</p>
+        <div class="dl-modal-actions">
+          <button type="button" class="pill-btn small" onclick={() => (confirmState = null)}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="pill-btn small danger"
+            onclick={() => {
+              const fn = confirmState?.action;
+              confirmState = null;
+              if (fn) void fn();
+            }}
+          >
+            {confirmState.confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  {/if}
+
   {#if toast}
     <div class={`dl-toast ${toast.level}`} role="status">{toast.message}</div>
   {/if}
@@ -558,9 +836,13 @@
       {currentTime}
       {duration}
       {volume}
+      {shuffle}
+      {repeatMode}
       onPlayToggle={playEntry}
       onPrev={() => playAdjacent(-1)}
       onNext={() => playAdjacent(1)}
+      onToggleShuffle={() => (shuffle = !shuffle)}
+      onCycleRepeat={cycleRepeat}
       onSeek={(val) => {
         currentTime = val;
         if (audioEl) audioEl.currentTime = val;

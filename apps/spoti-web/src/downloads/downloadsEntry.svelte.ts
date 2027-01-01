@@ -12,6 +12,12 @@ import {
   type SpotifyContextTarget,
 } from "./contextMenu";
 import {
+  PLAYLIST_DL_BTN_ATTR,
+  REPLACED_DL_ATTR,
+  interceptNativePlaylistDownloadClick,
+  syncPlaylistDownloadButton,
+} from "./playlistDownloadButton";
+import {
   callBackend,
   initBridgeReceiver,
   onSnapshot,
@@ -174,6 +180,44 @@ const MENU_CSS = `
     border-radius: 9999px;
     background: #1ed760;
     color: #07190e;
+  }
+
+  [${REPLACED_DL_ATTR}="true"] {
+    display: none !important;
+  }
+
+  button[${PLAYLIST_DL_BTN_ATTR}] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    color: rgb(255 255 255 / 0.7);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: color 120ms ease, transform 120ms ease, opacity 120ms ease;
+  }
+
+  button[${PLAYLIST_DL_BTN_ATTR}]:hover,
+  button[${PLAYLIST_DL_BTN_ATTR}]:focus-visible {
+    color: #ffffff;
+    transform: scale(1.04);
+    outline: none;
+  }
+
+  button[${PLAYLIST_DL_BTN_ATTR}][data-state="busy"] {
+    color: #1ed760;
+    opacity: 0.75;
+    cursor: progress;
+  }
+
+  button[${PLAYLIST_DL_BTN_ATTR}][data-state="done"] {
+    color: #1ed760;
   }
 `;
 
@@ -596,10 +640,10 @@ function injectProfileMenuItem(): void {
   updateMenuButtons();
 }
 
-function handleContextDownload(target: SpotifyContextTarget): void {
+function handleContextDownload(target: SpotifyContextTarget): Promise<void> {
   closeSpotifyMenu();
   ensureMounted();
-  void downloadContextTarget(target, notify);
+  return downloadContextTarget(target, notify);
 }
 
 let syncShell: (() => void) | undefined;
@@ -611,6 +655,7 @@ function scheduleSync(): void {
     scheduled = false;
     injectProfileMenuItem();
     injectContextMenuDownloadItem(isProfileMenu, handleContextDownload);
+    syncPlaylistDownloadButton(handleContextDownload);
     syncShell?.();
     if (ui.open || !mainPanel?.isConnected) positionHost();
   });
@@ -662,6 +707,7 @@ if (IS_SPOTIFY && window.top === window && !window.__spotibaiDownloads) {
     });
     startUpdater();
     installContextTargetCapture();
+    interceptNativePlaylistDownloadClick(handleContextDownload);
     syncShell = createShell(
       () => ui.open,
       activeDownloadCount,
@@ -675,6 +721,7 @@ if (IS_SPOTIFY && window.top === window && !window.__spotibaiDownloads) {
     syncShell();
     injectProfileMenuItem();
     injectContextMenuDownloadItem(isProfileMenu, handleContextDownload);
+    syncPlaylistDownloadButton(handleContextDownload);
     callBackend<DownloadsSnapshot>("snapshot")
       .then((snap) => {
         ui.snapshot = snap;

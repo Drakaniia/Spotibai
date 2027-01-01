@@ -1,7 +1,9 @@
 <script lang="ts">
-  import { Pause, Play, SkipBack, SkipForward } from "@lucide/svelte";
+  import { Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward } from "@lucide/svelte";
   import { WAVY_DISC_PATH } from "../player/playerBarIcons";
   import { formatArtists, formatDuration, type DownloadEntry } from "./downloadsBridge";
+
+  type RepeatMode = "off" | "all" | "one";
 
   interface Props {
     playingEntry: DownloadEntry;
@@ -9,9 +11,13 @@
     currentTime: number;
     duration: number;
     volume: number;
+    shuffle: boolean;
+    repeatMode: RepeatMode;
     onPlayToggle: (entry: DownloadEntry) => void;
     onPrev: () => void;
     onNext: () => void;
+    onToggleShuffle: () => void;
+    onCycleRepeat: () => void;
     onSeek: (time: number) => void;
     onVolumeChange: (volume: number) => void;
     onStop: () => void;
@@ -23,9 +29,13 @@
     currentTime,
     duration,
     volume,
+    shuffle,
+    repeatMode,
     onPlayToggle,
     onPrev,
     onNext,
+    onToggleShuffle,
+    onCycleRepeat,
     onSeek,
     onVolumeChange,
     onStop,
@@ -49,6 +59,17 @@
 
   <div class="mp-center">
     <div class="mp-controls">
+      <button
+        type="button"
+        class="icon-btn mp-mode"
+        class:active={shuffle}
+        aria-pressed={shuffle}
+        aria-label={shuffle ? "Disable shuffle" : "Enable shuffle"}
+        title={shuffle ? "Shuffle on" : "Shuffle off"}
+        onclick={onToggleShuffle}
+      >
+        <Shuffle size={16} strokeWidth={1.8} />
+      </button>
       <button type="button" class="icon-btn mp-skip" aria-label="Previous" onclick={onPrev}>
         <SkipBack size={19} fill="currentColor" strokeWidth={1.6} />
       </button>
@@ -74,6 +95,20 @@
       </button>
       <button type="button" class="icon-btn mp-skip" aria-label="Next" onclick={onNext}>
         <SkipForward size={19} fill="currentColor" strokeWidth={1.6} />
+      </button>
+      <button
+        type="button"
+        class="icon-btn mp-mode"
+        class:active={repeatMode !== "off"}
+        aria-label={`Repeat: ${repeatMode}`}
+        title={`Repeat: ${repeatMode}`}
+        onclick={onCycleRepeat}
+      >
+        {#if repeatMode === "one"}
+          <Repeat1 size={16} strokeWidth={1.8} />
+        {:else}
+          <Repeat size={16} strokeWidth={1.8} />
+        {/if}
       </button>
     </div>
     <div class="mp-seek">
