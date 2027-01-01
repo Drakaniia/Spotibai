@@ -950,6 +950,19 @@ class MainActivity : TauriActivity() {
     }
 
     override fun onPermissionRequest(request: PermissionRequest) {
+      val origin = request.origin
+      val protectedMedia = request.resources?.filter {
+        it == PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID
+      }.orEmpty()
+      // Grant Widevine DRM only for Spotify's player origin so EME audio playback works on Android WebView.
+      if (
+        protectedMedia.isNotEmpty() &&
+        origin?.scheme.equals("https", ignoreCase = true) &&
+        origin?.host.equals("open.spotify.com", ignoreCase = true)
+      ) {
+        request.grant(protectedMedia.toTypedArray())
+        return
+      }
       delegate?.onPermissionRequest(request) ?: super.onPermissionRequest(request)
     }
 
