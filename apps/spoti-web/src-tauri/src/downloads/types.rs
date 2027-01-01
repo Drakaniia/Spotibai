@@ -9,12 +9,18 @@ use super::DEFAULT_CONCURRENCY;
 #[serde(rename_all = "camelCase")]
 pub(super) struct SpotibaiConfig {
     pub(super) concurrency: usize,
+    #[serde(default)]
+    pub(super) paused: bool,
+    #[serde(default)]
+    pub(super) custom_downloads_dir: Option<String>,
 }
 
 impl Default for SpotibaiConfig {
     fn default() -> Self {
         Self {
             concurrency: DEFAULT_CONCURRENCY,
+            paused: false,
+            custom_downloads_dir: None,
         }
     }
 }
@@ -27,7 +33,9 @@ pub struct DownloadsSnapshot {
     pub settings: DownloadSettings,
     pub stats: StorageStats,
     pub concurrency: usize,
+    pub paused: bool,
     pub downloads_dir: String,
+    pub default_downloads_dir: String,
     pub platform: &'static str,
     pub matching_count: usize,
 }
@@ -35,6 +43,8 @@ pub struct DownloadsSnapshot {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct SpotifyTrackQuery {
+    #[serde(default)]
+    pub(super) key: Option<String>,
     pub(super) title: String,
     pub(super) artist: String,
     #[serde(default)]
@@ -122,12 +132,30 @@ pub(super) enum Command {
         #[serde(rename = "videoId")]
         video_id: String,
     },
+    RemoveMany {
+        #[serde(rename = "videoIds")]
+        video_ids: Vec<String>,
+    },
+    CancelAll,
+    ClearFailed,
+    SetPaused {
+        paused: bool,
+    },
     Retry {
         #[serde(rename = "videoId")]
         video_id: String,
     },
+    RetryMany {
+        #[serde(rename = "videoIds")]
+        video_ids: Vec<String>,
+    },
     RetryFailed,
     ClearCompleted,
+    ClearCache,
+    SetDownloadsDir {
+        #[serde(default)]
+        path: Option<String>,
+    },
     RemoveList {
         id: String,
     },
@@ -136,6 +164,12 @@ pub(super) enum Command {
         quality: Option<DownloadQuality>,
         #[serde(default, rename = "saveOpusAsOgg")]
         save_opus_as_ogg: Option<bool>,
+        #[serde(default, rename = "wifiOnly")]
+        wifi_only: Option<bool>,
+        #[serde(default, rename = "smartDownloads")]
+        smart_downloads: Option<bool>,
+        #[serde(default, rename = "smartDownloadLimit")]
+        smart_download_limit: Option<u32>,
         #[serde(default)]
         concurrency: Option<usize>,
     },

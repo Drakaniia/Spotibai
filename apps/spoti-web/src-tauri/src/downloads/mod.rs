@@ -1,16 +1,14 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 use spotibai_core::catalog::types::Track;
-use spotibai_core::downloads::{
-    extension_for_download, sanitize_filename, sniff_audio_container, DownloadClient,
-};
+use spotibai_core::downloads::{extension_for_download, sniff_audio_container, DownloadClient};
 use spotibai_core::innertube::{parser, InnertubeClient};
 use spotibai_core::library::{DownloadEntry, DownloadState, DownloadedList, LibraryStore};
 use tauri::{Manager, WebviewWindow};
@@ -27,10 +25,12 @@ const MAX_PLAYLIST_PAGES: usize = 5;
 
 mod helpers;
 mod resolver;
+mod tagger;
 mod types;
 
 pub use helpers::{parse_local_audio_id, AudioSlice};
 use helpers::*;
+use tagger::finalize_track_file;
 use types::*;
 
 #[derive(Clone)]
@@ -44,10 +44,12 @@ struct Inner {
     innertube: InnertubeClient,
     http: DownloadClient,
     web_http: reqwest::Client,
-    downloads_dir: PathBuf,
+    downloads_dir: Mutex<PathBuf>,
+    default_downloads_dir: PathBuf,
     config_path: PathBuf,
     notify: Arc<Notify>,
     max_concurrency: AtomicUsize,
+    paused: AtomicBool,
     matching_count: AtomicUsize,
     in_flight: Mutex<HashSet<String>>,
     cancelled: Mutex<HashSet<String>>,
@@ -57,15 +59,29 @@ struct Inner {
 impl DownloadService {
     pub fn init(app_data_dir: &Path, window: WebviewWindow) -> Result<Self, String> {
         fs::create_dir_all(app_data_dir).map_err(|e| format!("create app data dir: {e}"))?;
-        let downloads_dir = app_data_dir.join("downloads");
-        fs::create_dir_all(&downloads_dir).map_err(|e| format!("create downloads dir: {e}"))?;
+        let default_downloads_dir = app_data_dir.join("downloads");
+        fs::create_dir_all(&default_downloads_dir)
+            .map_err(|e| format!("create downloads dir: {e}"))?;
         let db_path = app_data_dir.join("spotibai_downloads.db");
-        let config_path = downloads_dir.join("spotibai_config.json");
+        let config_path = app_data_dir.join("spotibai_config.json");
+        let legacy_config_path = default_downloads_dir.join("spotibai_config.json");
 
         let library = Arc::new(LibraryStore::open(&db_path).map_err(|e| e.to_string())?);
         let _ = library.requeue_interrupted_downloads();
 
-        let cfg = load_config(&config_path);
+        let cfg = if config_path.is_file() {
+            load_config(&config_path)
+        } else {
+            load_config(&legacy_config_path)
+        };
+        let active_downloads_dir = cfg
+            .custom_downloads_dir
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(PathBuf::from)
+            .filter(|p| p.is_dir() || fs::create_dir_all(p).is_ok())
+            .unwrap_or_else(|| default_downloads_dir.clone());
         let web_http = reqwest::Client::builder()
             .connect_timeout(Duration::from_secs(12))
             .timeout(Duration::from_secs(20))
@@ -80,10 +96,12 @@ impl DownloadService {
                 innertube: InnertubeClient::new(),
                 http: DownloadClient::new(),
                 web_http,
-                downloads_dir,
+                downloads_dir: Mutex::new(active_downloads_dir),
+                default_downloads_dir,
                 config_path,
                 notify: Arc::new(Notify::new()),
                 max_concurrency: AtomicUsize::new(cfg.concurrency.clamp(MIN_CONCURRENCY, MAX_CONCURRENCY)),
+                paused: AtomicBool::new(cfg.paused),
                 matching_count: AtomicUsize::new(0),
                 in_flight: Mutex::new(HashSet::new()),
                 cancelled: Mutex::new(HashSet::new()),
@@ -92,6 +110,7 @@ impl DownloadService {
         };
 
         service.spawn_scheduler();
+        service.spawn_backfill();
         Ok(service)
     }
 
@@ -174,14 +193,46 @@ impl DownloadService {
         })
     }
 
+    fn current_downloads_dir(&self) -> PathBuf {
+        self.inner
+            .downloads_dir
+            .lock()
+            .map(|p| p.clone())
+            .unwrap_or_else(|_| self.inner.default_downloads_dir.clone())
+    }
+
+    fn persist_config(&self) {
+        let current = self.current_downloads_dir();
+        let custom_downloads_dir = (current != self.inner.default_downloads_dir)
+            .then(|| current.to_string_lossy().to_string());
+        save_config(
+            &self.inner.config_path,
+            &SpotibaiConfig {
+                concurrency: self.inner.max_concurrency.load(Ordering::Relaxed),
+                paused: self.inner.paused.load(Ordering::Relaxed),
+                custom_downloads_dir,
+            },
+        );
+    }
+
     fn is_inside_downloads_dir(&self, candidate: &Path) -> bool {
-        let Ok(base) = fs::canonicalize(&self.inner.downloads_dir) else {
-            return false;
-        };
         let Ok(target) = fs::canonicalize(candidate) else {
             return false;
         };
-        target.starts_with(&base)
+        let active = self.current_downloads_dir();
+        if let Ok(base) = fs::canonicalize(&active) {
+            if target.starts_with(&base) {
+                return true;
+            }
+        }
+        if active != self.inner.default_downloads_dir {
+            if let Ok(default_base) = fs::canonicalize(&self.inner.default_downloads_dir) {
+                if target.starts_with(&default_base) {
+                    return true;
+                }
+            }
+        }
+        false
     }
 
     pub fn snapshot(&self) -> Result<DownloadsSnapshot, String> {
@@ -199,7 +250,9 @@ impl DownloadService {
                 .map_err(|e| e.to_string())?,
             stats: self.inner.library.storage_stats().map_err(|e| e.to_string())?,
             concurrency: self.inner.max_concurrency.load(Ordering::Relaxed),
-            downloads_dir: self.inner.downloads_dir.to_string_lossy().to_string(),
+            paused: self.inner.paused.load(Ordering::Relaxed),
+            downloads_dir: self.current_downloads_dir().to_string_lossy().to_string(),
+            default_downloads_dir: self.inner.default_downloads_dir.to_string_lossy().to_string(),
             platform: if cfg!(target_os = "android") {
                 "android"
             } else {
@@ -312,7 +365,17 @@ impl DownloadService {
                             .matching_count
                             .fetch_add(pending_spotify, Ordering::Relaxed);
                         svc.emit_snapshot();
-                        for sq in spotify_tracks {
+                        let playlist_thumb = list_meta.as_ref().and_then(|m| m.thumbnail.clone());
+                        let is_playlist = list_meta.as_ref().is_some_and(|m| m.kind == "playlist");
+                        for mut sq in spotify_tracks {
+                            if is_playlist
+                                && sq.thumbnail.as_deref().is_some_and(|u| {
+                                    is_playlist_mosaic_url(u)
+                                        || playlist_thumb.as_deref() == Some(u)
+                                })
+                            {
+                                sq.thumbnail = None;
+                            }
                             match svc.match_spotify_track(&sq).await {
                                 Ok(t) => {
                                     matched_tracks.push(t.clone());
@@ -358,9 +421,99 @@ impl DownloadService {
                 self.remove_track(&video_id)?;
                 serde_json::to_value(self.snapshot()?).map_err(|e| e.to_string())
             }
+            Command::RemoveMany { video_ids } => {
+                let mut removed = 0usize;
+                for video_id in video_ids {
+                    if self.remove_track_quiet(&video_id).is_ok() {
+                        removed += 1;
+                    }
+                }
+                self.emit_snapshot();
+                Ok(json!({ "removed": removed, "snapshot": self.snapshot()? }))
+            }
+            Command::CancelAll => {
+                let entries = self.inner.library.list_downloads().map_err(|e| e.to_string())?;
+                let mut cancelled = 0usize;
+                for entry in entries {
+                    if matches!(entry.state, DownloadState::Queued | DownloadState::Downloading)
+                        && self.remove_track_quiet(&entry.video_id).is_ok()
+                    {
+                        cancelled += 1;
+                    }
+                }
+                self.emit_snapshot();
+                Ok(json!({ "cancelled": cancelled }))
+            }
+            Command::ClearFailed => {
+                let entries = self.inner.library.list_downloads().map_err(|e| e.to_string())?;
+                let mut removed = 0usize;
+                for entry in entries {
+                    if entry.state == DownloadState::Failed
+                        && self.remove_track_quiet(&entry.video_id).is_ok()
+                    {
+                        removed += 1;
+                    }
+                }
+                self.emit_snapshot();
+                Ok(json!({ "removed": removed }))
+            }
+            Command::SetPaused { paused } => {
+                self.inner.paused.store(paused, Ordering::Relaxed);
+                if paused {
+                    let entries = self.inner.library.list_downloads().map_err(|e| e.to_string())?;
+                    let active_ids: Vec<String> = entries
+                        .into_iter()
+                        .filter(|e| e.state == DownloadState::Downloading)
+                        .map(|e| e.video_id)
+                        .collect();
+                    if let Ok(mut c) = self.inner.cancelled.lock() {
+                        for id in &active_ids {
+                            c.insert(id.clone());
+                        }
+                    }
+                    for id in active_ids {
+                        let _ = self.inner.library.set_download_state(
+                            &id,
+                            DownloadState::Queued,
+                            0,
+                            None,
+                            None,
+                        );
+                    }
+                } else {
+                    if let Ok(mut c) = self.inner.cancelled.lock() {
+                        let inflight = self.inner.in_flight.lock().ok();
+                        c.retain(|id| inflight.as_ref().is_some_and(|s| s.contains(id)));
+                    }
+                    self.inner.notify.notify_one();
+                }
+                self.persist_config();
+                self.emit_snapshot();
+                serde_json::to_value(self.snapshot()?).map_err(|e| e.to_string())
+            }
             Command::Retry { video_id } => {
                 self.retry_track(&video_id)?;
                 serde_json::to_value(self.snapshot()?).map_err(|e| e.to_string())
+            }
+            Command::RetryMany { video_ids } => {
+                let mut retried = 0usize;
+                for video_id in video_ids {
+                    if let Ok(Some(entry)) = self.inner.library.get_download(&video_id) {
+                        if entry.state == DownloadState::Failed {
+                            if let Ok(mut c) = self.inner.cancelled.lock() {
+                                c.remove(&video_id);
+                            }
+                            if self.inner.library.enqueue_download(&entry.track, false).is_ok() {
+                                retried += 1;
+                            }
+                        }
+                    }
+                }
+                self.emit_snapshot();
+                if retried > 0 {
+                    self.inner.notify.notify_one();
+                }
+                Ok(json!({ "retried": retried, "snapshot": self.snapshot()? }))
             }
             Command::RetryFailed => {
                 let entries = self.inner.library.list_downloads().map_err(|e| e.to_string())?;
@@ -393,6 +546,49 @@ impl DownloadService {
                 self.emit_snapshot();
                 Ok(json!({ "removed": removed }))
             }
+            Command::ClearCache => {
+                let removed = self
+                    .inner
+                    .library
+                    .clear_audio_cache()
+                    .map_err(|e| e.to_string())?;
+                for entry in &removed {
+                    let p = Path::new(&entry.file_path);
+                    if self.is_inside_downloads_dir(p) {
+                        let _ = fs::remove_file(p);
+                    }
+                }
+                self.emit_snapshot();
+                Ok(json!({ "cleared": removed.len(), "snapshot": self.snapshot()? }))
+            }
+            Command::SetDownloadsDir { path } => {
+                #[cfg(target_os = "android")]
+                {
+                    let _ = path;
+                    return Err("Custom downloads folder is only supported on desktop".into());
+                }
+                #[cfg(not(target_os = "android"))]
+                {
+                    let next_dir = match path.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+                        Some(raw) => {
+                            let p = PathBuf::from(raw);
+                            if !p.is_absolute() {
+                                return Err("Please enter an absolute folder path".into());
+                            }
+                            fs::create_dir_all(&p)
+                                .map_err(|e| format!("Could not create folder: {e}"))?;
+                            p
+                        }
+                        None => self.inner.default_downloads_dir.clone(),
+                    };
+                    if let Ok(mut guard) = self.inner.downloads_dir.lock() {
+                        *guard = next_dir;
+                    }
+                    self.persist_config();
+                    self.emit_snapshot();
+                    serde_json::to_value(self.snapshot()?).map_err(|e| e.to_string())
+                }
+            }
             Command::RemoveList { id } => {
                 self.remove_list(&id)?;
                 serde_json::to_value(self.snapshot()?).map_err(|e| e.to_string())
@@ -400,6 +596,9 @@ impl DownloadService {
             Command::UpdateSettings {
                 quality,
                 save_opus_as_ogg,
+                wifi_only,
+                smart_downloads,
+                smart_download_limit,
                 concurrency,
             } => {
                 let mut settings = self
@@ -413,6 +612,15 @@ impl DownloadService {
                 if let Some(ogg) = save_opus_as_ogg {
                     settings.save_opus_as_ogg = ogg;
                 }
+                if let Some(w) = wifi_only {
+                    settings.wifi_only = w;
+                }
+                if let Some(s) = smart_downloads {
+                    settings.smart_downloads = s;
+                }
+                if let Some(lim) = smart_download_limit {
+                    settings.smart_download_limit = lim.clamp(10, 500);
+                }
                 self.inner
                     .library
                     .set_download_settings(&settings)
@@ -420,7 +628,7 @@ impl DownloadService {
                 if let Some(c) = concurrency {
                     let clamped = c.clamp(MIN_CONCURRENCY, MAX_CONCURRENCY);
                     self.inner.max_concurrency.store(clamped, Ordering::Relaxed);
-                    save_config(&self.inner.config_path, &SpotibaiConfig { concurrency: clamped });
+                    self.persist_config();
                     self.inner.notify.notify_one();
                 }
                 self.emit_snapshot();
@@ -488,7 +696,7 @@ impl DownloadService {
         Ok(())
     }
 
-    fn remove_track(&self, video_id: &str) -> Result<(), String> {
+    fn remove_track_quiet(&self, video_id: &str) -> Result<(), String> {
         if let Ok(mut c) = self.inner.cancelled.lock() {
             c.insert(video_id.to_string());
         }
@@ -504,8 +712,13 @@ impl DownloadService {
                 }
             }
         }
-        let part = self.inner.downloads_dir.join(format!("{video_id}.part"));
+        let part = self.current_downloads_dir().join(format!("{video_id}.part"));
         let _ = fs::remove_file(part);
+        Ok(())
+    }
+
+    fn remove_track(&self, video_id: &str) -> Result<(), String> {
+        self.remove_track_quiet(video_id)?;
         self.emit_snapshot();
         Ok(())
     }
@@ -537,6 +750,7 @@ impl DownloadService {
     }
 
     fn open_folder(&self, file_path: Option<&Path>) -> Result<Value, String> {
+        let dir = self.current_downloads_dir();
         #[cfg(target_os = "windows")]
         {
             if let Some(file) = file_path {
@@ -546,11 +760,11 @@ impl DownloadService {
                     .map_err(|e| format!("failed to open Explorer: {e}"))?;
             } else {
                 std::process::Command::new("explorer")
-                    .arg(&self.inner.downloads_dir)
+                    .arg(&dir)
                     .spawn()
                     .map_err(|e| format!("failed to open Explorer: {e}"))?;
             }
-            return Ok(json!({ "opened": true, "path": self.inner.downloads_dir.to_string_lossy() }));
+            return Ok(json!({ "opened": true, "path": dir.to_string_lossy() }));
         }
         #[cfg(target_os = "macos")]
         {
@@ -558,24 +772,24 @@ impl DownloadService {
             if let Some(file) = file_path {
                 cmd.arg("-R").arg(file);
             } else {
-                cmd.arg(&self.inner.downloads_dir);
+                cmd.arg(&dir);
             }
             cmd.spawn().map_err(|e| format!("failed to open Finder: {e}"))?;
-            return Ok(json!({ "opened": true, "path": self.inner.downloads_dir.to_string_lossy() }));
+            return Ok(json!({ "opened": true, "path": dir.to_string_lossy() }));
         }
         #[cfg(all(unix, not(target_os = "macos"), not(target_os = "android")))]
         {
-            let target = file_path.and_then(|p| p.parent()).unwrap_or(&self.inner.downloads_dir);
+            let target = file_path.and_then(|p| p.parent()).unwrap_or(&dir);
             std::process::Command::new("xdg-open")
                 .arg(target)
                 .spawn()
                 .map_err(|e| format!("failed to open folder: {e}"))?;
-            return Ok(json!({ "opened": true, "path": self.inner.downloads_dir.to_string_lossy() }));
+            return Ok(json!({ "opened": true, "path": dir.to_string_lossy() }));
         }
         #[cfg(target_os = "android")]
         {
             let _ = file_path;
-            return Ok(json!({ "opened": false, "path": self.inner.downloads_dir.to_string_lossy() }));
+            return Ok(json!({ "opened": false, "path": dir.to_string_lossy() }));
         }
     }
 
@@ -583,6 +797,10 @@ impl DownloadService {
         let svc = self.clone();
         tauri::async_runtime::spawn(async move {
             loop {
+                if svc.inner.paused.load(Ordering::Relaxed) {
+                    svc.inner.notify.notified().await;
+                    continue;
+                }
                 let limit = svc
                     .inner
                     .max_concurrency
@@ -591,6 +809,9 @@ impl DownloadService {
 
                 let mut started_any = false;
                 loop {
+                    if svc.inner.paused.load(Ordering::Relaxed) {
+                        break;
+                    }
                     let active = svc.inner.in_flight.lock().map(|s| s.len()).unwrap_or(0);
                     if active >= limit {
                         break;
@@ -606,6 +827,9 @@ impl DownloadService {
                         worker.process_one(entry).await;
                         if let Ok(mut set) = worker.inner.in_flight.lock() {
                             set.remove(&vid);
+                        }
+                        if let Ok(mut c) = worker.inner.cancelled.lock() {
+                            c.remove(&vid);
                         }
                         worker.inner.notify.notify_one();
                     });
@@ -676,7 +900,8 @@ impl DownloadService {
             }
         };
 
-        let part_path = self.inner.downloads_dir.join(format!("{video_id}.part"));
+        let downloads_dir = self.current_downloads_dir();
+        let part_path = downloads_dir.join(format!("{video_id}.part"));
         let mut last_emit = Instant::now();
         let svc_ref = self;
         let vid_ref = &video_id;
@@ -706,7 +931,7 @@ impl DownloadService {
             .await;
 
         match res {
-            Ok((bytes, mime, magic, magic_len)) => {
+            Ok((_bytes, mime, magic, magic_len)) => {
                 if sniff_audio_container(&magic[..magic_len]).is_none() {
                     let _ = tokio::fs::remove_file(&part_path).await;
                     let _ = self.inner.library.set_download_state(
@@ -724,9 +949,9 @@ impl DownloadService {
                     &magic[..magic_len],
                     settings.save_opus_as_ogg,
                 );
-                let safe_base = sanitize_filename(&video_id);
-                let final_path = self.inner.downloads_dir.join(format!("{safe_base}.{ext}"));
-                if let Err(e) = tokio::fs::rename(&part_path, &final_path).await {
+                let raw_mime = mime_for_path(Path::new(&format!("a.{ext}")), mime.as_deref());
+                let raw_path = downloads_dir.join(format!(".raw_{video_id}.{ext}"));
+                if let Err(e) = tokio::fs::rename(&part_path, &raw_path).await {
                     let _ = tokio::fs::remove_file(&part_path).await;
                     let _ = self.inner.library.set_download_state(
                         &video_id,
@@ -738,12 +963,37 @@ impl DownloadService {
                     self.emit_snapshot();
                     return;
                 }
+                let finalized = match finalize_track_file(
+                    &self.inner.web_http,
+                    &downloads_dir,
+                    &raw_path,
+                    ext,
+                    raw_mime,
+                    &entry.track,
+                    None,
+                )
+                .await
+                {
+                    Ok(f) => f,
+                    Err(err) => {
+                        let _ = tokio::fs::remove_file(&raw_path).await;
+                        let _ = self.inner.library.set_download_state(
+                            &video_id,
+                            DownloadState::Failed,
+                            0,
+                            None,
+                            Some(&err),
+                        );
+                        self.emit_snapshot();
+                        return;
+                    }
+                };
                 let _ = self.inner.library.mark_download_done(
                     &video_id,
-                    &final_path.to_string_lossy(),
+                    &finalized.path.to_string_lossy(),
                     None,
-                    bytes,
-                    mime.as_deref(),
+                    finalized.bytes,
+                    Some(finalized.mime),
                 );
                 self.emit_snapshot();
             }
@@ -769,6 +1019,194 @@ impl DownloadService {
             .lock()
             .map(|c| c.contains(video_id))
             .unwrap_or(false)
+    }
+
+    fn spawn_backfill(&self) {
+        let svc = self.clone();
+        tauri::async_runtime::spawn(async move {
+            // Let the UI finish initial paint before running background metadata/file migration.
+            tokio::time::sleep(Duration::from_secs(2)).await;
+
+            let mut updated_thumbs: HashMap<String, String> = HashMap::new();
+            let mut fixed_any = false;
+
+            // 1) Fix existing playlist tracks that inherited the playlist cover image.
+            let bad_playlist_thumbs: HashSet<String> = svc
+                .inner
+                .library
+                .list_downloaded_lists()
+                .unwrap_or_default()
+                .into_iter()
+                .filter(|l| l.kind == "playlist")
+                .filter_map(|l| l.thumbnail)
+                .collect();
+
+            if let Ok(lists) = svc.inner.library.list_downloaded_lists() {
+                for mut list in lists {
+                    if list.kind != "playlist" {
+                        continue;
+                    }
+                    let list_thumb = list.thumbnail.clone();
+                    let mut list_changed = false;
+                    for track in &mut list.tracks {
+                        let needs_thumb = match track.thumbnail.as_deref() {
+                            None => true,
+                            Some(u) => {
+                                u.trim().is_empty()
+                                    || is_playlist_mosaic_url(u)
+                                    || list_thumb.as_deref() == Some(u)
+                                    || bad_playlist_thumbs.contains(u)
+                            }
+                        };
+                        if !needs_thumb {
+                            continue;
+                        }
+                        let vid = track.video_id.clone();
+                        let real = if let Some(cached) = updated_thumbs.get(&vid) {
+                            Some(cached.clone())
+                        } else {
+                            let from_entry = svc
+                                .inner
+                                .library
+                                .get_download(&vid)
+                                .ok()
+                                .flatten()
+                                .and_then(|e| e.track.thumbnail)
+                                .filter(|u| {
+                                    !u.trim().is_empty()
+                                        && !is_playlist_mosaic_url(u)
+                                        && !bad_playlist_thumbs.contains(u)
+                                });
+                            let resolved = match from_entry {
+                                Some(u) => Some(u),
+                                None => svc.resolve_real_yt_thumbnail(&vid).await,
+                            };
+                            if let Some(ref u) = resolved {
+                                updated_thumbs.insert(vid.clone(), u.clone());
+                            }
+                            resolved
+                        };
+                        if let Some(new_thumb) = real {
+                            track.thumbnail = Some(new_thumb);
+                            list_changed = true;
+                            if let Ok(Some(entry)) = svc.inner.library.get_download(&vid) {
+                                let mut updated_track = entry.track;
+                                updated_track.thumbnail = track.thumbnail.clone();
+                                let _ = svc.inner.library.enqueue_download(&updated_track, false);
+                            }
+                        }
+                    }
+                    if list_changed {
+                        let _ = svc.inner.library.upsert_downloaded_list(&list);
+                        fixed_any = true;
+                    }
+                }
+            }
+
+            if fixed_any {
+                svc.emit_snapshot();
+            }
+
+            // 2) Convert/rename/tag existing Done files to `Artist - Title.m4a`.
+            let downloads_dir = svc.current_downloads_dir();
+            let entries = svc.inner.library.list_downloads().unwrap_or_default();
+            let mut migrated = 0usize;
+            for entry in entries {
+                if entry.state != DownloadState::Done {
+                    continue;
+                }
+                let Some(ref file_path_str) = entry.file_path else {
+                    continue;
+                };
+                let current_path = PathBuf::from(file_path_str);
+                if !current_path.is_file() || !svc.is_inside_downloads_dir(&current_path) {
+                    continue;
+                }
+                let is_m4a = current_path
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .is_some_and(|e| e.eq_ignore_ascii_case("m4a"));
+                let thumb_updated = updated_thumbs.contains_key(&entry.video_id);
+                let artist = join_artists(&entry.track);
+                let expected_name =
+                    format_track_filename(&artist, &entry.track.title, "m4a", &entry.video_id);
+                let is_raw_id_name = current_path
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .is_some_and(|s| s == entry.video_id);
+                let matches_expected = current_path
+                    .file_name()
+                    .and_then(|s| s.to_str())
+                    .is_some_and(|n| n.starts_with(expected_name.trim_end_matches(".m4a")));
+                if is_m4a && !is_raw_id_name && matches_expected && !thumb_updated {
+                    continue;
+                }
+
+                let mut track = entry.track.clone();
+                if let Some(new_thumb) = updated_thumbs.get(&entry.video_id) {
+                    track.thumbnail = Some(new_thumb.clone());
+                } else if track
+                    .thumbnail
+                    .as_deref()
+                    .is_some_and(|u| is_playlist_mosaic_url(u) || bad_playlist_thumbs.contains(u))
+                {
+                    if let Some(real) = svc.resolve_real_yt_thumbnail(&entry.video_id).await {
+                        track.thumbnail = Some(real.clone());
+                        updated_thumbs.insert(entry.video_id.clone(), real);
+                        let _ = svc.inner.library.enqueue_download(&track, false);
+                    }
+                }
+
+                let fallback_ext = current_path
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .unwrap_or("webm")
+                    .to_string();
+                let fallback_mime = mime_for_path(&current_path, entry.mime_type.as_deref());
+                if let Ok(finalized) = finalize_track_file(
+                    &svc.inner.web_http,
+                    &downloads_dir,
+                    &current_path,
+                    &fallback_ext,
+                    fallback_mime,
+                    &track,
+                    Some(&current_path),
+                )
+                .await
+                {
+                    let _ = svc.inner.library.mark_download_done(
+                        &entry.video_id,
+                        &finalized.path.to_string_lossy(),
+                        None,
+                        finalized.bytes,
+                        Some(finalized.mime),
+                    );
+                    migrated += 1;
+                    if migrated % 3 == 0 {
+                        svc.emit_snapshot();
+                    }
+                }
+            }
+
+            if migrated > 0 {
+                svc.emit_snapshot();
+                svc.emit_toast(
+                    &format!("Updated {migrated} downloaded track{}", if migrated == 1 { "" } else { "s" }),
+                    "ok",
+                );
+            }
+        });
+    }
+
+    async fn resolve_real_yt_thumbnail(&self, video_id: &str) -> Option<String> {
+        let next_resp = self.inner.innertube.next(video_id).await.ok()?;
+        let queue = parser::parse_watch_queue(&next_resp);
+        queue
+            .into_iter()
+            .find(|t| t.video_id == video_id)
+            .and_then(|t| t.thumbnail)
+            .filter(|u| !u.trim().is_empty())
+            .or_else(|| Some(format!("https://i.ytimg.com/vi/{video_id}/hqdefault.jpg")))
     }
 }
 
@@ -818,6 +1256,32 @@ mod tests {
         assert_eq!(preview.tracks.len(), 1);
         assert_eq!(preview.tracks[0].title, "Song A");
         assert_eq!(preview.tracks[0].duration_sec, Some(185));
+        assert_eq!(preview.tracks[0].thumbnail, None);
+    }
+
+    #[test]
+    fn formats_track_filenames_and_parses_spotify_ids() {
+        assert_eq!(
+            format_track_filename("Soapdish", "Tensionado", "m4a", "abc123"),
+            "Soapdish - Tensionado.m4a"
+        );
+        assert_eq!(
+            format_track_filename("A/B:C", "Song?*", "m4a", "abc123"),
+            "A_B_C - Song__.m4a"
+        );
+        assert_eq!(
+            format_track_filename("", "Solo Song", "m4a", "abc123"),
+            "Solo Song.m4a"
+        );
+        assert_eq!(
+            parse_spotify_track_id("sp:4iV5W9uYEdYUVa79Axb7Rh"),
+            Some("4iV5W9uYEdYUVa79Axb7Rh".into())
+        );
+        assert_eq!(
+            parse_spotify_track_id("spotify:track:4iV5W9uYEdYUVa79Axb7Rh"),
+            Some("4iV5W9uYEdYUVa79Axb7Rh".into())
+        );
+        assert_eq!(parse_spotify_track_id("invalid"), None);
     }
 
     #[test]

@@ -271,13 +271,21 @@ pub(super) fn parse_spotify_next_data(kind: &str, id: &str, html: &str) -> Optio
         } else {
             format!("sp:{id}:{idx}")
         };
+        let track_thumb = if kind == "album" {
+            thumb.clone()
+        } else {
+            item.pointer("/coverArt/sources/0/url")
+                .or_else(|| item.pointer("/image/0/url"))
+                .and_then(Value::as_str)
+                .map(ToOwned::to_owned)
+        };
         tracks.push(PreviewTrack {
             key,
             title: t_title.to_string(),
             artist,
             album: album_name.clone(),
             duration_sec,
-            thumbnail: thumb.clone(),
+            thumbnail: track_thumb,
             track: None,
             source: "spotify",
         });
@@ -305,6 +313,65 @@ pub(super) fn save_config(path: &Path, cfg: &SpotibaiConfig) {
     if let Ok(json) = serde_json::to_string_pretty(cfg) {
         let _ = fs::write(path, json);
     }
+}
+
+pub(super) fn parse_spotify_track_id(raw: &str) -> Option<String> {
+    let s = raw.trim();
+    let id = s
+        .strip_prefix("sp:")
+        .or_else(|| s.strip_prefix("spotify:track:"))?;
+    if !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric()) {
+        Some(id.to_string())
+    } else {
+        None
+    }
+}
+
+pub(super) fn is_playlist_mosaic_url(url: &str) -> bool {
+    url.contains("mosaic.scdn.co")
+}
+
+pub(super) fn format_track_filename(artist: &str, title: &str, ext: &str, video_id: &str) -> String {
+    let artist = artist.trim();
+    let title = title.trim();
+    let raw = match (artist.is_empty(), title.is_empty()) {
+        (false, false) => format!("{artist} - {title}"),
+        (true, false) => title.to_string(),
+        (false, true) => artist.to_string(),
+        (true, true) => video_id.to_string(),
+    };
+    let clean = spotibai_core::downloads::sanitize_filename(&raw);
+    let clean = clean.trim_matches([' ', '.', '-']);
+    let mut base = if clean.is_empty() {
+        spotibai_core::downloads::sanitize_filename(video_id)
+    } else {
+        clean.to_string()
+    };
+    if base.chars().count() > 140 {
+        base = base.chars().take(140).collect::<String>();
+        base = base.trim_end_matches([' ', '.', '-']).to_string();
+    }
+    format!("{base}.{ext}")
+}
+
+pub(super) fn unique_track_path(
+    dir: &Path,
+    artist: &str,
+    title: &str,
+    ext: &str,
+    video_id: &str,
+    current_path: Option<&Path>,
+) -> std::path::PathBuf {
+    let primary = dir.join(format_track_filename(artist, title, ext, video_id));
+    if !primary.exists() || current_path.is_some_and(|p| p == primary) {
+        return primary;
+    }
+    let stem = primary
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or(video_id);
+    let safe_id = spotibai_core::downloads::sanitize_filename(video_id);
+    dir.join(format!("{stem} ({safe_id}).{ext}"))
 }
 
 pub(super) fn now_millis() -> i64 {

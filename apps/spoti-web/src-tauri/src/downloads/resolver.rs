@@ -4,13 +4,37 @@ use spotibai_core::innertube::parser;
 use spotibai_core::recs::matching::best_match_with_duration;
 
 use super::helpers::{
-    is_valid_video_id, join_artists, parse_spotify_link, parse_spotify_next_data, parse_youtube_link,
-    YoutubeTarget,
+    is_playlist_mosaic_url, is_valid_video_id, join_artists, parse_spotify_link,
+    parse_spotify_next_data, parse_spotify_track_id, parse_youtube_link, YoutubeTarget,
 };
 use super::types::{PreviewTrack, ResolvedPreview, SpotifyTrackQuery};
 use super::{DownloadService, MAX_PLAYLIST_PAGES};
 
-impl DownloadService {    pub(super) async fn match_spotify_track(&self, query: &SpotifyTrackQuery) -> Result<Track, String> {
+impl DownloadService {
+    pub(super) async fn fetch_spotify_track_thumbnail(&self, track_id: &str) -> Option<String> {
+        let oembed_url = format!(
+            "https://open.spotify.com/oembed?url=https://open.spotify.com/track/{track_id}"
+        );
+        let resp: Value = self
+            .inner
+            .web_http
+            .get(&oembed_url)
+            .send()
+            .await
+            .ok()?
+            .error_for_status()
+            .ok()?
+            .json()
+            .await
+            .ok()?;
+        resp.get("thumbnail_url")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty() && !is_playlist_mosaic_url(s))
+            .map(ToOwned::to_owned)
+    }
+
+    pub(super) async fn match_spotify_track(&self, query: &SpotifyTrackQuery) -> Result<Track, String> {
         let search_text = format!("{} {}", query.title.trim(), query.artist.trim());
         let candidates = self
             .inner
@@ -28,7 +52,18 @@ impl DownloadService {    pub(super) async fn match_spotify_track(&self, query: 
         )
         .or_else(|| candidates.into_iter().find(|item| item.kind == ItemKind::Song && is_valid_video_id(&item.id)));
 
-        let item = picked.ok_or_else(|| format!("No match found for {} â€” {}", query.title, query.artist))?;
+        let item = picked.ok_or_else(|| format!("No match found for {} — {}", query.title, query.artist))?;
+        let mut thumbnail = query
+            .thumbnail
+            .clone()
+            .filter(|u| !u.trim().is_empty() && !is_playlist_mosaic_url(u));
+        if thumbnail.is_none() {
+            if let Some(track_id) = query.key.as_deref().and_then(parse_spotify_track_id) {
+                thumbnail = self.fetch_spotify_track_thumbnail(&track_id).await;
+            }
+        }
+        let thumbnail = thumbnail.or(item.thumbnail);
+
         Ok(Track {
             video_id: item.id,
             title: if query.title.trim().is_empty() { item.title } else { query.title.clone() },
@@ -48,7 +83,7 @@ impl DownloadService {    pub(super) async fn match_spotify_track(&self, query: 
                 .or(item.album),
             duration_sec: query.duration_sec.or(item.duration_sec),
             explicit: item.explicit,
-            thumbnail: query.thumbnail.clone().or(item.thumbnail),
+            thumbnail,
             index: None,
             plays: None,
             set_video_id: None,
