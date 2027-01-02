@@ -58,4 +58,3 @@ body:has(#global-nav-bar) {
   :is([data-encore-id="text"], button, input, h1, h2, h3) {
   font-family: var(--spotibai-font) !important;
 }
-

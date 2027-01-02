@@ -123,7 +123,11 @@ type BridgeEvent =
   | { type: "reply"; id: string; ok: false; error: string }
   | { type: "snapshot"; data: DownloadsSnapshot }
   | { type: "toast"; message: string; level: ToastLevel }
-  | { type: "update_progress"; progress: number; status: "downloading" | "installing" };
+  | {
+      type: "update_progress";
+      progress: number;
+      status: "downloading" | "installing";
+    };
 
 type PendingCall = {
   resolve: (value: unknown) => void;

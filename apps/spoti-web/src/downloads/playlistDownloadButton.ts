@@ -60,12 +60,15 @@ function findActionBar(): HTMLElement | null {
     document.querySelector<HTMLElement>("main");
   if (!main) return null;
 
-  const explicit = main.querySelector<HTMLElement>('[data-testid="action-bar-row"]');
+  const explicit = main.querySelector<HTMLElement>(
+    '[data-testid="action-bar-row"]',
+  );
   if (explicit) return explicit;
 
   const pageRoot =
-    main.querySelector<HTMLElement>('[data-testid="playlist-page"], [data-testid="album-page"]') ||
-    main;
+    main.querySelector<HTMLElement>(
+      '[data-testid="playlist-page"], [data-testid="album-page"]',
+    ) || main;
 
   const anchor = pageRoot.querySelector<HTMLElement>(
     '[data-testid="more-button"], button[aria-label*="Invite collaborators" i], [data-testid="play-button"]',
@@ -92,7 +95,10 @@ function createCircularDownloadIcon(): SVGSVGElement {
   svg.setAttribute("stroke-linejoin", "round");
   svg.setAttribute("aria-hidden", "true");
 
-  const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  const circle = document.createElementNS(
+    "http://www.w3.org/2000/svg",
+    "circle",
+  );
   circle.setAttribute("cx", "12");
   circle.setAttribute("cy", "12");
   circle.setAttribute("r", "9.25");
@@ -119,7 +125,9 @@ export function syncPlaylistDownloadButton(
   const actionBar = target ? findActionBar() : null;
 
   if (!target || !actionBar) {
-    for (const stale of document.querySelectorAll(`[${PLAYLIST_DL_BTN_ATTR}]`)) {
+    for (const stale of document.querySelectorAll(
+      `[${PLAYLIST_DL_BTN_ATTR}]`,
+    )) {
       stale.remove();
     }
     return;
@@ -184,7 +192,10 @@ export function syncPlaylistDownloadButton(
 
   // Place right where Spotify's native download button lived (or before invite/more button).
   if (nativeBtn && nativeBtn.parentElement) {
-    if (btn.parentElement !== nativeBtn.parentElement || btn.nextSibling !== nativeBtn) {
+    if (
+      btn.parentElement !== nativeBtn.parentElement ||
+      btn.nextSibling !== nativeBtn
+    ) {
       nativeBtn.parentElement.insertBefore(btn, nativeBtn);
     }
     return;

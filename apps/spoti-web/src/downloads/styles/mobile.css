@@ -25,7 +25,8 @@
   }
   #global-nav-bar {
     gap: 8px;
-    padding: var(--spotibai-safe-top) calc(10px + var(--spotibai-controls-w, 0px)) 0 10px !important;
+    padding: var(--spotibai-safe-top)
+      calc(10px + var(--spotibai-controls-w, 0px)) 0 10px !important;
   }
   #spotibai-history-nav,
   #global-nav-bar a[href="/"]::after,
@@ -115,7 +116,10 @@
   }
   #Desktop_LeftSidebar_Id [data-testid="LayoutResizer__resize-bar"],
   #Desktop_PanelContainer_Id [data-testid="LayoutResizer__resize-bar"],
-  .Root > div > div:has(#Desktop_PanelContainer_Id) [data-testid="LayoutResizer__resize-bar"] {
+  .Root
+    > div
+    > div:has(#Desktop_PanelContainer_Id)
+    [data-testid="LayoutResizer__resize-bar"] {
     display: none !important;
   }
   /* Hide Spotify's desktop sidebar/panel edge toggle buttons that peek at the right/left edge on mobile */
@@ -144,9 +148,20 @@
     overflow: hidden !important;
     background: var(--spotibai-base) !important;
   }
-  .Root > div > div:has(#Desktop_PanelContainer_Id):not([data-spotibai-rail]) #Desktop_PanelContainer_Id,
-  .Root > div > div:has(#Desktop_PanelContainer_Id):not([data-spotibai-rail]) #Desktop_PanelContainer_Id > div,
-  .Root > div > div:has(#Desktop_PanelContainer_Id):not([data-spotibai-rail]) #Desktop_PanelContainer_Id aside {
+  .Root
+    > div
+    > div:has(#Desktop_PanelContainer_Id):not([data-spotibai-rail])
+    #Desktop_PanelContainer_Id,
+  .Root
+    > div
+    > div:has(#Desktop_PanelContainer_Id):not([data-spotibai-rail])
+    #Desktop_PanelContainer_Id
+    > div,
+  .Root
+    > div
+    > div:has(#Desktop_PanelContainer_Id):not([data-spotibai-rail])
+    #Desktop_PanelContainer_Id
+    aside {
     width: 100% !important;
     max-width: 100% !important;
     min-width: 0 !important;
@@ -156,17 +171,55 @@
     background: var(--spotibai-panel) !important;
   }
   /* Always expose Close/Hide controls inside the right panel on touch devices (no hover required) */
-  #Desktop_PanelContainer_Id :is([data-testid="panel-close-button"], [data-testid*="close" i], button[aria-label*="Close" i], button[aria-label*="Hide" i]) {
+  #Desktop_PanelContainer_Id
+    :is(
+      [data-testid="panel-close-button"],
+      [data-testid*="close" i],
+      button[aria-label*="Close" i],
+      button[aria-label*="Hide" i]
+    ) {
     opacity: 1 !important;
     visibility: visible !important;
     min-width: 36px;
     min-height: 36px;
   }
   .Root > div > div[data-spotibai-rail],
-  :root[data-spotibai-library] .Root > div > div:has(#Desktop_PanelContainer_Id) {
+  :root[data-spotibai-library]
+    .Root
+    > div
+    > div:has(#Desktop_PanelContainer_Id) {
     display: none !important;
     visibility: hidden !important;
     pointer-events: none !important;
+  }
+  /* Expose Spotify's Connect device picker overlay when active on narrow viewports */
+  .Root > div > div[data-spotibai-connect-open] {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    z-index: 8999 !important;
+  }
+  .Root
+    > div
+    > div[data-spotibai-connect-open]
+    aside#Desktop_PanelContainer_Id {
+    position: fixed !important;
+    top: var(--spotibai-header) !important;
+    bottom: 0 !important;
+    inset-inline: 0 !important;
+    padding-bottom: var(--spotibai-dock) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    transform: none !important;
+    pointer-events: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    background: var(--spotibai-panel) !important;
+    z-index: 8999 !important;
   }
 
   /* Main view spacing, carousels, and overflow safety */
@@ -191,9 +244,7 @@
     --last-min-width: 96px !important;
     --last-max-width: 104px !important;
   }
-  #main-view
-    [data-testid="track-list"][aria-colcount="5"]
-    [aria-colindex="4"] {
+  #main-view [data-testid="track-list"][aria-colcount="5"] [aria-colindex="4"] {
     display: none !important;
   }
   #main-view
@@ -223,7 +274,9 @@
   /* Menus & dialogs stay within the mobile viewport */
   [role="menu"] {
     max-width: calc(100vw - 16px) !important;
-    max-height: calc(100dvh - var(--spotibai-header) - var(--spotibai-dock) - 24px) !important;
+    max-height: calc(
+      100dvh - var(--spotibai-header) - var(--spotibai-dock) - 24px
+    ) !important;
     overflow-y: auto !important;
   }
   [role="menu"] [role="menuitem"] {
@@ -231,7 +284,9 @@
   }
 
   /* Keep Spotify's native desktop player bar mounted for state/controls, hidden visually behind our red-style mini-player */
-  .Root > div > div:has(> [data-testid="now-playing-bar"]) {
+  .Root > div > div:has(> [data-testid="now-playing-bar"]),
+  :root[data-spotibai-mobile-web] [data-spotibai-native-nav="true"],
+  :root[data-spotibai-mobile-web] [data-spotibai-native-mini="true"] {
     position: fixed !important;
     bottom: 0 !important;
     left: 0 !important;
@@ -243,6 +298,13 @@
     opacity: 0 !important;
     pointer-events: none !important;
     clip-path: inset(50%) !important;
+  }
+  :root[data-spotibai-mobile-web] main,
+  :root[data-spotibai-mobile-web] [role="main"] {
+    padding-bottom: calc(var(--spotibai-dock) + 16px) !important;
+  }
+  :root[data-spotibai-mobile-web] .ot-mini-connect {
+    display: none !important;
   }
   #spotibai-downloads-host .mini-player {
     border-radius: 999px !important;
@@ -272,7 +334,9 @@
     line-height: 1.15 !important;
     overflow-wrap: anywhere;
   }
-  #main-view section > div:has([data-testid="entity-image"]):has([data-testid="entityTitle"]) {
+  #main-view
+    section
+    > div:has([data-testid="entity-image"]):has([data-testid="entityTitle"]) {
     flex-direction: column !important;
     align-items: flex-start !important;
     gap: 14px !important;
@@ -339,9 +403,13 @@
   #spotibai-history-nav button,
   #Desktop_LeftSidebar_Id [role="row"],
   #main-view [data-testid="tracklist-row"],
-  [data-testid="now-playing-bar"] [data-testid="control-button-playpause"] > span,
+  [data-testid="now-playing-bar"]
+    [data-testid="control-button-playpause"]
+    > span,
   [data-testid="now-playing-bar"] button[data-spotibai-icon],
-  [data-testid="now-playing-bar"] button[data-spotibai-icon] > [data-spotibai-bar-icon],
+  [data-testid="now-playing-bar"]
+    button[data-spotibai-icon]
+    > [data-spotibai-bar-icon],
   [data-testid="now-playing-bar"] .spotibai-bar-disc,
   [data-testid="now-playing-bar"] .spotibai-bar-play-glyph,
   [data-testid="now-playing-bar"] .spotibai-heart-svg,

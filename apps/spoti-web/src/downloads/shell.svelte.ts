@@ -1,22 +1,32 @@
 import { mount } from "svelte";
 import { createPlayerBarIconSync } from "../player/playerBarIcons";
+import { findMobileMiniBar } from "../player/spotifyState";
+import MobileLibrary from "./MobileLibrary.svelte";
 import Navigation from "./Navigation.svelte";
 import baseCss from "./styles/base.css?inline";
 import downloadsBaseCss from "./styles/downloadsBase.css?inline";
+import downloadsControlsCss from "./styles/downloadsControls.css?inline";
 import downloadsPlayerCss from "./styles/downloadsPlayer.css?inline";
 import downloadsViewsCss from "./styles/downloadsViews.css?inline";
+import fullscreenPanelsCss from "../player/fullscreenPanels.css?inline";
+import fullscreenPlayerCss from "../player/fullscreenPlayer.css?inline";
 import layoutCss from "./styles/layout.css?inline";
 import mobileCss from "./styles/mobile.css?inline";
+import playerBarIconsCss from "./styles/playerBarIcons.css?inline";
 import topbarCss from "./styles/topbar.css?inline";
 
 const theme = [
   baseCss,
   topbarCss,
   layoutCss,
+  playerBarIconsCss,
   mobileCss,
   downloadsBaseCss,
   downloadsViewsCss,
+  downloadsControlsCss,
   downloadsPlayerCss,
+  fullscreenPlayerCss,
+  fullscreenPanelsCss,
 ].join("\n");
 
 export function installTheme() {
@@ -37,11 +47,31 @@ export function createShell(
 ) {
   const narrow = matchMedia("(max-width: 799px)");
   let mobile = $state(narrow.matches);
+  let mobileWeb = $state(false);
   let collapsed = $state(false);
   let library = $state(false);
   let path = $state(location.pathname);
   const host = document.createElement("div");
   host.id = "spotibai-navigation";
+  let libraryHost: HTMLDivElement | null = null;
+  let libraryMounted = false;
+
+  function ensureMobileLibraryMounted() {
+    if (libraryMounted || !document.body) return;
+    libraryHost = document.createElement("div");
+    libraryHost.id = "spotibai-library-host";
+    document.body.appendChild(libraryHost);
+    mount(MobileLibrary, {
+      target: libraryHost,
+      props: {
+        get open() {
+          return mobileWeb && library;
+        },
+        onClose: () => setLibrary(false),
+      },
+    });
+    libraryMounted = true;
+  }
 
   const DOCK_SCROLL_THRESHOLD = 44;
   const lastScrollTop = new WeakMap<EventTarget, number>();
@@ -60,21 +90,25 @@ export function createShell(
 
   function closeRightPanel() {
     if (!mobile) return;
-    const panelEl = document.getElementById("Desktop_PanelContainer_Id");
+    const activeToggle = document.querySelector<HTMLButtonElement>(
+      '[data-testid="now-playing-bar"] :is([data-testid="control-button-queue"], [data-testid="control-button-npv"], [data-testid="lyrics-button"], button[aria-label*="Connect to a device" i]):is([data-active="true"], [aria-pressed="true"])',
+    );
+    if (activeToggle) {
+      activeToggle.click();
+      return;
+    }
+    const panelEl =
+      document
+        .querySelector('[data-testid="device-picker-row-sidepanel"]')
+        ?.closest<HTMLElement>("#Desktop_PanelContainer_Id") ??
+      document.getElementById("Desktop_PanelContainer_Id");
     if (!panelEl) return;
     const right = panelEl.closest<HTMLElement>(".Root > div > div");
     if (right?.hasAttribute("data-spotibai-rail")) return;
     const closeBtn = panelEl.querySelector<HTMLButtonElement>(
       '[data-testid="panel-close-button"], [data-testid*="close" i], button[aria-label*="Close" i], button[aria-label*="Hide" i]',
     );
-    if (closeBtn) {
-      closeBtn.click();
-      return;
-    }
-    const activeToggle = document.querySelector<HTMLButtonElement>(
-      '[data-testid="now-playing-bar"] :is([data-testid="control-button-queue"], [data-testid="control-button-npv"], [data-testid="lyrics-button"]):is([data-active="true"], [aria-pressed="true"])',
-    );
-    activeToggle?.click();
+    closeBtn?.click();
   }
 
   function hasOpenRightPanel(): boolean {
@@ -143,12 +177,16 @@ export function createShell(
         "#spotibai-downloads-host .mini-player img",
       ) ??
       document.querySelector<HTMLImageElement>(
-        '[data-testid="now-playing-bar"] img',
+        '[data-testid="now-playing-bar"] img, [data-spotibai-native-mini="true"] img',
       ) ??
       document.querySelector<HTMLImageElement>(
         '#main-view [data-testid="entity-image"] img, #main-view img[data-testid="card-image"]',
       );
-    const src = cover?.currentSrc || cover?.src || "";
+    const src =
+      cover?.currentSrc ||
+      cover?.src ||
+      navigator.mediaSession?.metadata?.artwork?.[0]?.src ||
+      "";
     if (artwork === src) return;
     artwork = src;
     document.documentElement.style.setProperty(
@@ -160,8 +198,22 @@ export function createShell(
   let panel: HTMLElement | undefined;
 
   function isRightPanelRail(right: HTMLElement): boolean {
-    const panelEl = right.querySelector<HTMLElement>("#Desktop_PanelContainer_Id");
-    if (!panelEl || panelEl.childElementCount === 0 || !panelEl.textContent?.trim()) {
+    // Spotify mounts a second #Desktop_PanelContainer_Id for the Connect device picker alongside the NPV panel.
+    if (
+      right.querySelector(
+        '[data-testid="device-picker-row-sidepanel"], [data-testid="device-picker-section-heading"]',
+      )
+    ) {
+      return false;
+    }
+    const panelEl = right.querySelector<HTMLElement>(
+      "#Desktop_PanelContainer_Id",
+    );
+    if (
+      !panelEl ||
+      panelEl.childElementCount === 0 ||
+      !panelEl.textContent?.trim()
+    ) {
       return true;
     }
     // Check Spotify's own panel-width vars / inline widths before our mobile full-width override
@@ -172,7 +224,8 @@ export function createShell(
         const raw = cs.getPropertyValue(prop).trim();
         if (raw) {
           const px = Number.parseFloat(raw);
-          if (Number.isFinite(px)) maxDeclaredWidth = Math.max(maxDeclaredWidth, px);
+          if (Number.isFinite(px))
+            maxDeclaredWidth = Math.max(maxDeclaredWidth, px);
         }
       }
       if (el.style.width.endsWith("px")) {
@@ -192,7 +245,11 @@ export function createShell(
       const body = panelEl.querySelector<HTMLElement>(
         'aside, [data-testid="queue-page"], [data-testid="NPV_Panel_OpenDiv"], [role="list"], h1, h2, h3',
       );
-      if (!body || body.getAttribute("aria-hidden") === "true" || getComputedStyle(body).display === "none") {
+      if (
+        !body ||
+        body.getAttribute("aria-hidden") === "true" ||
+        getComputedStyle(body).display === "none"
+      ) {
         return true;
       }
     }
@@ -201,6 +258,21 @@ export function createShell(
 
   function syncRightPanel(right: HTMLElement | undefined) {
     if (!right) return;
+    const isConnect = Boolean(
+      right.querySelector(
+        '[data-testid="device-picker-row-sidepanel"], [data-testid="device-picker-section-heading"]',
+      ),
+    );
+    const connectPressed =
+      document
+        .querySelector<HTMLButtonElement>(
+          '[data-testid="now-playing-bar"] button[aria-label*="Connect to a device" i]',
+        )
+        ?.getAttribute("aria-pressed") === "true";
+    right.toggleAttribute(
+      "data-spotibai-connect-open",
+      isConnect && connectPressed,
+    );
     right.toggleAttribute("data-spotibai-rail", isRightPanelRail(right));
   }
 
@@ -240,12 +312,17 @@ export function createShell(
   }
 
   function syncFullscreenButton() {
-    const bar = document.querySelector<HTMLElement>('[data-testid="now-playing-bar"]');
+    const bar = document.querySelector<HTMLElement>(
+      '[data-testid="now-playing-bar"]',
+    );
     if (!bar) return;
     const container =
-      bar.querySelector<HTMLElement>('[data-testid="fullscreen-mode-button"]')?.parentElement ??
-      bar.querySelector<HTMLElement>('[data-testid="volume-bar"]')?.parentElement ??
-      bar.querySelector<HTMLElement>('[data-testid="control-button-queue"]')?.parentElement ??
+      bar.querySelector<HTMLElement>('[data-testid="fullscreen-mode-button"]')
+        ?.parentElement ??
+      bar.querySelector<HTMLElement>('[data-testid="volume-bar"]')
+        ?.parentElement ??
+      bar.querySelector<HTMLElement>('[data-testid="control-button-queue"]')
+        ?.parentElement ??
       bar.querySelector<HTMLElement>("[data-npb-layer] > div:last-child");
     if (!container) return;
     const existing = document.getElementById("spotibai-fullscreen-btn");
@@ -270,6 +347,64 @@ export function createShell(
 
   const syncPlayerBarIcons = createPlayerBarIconSync();
 
+  function tagMobileBottomNav(): void {
+    const existing = document.querySelector<HTMLElement>(
+      '[data-spotibai-native-nav="true"]',
+    );
+    if (existing?.isConnected) return;
+
+    const known = document.querySelector<HTMLElement>(
+      '[data-testid="bottom-navigation-bar"]',
+    );
+    if (known && !known.closest("#spotibai-navigation")) {
+      known.setAttribute("data-spotibai-native-nav", "true");
+      return;
+    }
+
+    const vh = window.innerHeight || 800;
+    const candidates = document.querySelectorAll<HTMLElement>(
+      'nav, [role="navigation"], footer, div',
+    );
+    for (const el of candidates) {
+      if (
+        el.closest(
+          "#spotibai-navigation, #spotibai-downloads-host, #spotibai-library-host, #spotibai-fullscreen-host, #spotibai-update-host",
+        )
+      ) {
+        continue;
+      }
+      const r = el.getBoundingClientRect();
+      if (r.height < 36 || r.height > 96 || r.width < window.innerWidth * 0.7) {
+        continue;
+      }
+      if (r.bottom < vh - 24) continue;
+      const hasHome = Boolean(
+        el.querySelector(
+          'a[href="/"], [data-testid="home-button"], button[aria-label="Home" i]',
+        ),
+      );
+      const hasSearch = Boolean(
+        el.querySelector(
+          'a[href="/search"], [data-testid="search-button"], button[aria-label="Search" i]',
+        ),
+      );
+      if (hasHome && hasSearch) {
+        // Prefer the outermost wrapper that still only spans this bottom bar height.
+        let root: HTMLElement = el;
+        while (
+          root.parentElement &&
+          root.parentElement !== document.body &&
+          root.parentElement.getBoundingClientRect().height <= 96 &&
+          root.parentElement.getBoundingClientRect().bottom >= vh - 24
+        ) {
+          root = root.parentElement;
+        }
+        root.setAttribute("data-spotibai-native-nav", "true");
+        return;
+      }
+    }
+  }
+
   function sync() {
     syncHistoryNav();
     syncFullscreenButton();
@@ -289,11 +424,27 @@ export function createShell(
       if (panel) panelSize.observe(panel);
     }
     syncRightPanel(panel);
+    const hasDesktopMain = Boolean(document.getElementById("main-view"));
+    const isMobileWeb =
+      !hasDesktopMain &&
+      !document.getElementById("Desktop_LeftSidebar_Id") &&
+      Boolean(document.querySelector('main, [role="main"], #main'));
+    mobileWeb = isMobileWeb;
+    document.documentElement.toggleAttribute(
+      "data-spotibai-mobile-web",
+      isMobileWeb,
+    );
+    if (isMobileWeb) {
+      ensureMobileLibraryMounted();
+      tagMobileBottomNav();
+      findMobileMiniBar();
+    }
+
     const sidebar = document.querySelector(
       "#Desktop_LeftSidebar_Id > nav, .Root__nav-bar > nav",
     );
     const target =
-      mobile && document.getElementById("main-view") ? document.body : sidebar;
+      mobile && (hasDesktopMain || isMobileWeb) ? document.body : sidebar;
     if (target && host.parentNode !== target) target.prepend(host);
     else if (!target) host.remove();
     if (location.pathname !== path) {
@@ -368,7 +519,9 @@ export function createShell(
     (e) => {
       if (!(e.target instanceof Element) || host.contains(e.target)) return;
       if (
-        e.target.closest("#global-nav-bar, a[href], [data-spotibai-downloads-item]")
+        e.target.closest(
+          "#global-nav-bar, a[href], [data-spotibai-downloads-item]",
+        )
       )
         setLibrary(false);
     },

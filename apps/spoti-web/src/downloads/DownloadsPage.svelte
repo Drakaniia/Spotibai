@@ -7,14 +7,34 @@
   import DownloadsQueueTab from "./DownloadsQueueTab.svelte";
   import DownloadsSettings from "./DownloadsSettings.svelte";
   import {
-    callBackend,
+    enqueuePreviewTrack,
+    enqueueSearchSong,
+    enqueueSelectedPreview,
+    fetchCollectionPreview,
+    lookupAddInput,
+  } from "./downloadsAddActions";
+  import {
+    cancelAllActive,
+    clearAllCompleted,
+    clearAllFailed,
+    clearAudioCache,
+    openDownloadsFolder,
+    progressPct,
+    removeManyEntries,
+    removeSavedList,
+    removeSingleEntry,
+    retryAllFailed,
+    retryManyEntries,
+    retrySingleEntry,
+    saveDownloadSettings,
+    setQueuePaused,
+    updateDownloadsDir,
+  } from "./downloadsQueueActions";
+  import {
     formatArtists,
     formatBytes,
     localAudioUrl,
-    looksLikeUrl,
-    musicItemToTrack,
     type DownloadEntry,
-    type DownloadQuality,
     type DownloadedList,
     type DownloadsSnapshot,
     type MusicItem,
@@ -37,12 +57,12 @@
 
   type TabId = "library" | "queue" | "add";
   type SortKey = "recent" | "title" | "artist" | "size" | "duration";
+  type RepeatMode = "off" | "all" | "one";
 
   let activeTab = $state<TabId>("library");
   let libraryQuery = $state("");
   let sortBy = $state<SortKey>("recent");
 
-  // Search / URL Resolver state
   let addInput = $state("");
   let isResolving = $state(false);
   let addError = $state<string | null>(null);
@@ -51,8 +71,6 @@
   let searchResults = $state<SearchResponse | null>(null);
   let busyIds = $state<Set<string>>(new Set());
 
-  // Local audio player state
-  type RepeatMode = "off" | "all" | "one";
   let audioEl = $state<HTMLAudioElement | null>(null);
   let playingEntry = $state<DownloadEntry | null>(null);
   let playQueue = $state<DownloadEntry[] | null>(null);
@@ -64,7 +82,6 @@
   let repeatMode = $state<RepeatMode>("off");
   let showSettings = $state(false);
 
-  // Confirm modal & tab refs
   let confirmState = $state<{
     title: string;
     message: string;
@@ -75,7 +92,6 @@
   let queueTabRef = $state<{ clearSelection: () => void } | null>(null);
 
   const paused = $derived(!!snapshot?.paused);
-
   const entries = $derived(snapshot?.entries ?? []);
   const lists = $derived(snapshot?.lists ?? []);
   const doneEntries = $derived(entries.filter((e) => e.state === "done"));
@@ -101,10 +117,11 @@
   const filteredLibrary = $derived.by(() => {
     const q = libraryQuery.trim().toLowerCase();
     const filtered = q
-      ? doneEntries.filter((e) => {
-          const hay = `${e.track.title} ${formatArtists(e.track.artists)} ${e.track.album?.name ?? ""}`.toLowerCase();
-          return hay.includes(q);
-        })
+      ? doneEntries.filter((e) =>
+          `${e.track.title} ${formatArtists(e.track.artists)} ${e.track.album?.name ?? ""}`
+            .toLowerCase()
+            .includes(q),
+        )
       : [...doneEntries];
     filtered.sort((a, b) => {
       switch (sortBy) {
@@ -207,9 +224,7 @@
     const idx = pool.findIndex((e) => e.videoId === playingEntry?.videoId);
     if (shuffle && pool.length > 1) {
       let nextIdx = idx;
-      while (nextIdx === idx) {
-        nextIdx = Math.floor(Math.random() * pool.length);
-      }
+      while (nextIdx === idx) nextIdx = Math.floor(Math.random() * pool.length);
       playEntry(pool[nextIdx]);
       return;
     }
@@ -253,16 +268,15 @@
     isResolving = true;
     addError = null;
     try {
-      if (looksLikeUrl(input)) {
+      const result = await lookupAddInput(input);
+      if (result.kind === "preview") {
         searchResults = null;
-        const resolved = await callBackend<ResolvedPreview>("resolve_url", { url: input }, 35000);
-        preview = resolved;
-        selectedKeys = new Set(resolved.tracks.map((t) => t.key));
+        preview = result.preview;
+        selectedKeys = new Set(result.preview.tracks.map((t) => t.key));
       } else {
         preview = null;
         selectedKeys = new Set();
-        const res = await callBackend<SearchResponse>("search", { query: input }, 25000);
-        searchResults = res;
+        searchResults = result.searchResults;
       }
     } catch (err) {
       addError = err instanceof Error ? err.message : "Lookup failed";
@@ -287,11 +301,7 @@
     isResolving = true;
     addError = null;
     try {
-      const url =
-        item.kind === "album"
-          ? item.id
-          : `https://music.youtube.com/playlist?list=${encodeURIComponent(item.id)}`;
-      const resolved = await callBackend<ResolvedPreview>("resolve_url", { url }, 35000);
+      const resolved = await fetchCollectionPreview(item);
       preview = resolved;
       selectedKeys = new Set(resolved.tracks.map((t) => t.key));
     } catch (err) {
@@ -301,87 +311,29 @@
     }
   }
 
-  async function downloadSearchSong(item: MusicItem): Promise<void> {
-    busyIds = new Set(busyIds).add(item.id);
+  async function withBusy(id: string, task: () => Promise<void>): Promise<void> {
+    busyIds = new Set(busyIds).add(id);
     try {
-      await callBackend("enqueue_track", { track: musicItemToTrack(item) });
-      onNotify(`Queued "${item.title}"`, "ok");
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : "Queue failed", "error");
+      await task();
     } finally {
       const next = new Set(busyIds);
-      next.delete(item.id);
+      next.delete(id);
       busyIds = next;
     }
   }
 
-  async function downloadPreviewTrack(pt: PreviewTrack): Promise<void> {
-    busyIds = new Set(busyIds).add(pt.key);
-    try {
-      if (pt.track) {
-        await callBackend("enqueue_track", { track: pt.track });
-      } else {
-        await callBackend("enqueue_spotify_track", {
-          key: pt.key,
-          title: pt.title,
-          artist: pt.artist,
-          album: pt.album ?? null,
-          durationSec: pt.durationSec ?? null,
-          thumbnail: pt.thumbnail ?? null,
-        });
-      }
-      onNotify(`Queued "${pt.title}"`, "ok");
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : "Could not match track", "error");
-    } finally {
-      const next = new Set(busyIds);
-      next.delete(pt.key);
-      busyIds = next;
-    }
+  function downloadSearchSong(item: MusicItem): Promise<void> {
+    return withBusy(item.id, () => enqueueSearchSong(item, onNotify));
+  }
+
+  function downloadPreviewTrack(pt: PreviewTrack): Promise<void> {
+    return withBusy(pt.key, () => enqueuePreviewTrack(pt, onNotify));
   }
 
   async function downloadSelectedPreview(): Promise<void> {
     if (!preview) return;
-    const chosen = preview.tracks.filter((t) => selectedKeys.has(t.key));
-    if (chosen.length === 0) return;
-    const ytTracks = chosen.filter((t) => !!t.track).map((t) => t.track as Track);
-    const spTracks = chosen
-      .filter((t) => !t.track)
-      .map((t) => ({
-        key: t.key,
-        title: t.title,
-        artist: t.artist,
-        album: t.album ?? null,
-        durationSec: t.durationSec ?? null,
-        thumbnail: t.thumbnail ?? null,
-      }));
-    const list =
-      preview.kind !== "track"
-        ? {
-            id: `${preview.source}:${preview.kind}:${preview.id}`,
-            kind: preview.kind,
-            title: preview.title,
-            subtitle: preview.subtitle,
-            thumbnail: preview.thumbnail ?? null,
-            meta: `${chosen.length} tracks`,
-          }
-        : undefined;
-    try {
-      await callBackend("enqueue_batch", {
-        list,
-        tracks: ytTracks,
-        spotifyTracks: spTracks,
-      });
-      onNotify(
-        spTracks.length > 0
-          ? `Matching and queueing ${chosen.length} track${chosen.length === 1 ? "" : "s"}`
-          : `Queued ${ytTracks.length} track${ytTracks.length === 1 ? "" : "s"}`,
-        "ok",
-      );
-      activeTab = "queue";
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : "Batch enqueue failed", "error");
-    }
+    const queued = await enqueueSelectedPreview(preview, selectedKeys, onNotify);
+    if (queued) activeTab = "queue";
   }
 
   function askConfirm(
@@ -391,17 +343,6 @@
     action: () => Promise<void>,
   ): void {
     confirmState = { title, message, confirmLabel, action };
-  }
-
-  async function togglePaused(): Promise<void> {
-    const next = !paused;
-    try {
-      const snap = await callBackend<DownloadsSnapshot>("set_paused", { paused: next });
-      onSnapshotUpdate(snap);
-      onNotify(next ? "Downloads paused" : "Downloads resumed", "ok");
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : "Could not update queue state", "error");
-    }
   }
 
   function confirmRemoveEntry(entry: DownloadEntry): void {
@@ -414,14 +355,7 @@
       isSaved ? "Delete" : "Remove",
       async () => {
         if (playingEntry?.videoId === entry.videoId) stopPlayer();
-        try {
-          const snap = await callBackend<DownloadsSnapshot>("cancel_or_remove", {
-            videoId: entry.videoId,
-          });
-          onSnapshotUpdate(snap);
-        } catch (err) {
-          onNotify(err instanceof Error ? err.message : "Remove failed", "error");
-        }
+        await removeSingleEntry(entry.videoId, onSnapshotUpdate, onNotify);
       },
     );
   }
@@ -437,101 +371,10 @@
       source === "library" ? "Delete all" : "Remove all",
       async () => {
         if (playingEntry && videoIds.includes(playingEntry.videoId)) stopPlayer();
-        try {
-          const res = await callBackend<{ removed: number; snapshot: DownloadsSnapshot }>(
-            "remove_many",
-            { videoIds },
-          );
-          onSnapshotUpdate(res.snapshot);
+        await removeManyEntries(videoIds, onSnapshotUpdate, onNotify, () => {
           if (source === "library") libraryTabRef?.clearSelection();
           else queueTabRef?.clearSelection();
-          onNotify(`Removed ${res.removed} ${res.removed === 1 ? "item" : "items"}`, "ok");
-        } catch (err) {
-          onNotify(err instanceof Error ? err.message : "Bulk remove failed", "error");
-        }
-      },
-    );
-  }
-
-  async function retryEntry(videoId: string): Promise<void> {
-    try {
-      const snap = await callBackend<DownloadsSnapshot>("retry", { videoId });
-      onSnapshotUpdate(snap);
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : "Retry failed", "error");
-    }
-  }
-
-  async function retryMany(videoIds: string[]): Promise<void> {
-    try {
-      const res = await callBackend<{ retried: number; snapshot: DownloadsSnapshot }>(
-        "retry_many",
-        { videoIds },
-      );
-      onSnapshotUpdate(res.snapshot);
-      queueTabRef?.clearSelection();
-      onNotify(
-        res.retried > 0 ? `Retrying ${res.retried} tracks` : "No failed items selected",
-        "ok",
-      );
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : "Retry failed", "error");
-    }
-  }
-
-  async function retryFailed(): Promise<void> {
-    try {
-      const res = await callBackend<{ retried: number }>("retry_failed");
-      onNotify(res.retried > 0 ? `Retrying ${res.retried} tracks` : "No failed downloads", "ok");
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : "Retry failed", "error");
-    }
-  }
-
-  function confirmClearFailed(): void {
-    askConfirm(
-      "Clear failed downloads?",
-      `Remove all ${failedCount} failed ${failedCount === 1 ? "item" : "items"} from the queue?`,
-      "Clear failed",
-      async () => {
-        try {
-          const res = await callBackend<{ removed: number }>("clear_failed");
-          onNotify(`Cleared ${res.removed} failed`, "ok");
-        } catch (err) {
-          onNotify(err instanceof Error ? err.message : "Clear failed error", "error");
-        }
-      },
-    );
-  }
-
-  function confirmCancelAll(): void {
-    askConfirm(
-      "Cancel all active downloads?",
-      "Stop and remove all queued and downloading tracks from the queue?",
-      "Cancel all",
-      async () => {
-        try {
-          const res = await callBackend<{ cancelled: number }>("cancel_all");
-          onNotify(`Cancelled ${res.cancelled} downloads`, "ok");
-        } catch (err) {
-          onNotify(err instanceof Error ? err.message : "Cancel all failed", "error");
-        }
-      },
-    );
-  }
-
-  function confirmClearCompleted(): void {
-    askConfirm(
-      "Clear completed list?",
-      "Remove all finished downloads from your library list?",
-      "Clear completed",
-      async () => {
-        try {
-          const res = await callBackend<{ removed: number }>("clear_completed");
-          onNotify(`Cleared ${res.removed} completed`, "ok");
-        } catch (err) {
-          onNotify(err instanceof Error ? err.message : "Clear completed failed", "error");
-        }
+        });
       },
     );
   }
@@ -541,70 +384,8 @@
       "Remove saved collection?",
       `Remove "${list.title}"? Tracks not used by other collections will also be deleted.`,
       "Remove",
-      async () => {
-        try {
-          const snap = await callBackend<DownloadsSnapshot>("remove_list", { id: list.id });
-          onSnapshotUpdate(snap);
-        } catch (err) {
-          onNotify(err instanceof Error ? err.message : "Remove list failed", "error");
-        }
-      },
+      () => removeSavedList(list.id, onSnapshotUpdate, onNotify),
     );
-  }
-
-  async function updateSettings(patch: {
-    quality?: DownloadQuality;
-    saveOpusAsOgg?: boolean;
-    wifiOnly?: boolean;
-    smartDownloads?: boolean;
-    smartDownloadLimit?: number;
-    concurrency?: number;
-  }): Promise<void> {
-    try {
-      const snap = await callBackend<DownloadsSnapshot>("update_settings", patch);
-      onSnapshotUpdate(snap);
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : "Failed to save settings", "error");
-    }
-  }
-
-  async function clearCache(): Promise<void> {
-    try {
-      const res = await callBackend<{ cleared: number; snapshot: DownloadsSnapshot }>("clear_cache");
-      onSnapshotUpdate(res.snapshot);
-      onNotify("Audio cache cleared", "ok");
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : "Could not clear cache", "error");
-    }
-  }
-
-  async function setDownloadsDir(path: string | null): Promise<void> {
-    try {
-      const snap = await callBackend<DownloadsSnapshot>("set_downloads_dir", { path });
-      onSnapshotUpdate(snap);
-      onNotify(path ? "Downloads folder updated" : "Reset to default downloads folder", "ok");
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : "Could not update folder", "error");
-    }
-  }
-
-  async function openFolder(videoId?: string): Promise<void> {
-    try {
-      const res = await callBackend<{ opened: boolean; path: string }>("open_folder", {
-        videoId: videoId ?? null,
-      });
-      if (!res.opened) {
-        onNotify(`Saved in: ${res.path}`, "ok");
-      }
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : "Could not open folder", "error");
-    }
-  }
-
-  function progressPct(entry: DownloadEntry): number {
-    if (entry.state === "done") return 100;
-    if (!entry.totalBytes || entry.totalBytes <= 0) return 0;
-    return Math.min(100, Math.round((entry.bytesDownloaded / entry.totalBytes) * 100));
   }
 </script>
 
@@ -644,7 +425,7 @@
               class:active-pause={paused}
               aria-label={paused ? "Resume all downloads" : "Pause all downloads"}
               title={paused ? "Resume all downloads" : "Pause all downloads"}
-              onclick={togglePaused}
+              onclick={() => setQueuePaused(!paused, onSnapshotUpdate, onNotify)}
             >
               {#if paused}
                 <Play size={16} fill="currentColor" />
@@ -659,7 +440,7 @@
             </button>
           {/if}
           {#if snapshot?.platform === "desktop"}
-            <button type="button" class="icon-btn" aria-label="Open folder" title="Open folder" onclick={() => openFolder()}>
+            <button type="button" class="icon-btn" aria-label="Open folder" title="Open folder" onclick={() => openDownloadsFolder(undefined, onNotify)}>
               <FolderOpen />
             </button>
           {/if}
@@ -675,31 +456,17 @@
       {#if showSettings && snapshot}
         <DownloadsSettings
           {snapshot}
-          onUpdate={updateSettings}
-          onClearCache={clearCache}
-          onSetDownloadsDir={setDownloadsDir}
+          onUpdate={(patch) => saveDownloadSettings(patch, onSnapshotUpdate, onNotify)}
+          onClearCache={() => clearAudioCache(onSnapshotUpdate, onNotify)}
+          onSetDownloadsDir={(path) => updateDownloadsDir(path, onSnapshotUpdate, onNotify)}
         />
       {/if}
 
       <div class="dl-tabs" role="tablist" aria-label="Downloads views">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "library"}
-          class="tab-pill"
-          class:active={activeTab === "library"}
-          onclick={() => (activeTab = "library")}
-        >
+        <button type="button" role="tab" aria-selected={activeTab === "library"} class="tab-pill" class:active={activeTab === "library"} onclick={() => (activeTab = "library")}>
           Library <span class="tab-count">{doneEntries.length}</span>
         </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "queue"}
-          class="tab-pill"
-          class:active={activeTab === "queue"}
-          onclick={() => (activeTab = "queue")}
-        >
+        <button type="button" role="tab" aria-selected={activeTab === "queue"} class="tab-pill" class:active={activeTab === "queue"} onclick={() => (activeTab = "queue")}>
           Queue
           {#if queueEntries.length + (snapshot?.matchingCount ?? 0) > 0}
             <span class="tab-count active-badge">
@@ -707,14 +474,7 @@
             </span>
           {/if}
         </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "add"}
-          class="tab-pill"
-          class:active={activeTab === "add"}
-          onclick={() => (activeTab = "add")}
-        >
+        <button type="button" role="tab" aria-selected={activeTab === "add"} class="tab-pill" class:active={activeTab === "add"} onclick={() => (activeTab = "add")}>
           Add music
         </button>
       </div>
@@ -739,7 +499,7 @@
           onRemoveList={confirmRemoveList}
           onRemoveEntry={confirmRemoveEntry}
           onRemoveMany={(ids) => confirmRemoveMany(ids, "library")}
-          onOpenFolder={openFolder}
+          onOpenFolder={(videoId) => openDownloadsFolder(videoId, onNotify)}
           onFindMusic={() => (activeTab = "add")}
         />
       {:else if activeTab === "queue"}
@@ -751,13 +511,31 @@
           doneCount={doneEntries.length}
           matchingCount={snapshot?.matchingCount ?? 0}
           {paused}
-          onTogglePaused={togglePaused}
-          onRetryFailed={retryFailed}
-          onClearFailed={confirmClearFailed}
-          onCancelAll={confirmCancelAll}
-          onClearCompleted={confirmClearCompleted}
-          onRetryEntry={retryEntry}
-          onRetryMany={retryMany}
+          onTogglePaused={() => setQueuePaused(!paused, onSnapshotUpdate, onNotify)}
+          onRetryFailed={() => retryAllFailed(onNotify)}
+          onClearFailed={() =>
+            askConfirm(
+              "Clear failed downloads?",
+              `Remove all ${failedCount} failed ${failedCount === 1 ? "item" : "items"} from the queue?`,
+              "Clear failed",
+              () => clearAllFailed(onNotify),
+            )}
+          onCancelAll={() =>
+            askConfirm(
+              "Cancel all active downloads?",
+              "Stop and remove all queued and downloading tracks from the queue?",
+              "Cancel all",
+              () => cancelAllActive(onNotify),
+            )}
+          onClearCompleted={() =>
+            askConfirm(
+              "Clear completed list?",
+              "Remove all finished downloads from your library list?",
+              "Clear completed",
+              () => clearAllCompleted(onNotify),
+            )}
+          onRetryEntry={(id) => retrySingleEntry(id, onSnapshotUpdate, onNotify)}
+          onRetryMany={(ids) => retryManyEntries(ids, onSnapshotUpdate, onNotify, () => queueTabRef?.clearSelection())}
           onRemoveEntry={confirmRemoveEntry}
           onRemoveMany={(ids) => confirmRemoveMany(ids, "queue")}
           onGoToAdd={() => (activeTab = "add")}
@@ -806,9 +584,7 @@
         <h3 id="dl-confirm-title">{confirmState.title}</h3>
         <p>{confirmState.message}</p>
         <div class="dl-modal-actions">
-          <button type="button" class="pill-btn small" onclick={() => (confirmState = null)}>
-            Cancel
-          </button>
+          <button type="button" class="pill-btn small" onclick={() => (confirmState = null)}>Cancel</button>
           <button
             type="button"
             class="pill-btn small danger"

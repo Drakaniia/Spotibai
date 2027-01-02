@@ -51,7 +51,10 @@ function parseDurationText(raw: string | null | undefined): number | null {
 
 function extractTrackMetadata(
   container: Element,
-): Pick<SpotifyContextTarget, "title" | "artist" | "album" | "durationSec" | "thumbnail"> {
+): Pick<
+  SpotifyContextTarget,
+  "title" | "artist" | "album" | "durationSec" | "thumbnail"
+> {
   const titleEl =
     container.querySelector('[data-testid="internal-track-link"]') ??
     container.querySelector('a[href*="/track/"]') ??
@@ -69,8 +72,7 @@ function extractTrackMetadata(
 
   const albumEl = container.querySelector('a[href*="/album/"]');
   const albumText = albumEl?.textContent?.trim();
-  const album =
-    albumText && albumText !== title ? albumText : null;
+  const album = albumText && albumText !== title ? albumText : null;
 
   let durationSec: number | null = null;
   const durCandidates = container.querySelectorAll(
@@ -86,7 +88,7 @@ function extractTrackMetadata(
   }
 
   const img =
-    container.querySelector<HTMLImageElement>('img[src]') ??
+    container.querySelector<HTMLImageElement>("img[src]") ??
     document.querySelector<HTMLImageElement>(
       '[data-testid="cover-art-image"][src]',
     );
@@ -102,7 +104,9 @@ function findTargetFromElement(el: Element): SpotifyContextTarget | null {
   const scope = row ?? el;
 
   const linkEl =
-    el.closest('a[href*="/track/"], a[href*="/album/"], a[href*="/playlist/"]') ??
+    el.closest(
+      'a[href*="/track/"], a[href*="/album/"], a[href*="/playlist/"]',
+    ) ??
     scope.querySelector(
       'a[href*="/track/"], [data-testid="internal-track-link"][href*="/track/"], a[href*="/album/"], a[href*="/playlist/"]',
     );
@@ -117,8 +121,7 @@ function findTargetFromElement(el: Element): SpotifyContextTarget | null {
     return null;
   }
 
-  const meta =
-    parsed.kind === "track" ? extractTrackMetadata(scope) : {};
+  const meta = parsed.kind === "track" ? extractTrackMetadata(scope) : {};
 
   return {
     kind: parsed.kind,
@@ -162,7 +165,10 @@ function normalizeMenuLabel(el: Element): string {
     .toLowerCase();
 }
 
-function isMediaContextMenu(menu: Element, isProfileMenu: (m: Element) => boolean): boolean {
+function isMediaContextMenu(
+  menu: Element,
+  isProfileMenu: (m: Element) => boolean,
+): boolean {
   if (isProfileMenu(menu)) return false;
   const items = Array.from(menu.querySelectorAll('[role="menuitem"]'));
   if (items.length < 3) return false;
@@ -193,7 +199,10 @@ function createDownloadIcon(): SVGSVGElement {
   svg.style.flexShrink = "0";
 
   const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  path.setAttribute("d", "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3");
+  path.setAttribute(
+    "d",
+    "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3",
+  );
   svg.appendChild(path);
   return svg;
 }
@@ -392,10 +401,7 @@ export async function downloadContextTarget(
       ));
     await enqueueResolvedPreview(resolved, notify);
   } catch (err) {
-    notify(
-      err instanceof Error ? err.message : "Download failed",
-      "error",
-    );
+    notify(err instanceof Error ? err.message : "Download failed", "error");
   }
 }
 

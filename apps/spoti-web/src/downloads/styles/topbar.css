@@ -81,7 +81,10 @@
   display: inline-grid;
   place-items: center;
   cursor: pointer;
-  transition: background-color 120ms var(--spotibai-ease), color 120ms var(--spotibai-ease), transform 120ms var(--spotibai-ease);
+  transition:
+    background-color 120ms var(--spotibai-ease),
+    color 120ms var(--spotibai-ease),
+    transform 120ms var(--spotibai-ease);
 }
 #spotibai-history-nav button:hover {
   background: var(--spotibai-quinary);
@@ -141,7 +144,9 @@ body:has(#spotibai-navigation) #global-nav-bar [data-testid="home-button"],
   opacity: 1 !important;
   pointer-events: auto !important;
   padding-inline: 34px 44px !important;
-  transition: background-color 140ms var(--spotibai-ease), box-shadow 140ms var(--spotibai-ease);
+  transition:
+    background-color 140ms var(--spotibai-ease),
+    box-shadow 140ms var(--spotibai-ease);
 }
 #global-nav-bar [data-testid="search-input"]:hover {
   background: var(--spotibai-quaternary) !important;
@@ -197,4 +202,3 @@ body:has(#spotibai-navigation) #global-nav-bar [data-testid="home-button"],
   background: var(--spotibai-quaternary) !important;
   border: 1px solid var(--spotibai-line);
 }
-

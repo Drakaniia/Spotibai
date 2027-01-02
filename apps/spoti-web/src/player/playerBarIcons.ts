@@ -97,13 +97,20 @@ const ICON_MARKUP = {
 
 type IconKind = keyof typeof ICON_MARKUP;
 
-function ensureOverlay(btn: HTMLButtonElement, kind: IconKind): HTMLSpanElement {
+function ensureOverlay(
+  btn: HTMLButtonElement,
+  kind: IconKind,
+): HTMLSpanElement {
   if (btn.dataset.spotibaiIcon !== kind) {
     btn.dataset.spotibaiIcon = kind;
   }
-  let overlay = btn.querySelector<HTMLSpanElement>(`:scope > span[${OVERLAY_ATTR}="${kind}"]`);
+  let overlay = btn.querySelector<HTMLSpanElement>(
+    `:scope > span[${OVERLAY_ATTR}="${kind}"]`,
+  );
   if (!overlay) {
-    btn.querySelectorAll(`:scope > span[${OVERLAY_ATTR}]`).forEach((el) => el.remove());
+    btn
+      .querySelectorAll(`:scope > span[${OVERLAY_ATTR}]`)
+      .forEach((el) => el.remove());
     overlay = document.createElement("span");
     overlay.setAttribute(OVERLAY_ATTR, kind);
     overlay.setAttribute("aria-hidden", "true");
@@ -142,7 +149,10 @@ export function createPlayerBarIconSync(): () => void {
     });
   });
 
-  function triggerHeartBurst(btn: HTMLButtonElement, kind: "like" | "unlike"): void {
+  function triggerHeartBurst(
+    btn: HTMLButtonElement,
+    kind: "like" | "unlike",
+  ): void {
     delete btn.dataset.spotibaiBurst;
     // Force reflow so rapid consecutive clicks cleanly replay the keyframe animation.
     void btn.offsetWidth;
@@ -159,7 +169,9 @@ export function createPlayerBarIconSync(): () => void {
   }
 
   function sync(): void {
-    const bar = document.querySelector<HTMLElement>('[data-testid="now-playing-bar"]');
+    const bar = document.querySelector<HTMLElement>(
+      '[data-testid="now-playing-bar"]',
+    );
     if (!bar) {
       if (observedBar) {
         barObserver.disconnect();
@@ -181,7 +193,9 @@ export function createPlayerBarIconSync(): () => void {
     }
 
     const trackKey = readBarTrackKey(bar);
-    const trackChanged = Boolean(lastTrackKey && trackKey && trackKey !== lastTrackKey);
+    const trackChanged = Boolean(
+      lastTrackKey && trackKey && trackKey !== lastTrackKey,
+    );
     if (trackKey) lastTrackKey = trackKey;
 
     const likeBtn = findLikeButton(bar);
@@ -198,7 +212,11 @@ export function createPlayerBarIconSync(): () => void {
       }
       const liked = isLikeButtonLiked(likeBtn);
       const recentlyClicked = performance.now() - lastLikeClickAt < 1600;
-      if (prevLiked !== null && liked !== prevLiked && (!trackChanged || recentlyClicked)) {
+      if (
+        prevLiked !== null &&
+        liked !== prevLiked &&
+        (!trackChanged || recentlyClicked)
+      ) {
         triggerHeartBurst(likeBtn, liked ? "like" : "unlike");
       }
       prevLiked = liked;
