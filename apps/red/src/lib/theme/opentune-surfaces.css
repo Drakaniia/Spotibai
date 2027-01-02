@@ -1,0 +1,422 @@
+/* Album and playlist headers: the cover blurred into a wash of its own colours behind the header,
+   fading into the page below it. Drawn from a 60px copy; at this blur nothing finer would show. */
+.ot-wash {
+  position: absolute;
+  inset: 0 0 -140px;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.8s var(--ot-ease-emph);
+  -webkit-mask-image: linear-gradient(180deg, #000 25%, transparent);
+  mask-image: linear-gradient(180deg, #000 25%, transparent);
+}
+.ot-wash[data-loaded] {
+  opacity: 0.75;
+}
+:root[data-appearance="light"] .ot-wash[data-loaded] {
+  opacity: 0.5;
+}
+.ot-wash img {
+  position: absolute;
+  left: -20%;
+  top: -50%;
+  width: 140%;
+  max-width: none;
+  height: 200%;
+  object-fit: cover;
+  filter: blur(72px) saturate(1.8);
+}
+/* The page's own colour laid over the wash, so a pale patch of the cover (a white corner, a mint
+   gradient) can't turn into a bright cloud behind the title. The labels are chosen against that
+   colour, so they stay readable on it. A dark tint also dims the wash a little, and a soft shadow
+   keeps light text off any patch that is still bright. */
+.ot-wash::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(
+    in srgb,
+    var(--page-tint, var(--pageBG)) 42%,
+    transparent
+  );
+}
+[data-tint="dark"] .ot-wash img,
+:root[data-appearance="dark"] #scrollable-page:not([data-tint]) .ot-wash img {
+  filter: blur(72px) saturate(1.6) brightness(0.78);
+}
+/* Settings › Appearance › Page color: the blurred cover follows a chosen dark or light page. */
+[data-tone="dark"] .ot-wash img {
+  filter: blur(72px) saturate(1.5) brightness(0.5);
+}
+[data-tone="dark"] .ot-wash::after {
+  background: color-mix(in srgb, var(--page-tint) 62%, transparent);
+}
+[data-tone="light"] .ot-wash img {
+  filter: blur(72px) saturate(1.3) brightness(1.25);
+}
+[data-tone="light"] .ot-wash::after {
+  background: color-mix(in srgb, var(--page-tint) 60%, transparent);
+}
+[data-tint="dark"] .ot-detail-text {
+  text-shadow: 0 1px 18px rgb(0 0 0 / 0.3);
+}
+
+/* Album and playlist pages: Back at the top left, and a frosted strip with the cover, title and
+   Play once the title has scrolled under it (DetailHeader's DetailBar). */
+.ot-detail-bar {
+  position: sticky;
+  top: 0;
+  z-index: calc(var(--z-default) + 5);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  margin-bottom: -56px;
+  padding-inline: var(--body-gutter);
+}
+.ot-detail-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  background: color-mix(
+    in srgb,
+    var(--page-tint, var(--pageBG)) 80%,
+    transparent
+  );
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: inset 0 -0.5px 0 var(--labelDivider);
+  transition: opacity 0.25s ease;
+}
+.ot-detail-bar[data-stuck]::before {
+  opacity: 1;
+}
+.ot-detail-back {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  color: var(--systemPrimary);
+  background: var(--systemQuinary);
+  border: 0.75px solid var(--systemQuaternary);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  transition:
+    background-color 0.2s ease,
+    scale 0.2s var(--ot-ease-emph);
+}
+@media (hover: hover) {
+  .ot-detail-back:hover {
+    background: var(--systemQuaternary);
+  }
+}
+/* Over an artist's photograph, before the strip comes in: the dark glass of the hero's own buttons. */
+.ot-detail-bar[data-over-photo]:not([data-stuck]) .ot-detail-back {
+  color: #fff;
+  background: #0000004d;
+  border-color: transparent;
+}
+@media (hover: hover) {
+  .ot-detail-bar[data-over-photo]:not([data-stuck]) .ot-detail-back:hover {
+    background: #00000066;
+  }
+}
+.ot-detail-back:active {
+  scale: 0.92;
+}
+.ot-detail-bar-title {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+}
+.ot-detail-bar-play {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  color: var(--button-pill-color, var(--systemPrimary));
+  background: var(--button-pill-background-color, var(--keyColor));
+}
+.ot-detail-bar-title,
+.ot-detail-bar-play {
+  opacity: 0;
+  translate: 0 8px;
+  pointer-events: none;
+  transition:
+    opacity 0.22s ease,
+    translate 0.4s var(--ot-ease-emph);
+}
+.ot-detail-bar[data-stuck] .ot-detail-bar-title,
+.ot-detail-bar[data-stuck] .ot-detail-bar-play {
+  opacity: 1;
+  translate: 0 0;
+  pointer-events: auto;
+}
+.ot-detail-bar[data-stuck] .ot-detail-bar-play:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+#scrollable-page[data-own-bar] ~ .ot-scroll-edge {
+  display: none;
+}
+
+/* Cards: the cover lifts and zooms a little in its frame, a shade rises from the bottom and the play
+   disc comes up with it. Translate, scale and opacity only, so a full shelf stays on the compositor. */
+.ot-lockup-art {
+  transition:
+    translate 0.4s var(--ot-ease-settle),
+    box-shadow 0.4s var(--ot-ease-settle);
+}
+.ot-lockup-art img {
+  transition:
+    opacity 0.2s ease-out,
+    scale 0.7s var(--ot-ease-settle);
+}
+@media (hover: hover) {
+  .ot-lockup-art:hover {
+    translate: 0 -4px;
+    box-shadow: 0 18px 34px -16px var(--radiosityShadowColor);
+  }
+}
+@media (hover: hover) {
+  .ot-lockup-art:hover img {
+    scale: 1.06;
+  }
+}
+.ot-lockup-shade {
+  background: linear-gradient(180deg, transparent 40%, rgb(0 0 0 / 0.42));
+  opacity: 0;
+  transition: opacity 0.3s ease-out;
+}
+.ot-lockup-art:focus-within .ot-lockup-shade {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .ot-lockup-art:hover .ot-lockup-shade {
+    opacity: 1;
+  }
+}
+.ot-platter {
+  opacity: 0;
+  translate: 0 10px;
+  scale: 0.8;
+  transition:
+    opacity 0.2s ease-out,
+    translate 0.4s var(--ot-ease-settle),
+    scale 0.4s var(--ot-ease-settle),
+    filter 0.15s;
+}
+.ot-lockup-art:focus-within .ot-platter {
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+}
+@media (hover: hover) {
+  .ot-lockup-art:hover .ot-platter {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+@media (hover: hover) {
+  .ot-lockup-art .ot-platter:hover {
+    scale: 1.1;
+    filter: brightness(1.12);
+  }
+}
+.ot-lockup-art .ot-platter:active {
+  scale: 0.92;
+  transition-duration: 0.08s;
+}
+.ot-circle-lockup > div:first-child {
+  transition:
+    translate 0.4s var(--ot-ease-settle),
+    box-shadow 0.4s var(--ot-ease-settle);
+}
+.ot-circle-lockup > div:first-child img {
+  transition:
+    opacity 0.2s ease-out,
+    scale 0.7s var(--ot-ease-settle);
+}
+@media (hover: hover) {
+  .ot-circle-lockup:hover > div:first-child {
+    translate: 0 -4px;
+    box-shadow: 0 16px 30px -14px var(--radiosityShadowColor);
+  }
+}
+@media (hover: hover) {
+  .ot-circle-lockup:hover > div:first-child img {
+    scale: 1.06;
+  }
+}
+.ot-track-lockup {
+  border-radius: 14px;
+  transition: background-color 0.2s ease-out;
+}
+@media (hover: hover) {
+  .ot-track-lockup:hover {
+    background: var(--tracklistHoverColor);
+    transition-duration: 0s;
+  }
+}
+
+/* A shelf's arrows: frosted discs that rise in at each end when the pointer is over the shelf. */
+.ot-arrow {
+  translate: 0 -50%;
+  scale: 0.8;
+  opacity: 0;
+  background: var(--glassMaterialBackground);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  backdrop-filter: saturate(180%) blur(24px);
+  box-shadow:
+    0 8px 24px var(--glassMaterialShadowColor),
+    inset 0 0 0 0.5px
+      color-mix(in srgb, var(--glassMaterialInnerStroke) 30%, transparent);
+  transition:
+    opacity 0.2s ease-out,
+    scale 0.35s var(--ot-ease-settle);
+}
+@media (hover: hover) {
+  .group\/shelf:hover .ot-arrow:not(:disabled) {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@media (hover: hover) {
+  .group\/shelf .ot-arrow:not(:disabled):hover {
+    scale: 1.08;
+  }
+}
+.group\/shelf .ot-arrow:not(:disabled):active {
+  scale: 0.92;
+  transition-duration: 0.08s;
+}
+
+/* Sidebar rows ease between states; the selected one carries a faint ring of the accent. */
+.ot-nav-item {
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.ot-nav-item svg {
+  transition: scale 0.35s var(--ot-ease-settle);
+}
+@media (hover: hover) {
+  .ot-nav-item:hover svg {
+    scale: 1.08;
+  }
+}
+.ot-nav-item[aria-current="page"] {
+  box-shadow: inset 0 0 0 0.5px
+    color-mix(in srgb, var(--keyColor) 30%, transparent);
+}
+
+/* Frosted glass along the top of the page once it has scrolled: what slides under the edge blurs
+   away instead of being cut off. The phone keeps its own glass top bar. */
+.ot-scroll-edge {
+  position: absolute;
+  top: 0;
+  left: var(--web-navigation-width);
+  right: 0;
+  height: 64px;
+  z-index: calc(var(--z-web-chrome) - 3);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  -webkit-mask-image: linear-gradient(#000 30%, transparent);
+  mask-image: linear-gradient(#000 30%, transparent);
+}
+.ot-scroll-edge[data-shown="true"] {
+  opacity: 1;
+}
+@media (max-width: 483.98px) {
+  .ot-scroll-edge {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .ot-wash,
+  .ot-scroll-edge {
+    display: none;
+  }
+  .ot-detail-bar::before {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--page-tint, var(--pageBG));
+  }
+  .ot-arrow {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--opaqueShelfBG);
+  }
+}
+
+/* Liquid Glass (lib/liquidGlass.ts, Chromium only): the lens bends the backdrop at the rim, a light
+   blur smooths it, and a thin tint leaves the bent colours showing. A bright rim catches the light at
+   the top left and a softer one at the bottom right. Elsewhere the frosted glass above stays. */
+.glass-pill[data-liquid]::before,
+.ot-arrow[data-liquid] {
+  -webkit-backdrop-filter: var(--liquid-filter) blur(5px) saturate(1.8)
+    brightness(1.04);
+  backdrop-filter: var(--liquid-filter) blur(5px) saturate(1.8) brightness(1.04);
+}
+.glass-pill[data-liquid]::before {
+  background-color: color-mix(
+    in srgb,
+    var(--glassMaterialBackground) 52%,
+    transparent
+  );
+  background-image: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.1),
+    transparent 45%
+  );
+}
+.ot-arrow[data-liquid] {
+  background: color-mix(
+    in srgb,
+    var(--glassMaterialBackground) 45%,
+    transparent
+  );
+}
+.glass-pill[data-liquid]::after,
+.ot-arrow[data-liquid]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 1;
+  box-shadow:
+    inset 1.5px 1.5px 0 -0.5px rgb(255 255 255 / 0.6),
+    inset -1.5px -1.5px 0 -0.5px rgb(255 255 255 / 0.3),
+    inset 0 0 14px rgb(255 255 255 / 0.07);
+}
+:root[data-appearance="light"] .glass-pill[data-liquid]::after,
+:root[data-appearance="light"] .ot-arrow[data-liquid]::after {
+  box-shadow:
+    inset 1.5px 1.5px 0 -0.5px rgb(255 255 255 / 0.95),
+    inset -1.5px -1.5px 0 -0.5px rgb(255 255 255 / 0.6),
+    inset 0 0 0 0.5px rgb(0 0 0 / 0.08),
+    inset 0 0 14px rgb(255 255 255 / 0.2);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass-pill[data-liquid]::before,
+  .ot-arrow[data-liquid] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: var(--opaqueShelfBG);
+  }
+}

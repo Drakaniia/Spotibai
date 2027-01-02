@@ -1,0 +1,511 @@
+/* Settings: one centred frame; a list of the sections beside the rows when the page is wide
+   enough for both, chips that stick under the title bar when it isn't. */
+.ot-settings {
+  container-type: inline-size;
+}
+.ot-set-frame {
+  max-width: calc(680px + 2 * var(--body-gutter));
+  margin-inline: auto;
+}
+.ot-set-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 20px var(--body-gutter) 0;
+}
+.ot-set-side {
+  display: none;
+}
+@container (min-width: 1020px) {
+  .ot-set-frame {
+    max-width: calc(204px + 48px + 680px + 2 * var(--body-gutter));
+  }
+  .ot-set-layout {
+    grid-template-columns: 204px minmax(0, 680px);
+    column-gap: 48px;
+  }
+  /* The list of sections stays where it is as the rows scroll, below the frosted edge at the
+     page's top (.ot-scroll-edge, 64px) rather than under it; a section jumped to lands there too. */
+  .ot-set-side {
+    position: sticky;
+    top: 76px;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .ot-set-jump {
+    display: none !important;
+  }
+  .ot-set-section {
+    scroll-margin-top: 76px;
+  }
+}
+.ot-set-side button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: var(--radius-nav-item);
+  font: var(--title-3);
+  text-align: start;
+  transition: background-color 0.15s;
+}
+@media (hover: hover) {
+  .ot-set-side button:hover {
+    background: var(--systemQuinary);
+  }
+}
+.ot-set-side button[aria-current] {
+  background: var(--navSidebarSelectedState);
+  font-weight: 600;
+}
+.ot-set-side span {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  color: #fff;
+}
+
+.ot-set-jump {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 12px -4px 0;
+  padding: 10px 4px;
+  background: var(--pageBG);
+  box-shadow: 0 10px 12px -8px var(--pageBG);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+}
+.ot-set-jump::-webkit-scrollbar {
+  display: none;
+}
+.ot-set-jump button {
+  flex: none;
+  padding: 7px 14px;
+  border-radius: 99px;
+  background: var(--systemQuinary);
+  font: var(--body-emphasized);
+  font-size: 14px;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+@media (hover: hover) {
+  .ot-set-jump button:hover {
+    background: var(--systemQuaternary);
+  }
+}
+.ot-set-jump button[aria-current] {
+  background: var(--systemPrimary);
+  color: var(--pageBG);
+}
+@media (max-width: 483.98px) {
+  /* Under the phone's glass title bar, which floats over the top of the page. */
+  .ot-set-jump {
+    top: var(--mobile-top-bar-height);
+  }
+  .ot-set-section {
+    scroll-margin-top: calc(var(--mobile-top-bar-height) + 64px);
+  }
+}
+
+.ot-set-section {
+  scroll-margin-top: 72px;
+  margin-top: 36px;
+}
+.ot-set-title {
+  margin: 0 4px 10px;
+  font: var(--title-2-emphasized);
+  text-wrap: balance;
+}
+
+.ot-set-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+  margin-top: 4px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--systemQuinary);
+}
+.ot-set-mark {
+  flex: none;
+  padding: 9px;
+  border-radius: 12px;
+  background: var(--keyColorBG);
+  color: #fff;
+  box-sizing: content-box;
+}
+.ot-set-hero-text {
+  display: grid;
+  flex: 1 1 220px;
+  gap: 2px;
+  min-width: 0;
+}
+.ot-set-hero-button {
+  flex: none;
+  padding: 8px 16px;
+  border-radius: 99px;
+  background: var(--keyColorBG);
+  color: #fff;
+  font: var(--body-emphasized);
+  font-size: 14px;
+  text-align: center;
+  transition:
+    scale 0.16s var(--ot-ease-settle),
+    filter 0.15s;
+}
+@media (hover: hover) {
+  .ot-set-hero-button:hover {
+    filter: brightness(1.08);
+  }
+}
+.ot-set-hero-button:active {
+  scale: 0.96;
+}
+.ot-set-hero-button.ot-quiet {
+  background: var(--systemQuaternary);
+  color: var(--systemPrimary);
+}
+@container (max-width: 520px) {
+  .ot-set-hero-button {
+    flex: 1 1 100%;
+    padding: 10px;
+  }
+}
+
+/* A native select, its chevron drawn here so it matches in every browser. */
+.ot-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%238e8e93' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+/* The open list is drawn by the browser: the field's see-through tint gives it nothing to stand on, so Chrome on
+   Windows fell back to a white list under the page's light text. Solid page colours, in the page's own scheme. */
+.ot-select {
+  color-scheme: inherit;
+}
+.ot-select option {
+  background-color: color-mix(in srgb, var(--systemPrimary) 9%, var(--pageBG));
+  color: var(--systemPrimary);
+}
+.ot-select option:checked {
+  background-color: color-mix(
+    in srgb,
+    var(--keyColor, var(--ot-seed)) 30%,
+    color-mix(in srgb, var(--systemPrimary) 9%, var(--pageBG))
+  );
+}
+.ot-select option:disabled {
+  color: var(--systemTertiary);
+}
+
+.ot-segmented {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 99px;
+  background: var(--systemQuaternary);
+}
+.ot-segmented button {
+  padding: 6px 14px;
+  border-radius: 99px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--systemSecondary);
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+@media (hover: hover) {
+  .ot-segmented button:hover {
+    color: var(--systemPrimary);
+  }
+}
+.ot-segmented button[aria-checked="true"] {
+  background: var(--segmentedControlSelectedBG);
+  color: var(--systemPrimary);
+  box-shadow: 0 1px 4px #0002;
+}
+
+/* The accent swatches: a row of their own under the label, inside the group. */
+.ot-accent-picker {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 13px 16px 16px;
+}
+.ot-accent-picker legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin-bottom: 12px;
+  font: var(--title-3);
+}
+.ot-accent-picker legend span {
+  display: block;
+  margin-top: 2px;
+  font: var(--callout);
+  color: var(--systemSecondary);
+}
+.ot-accent-picker > div {
+  clear: both;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ot-accent-picker button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: #fff;
+  outline-offset: 2px;
+  transition: scale 0.2s var(--ot-ease-settle);
+}
+@media (hover: hover) {
+  .ot-accent-picker button:hover {
+    scale: 1.08;
+  }
+}
+.ot-accent-picker button[aria-pressed="true"] {
+  outline: 2px solid var(--systemPrimary);
+}
+
+/* The sidebar folded to a rail of icons (the button at its top), and back, as one smooth movement.
+   The width eases (--web-navigation-width is registered in tokens.css, so the page and the player pill
+   slide with it); every icon keeps its place, 36px from the left edge, the middle of the 72px rail;
+   names fade and the rows that only the open sidebar has fold away. Phones keep the full drawer.
+   Labels stay in the page for screen readers; the tooltips name each icon for everyone else. */
+@media (min-width: 484px) {
+  .ot-side {
+    overflow: hidden;
+    transition: width 0.38s var(--ot-ease-settle);
+  }
+  .ot-side-top,
+  .ot-side-scroll,
+  .ot-side-bottom {
+    transition: padding 0.38s var(--ot-ease-settle);
+  }
+  .ot-side-wordmark,
+  .ot-side-android {
+    min-width: 0;
+    flex-shrink: 1;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .ot-side-wordmark,
+  .ot-side-android,
+  .ot-side-label {
+    transition:
+      opacity 0.22s ease 0.14s,
+      visibility 0s linear 0s;
+  }
+  .ot-side-header {
+    height: 24px;
+    overflow: hidden;
+    white-space: nowrap;
+    transition:
+      height 0.38s var(--ot-ease-settle),
+      margin 0.38s var(--ot-ease-settle),
+      padding 0.38s var(--ot-ease-settle),
+      color 0.2s ease 0.1s,
+      background-color 0.2s ease;
+  }
+  .ot-side-extra,
+  .ot-side-full,
+  .ot-side-compact {
+    overflow: hidden;
+    transition:
+      max-height 0.38s var(--ot-ease-settle),
+      opacity 0.22s ease 0.1s;
+  }
+  .ot-side-extra {
+    max-height: 40px;
+  }
+  .ot-side-full {
+    max-height: 80px;
+  }
+  .ot-side-compact {
+    display: flex;
+    max-height: 0;
+    opacity: 0;
+  }
+
+  .ot-side[data-folded="true"] .ot-side-top {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+  .ot-side[data-folded="true"] .ot-side-scroll,
+  .ot-side[data-folded="true"] .ot-side-bottom {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+  /* The names only fade: they stay readable to screen readers. The wordmark and the app link go out of
+     reach as well, so the keyboard doesn't land on something that isn't there. */
+  .ot-side[data-folded="true"] .ot-side-label {
+    opacity: 0;
+    transition: opacity 0.12s ease;
+  }
+  .ot-side[data-folded="true"] .ot-side-android {
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.12s ease,
+      visibility 0s linear 0.12s;
+  }
+  /* Folded, the rail keeps the mark at its top, in the middle of the rail; only the name fades.
+     The unfold button sits over the mark, unseen until the pointer (or the keyboard) reaches the top. */
+  .ot-side-top {
+    position: relative;
+  }
+  .ot-side-wordmark-text {
+    transition: opacity 0.22s ease 0.14s;
+  }
+  .ot-side-mark {
+    transition: opacity 0.15s ease;
+  }
+  .ot-side[data-folded="true"] .ot-side-wordmark {
+    min-width: 32px;
+    padding-left: 3px;
+  }
+  .ot-side[data-folded="true"] .ot-side-wordmark-text {
+    opacity: 0;
+    transition: opacity 0.12s ease;
+  }
+  .ot-side[data-folded="true"] .ot-side-fold {
+    position: absolute;
+    left: 20px;
+    top: 50%;
+    translate: 0 -50%;
+    opacity: 0;
+    transition:
+      opacity 0.15s ease,
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+  /* Keyboard focus only: a click leaves focus on the button, and :focus-within kept it showing
+     (and the mark hidden) until a click somewhere else. */
+  .ot-side[data-folded="true"]
+    .ot-side-top:is(:hover, :has(:focus-visible))
+    .ot-side-fold {
+    opacity: 1;
+    background: var(--systemQuinary);
+  }
+  .ot-side[data-folded="true"]
+    .ot-side-top:is(:hover, :has(:focus-visible))
+    .ot-side-mark {
+    opacity: 0;
+  }
+  /* Section names become a hairline between the groups of icons. */
+  .ot-side[data-folded="true"] .ot-side-header {
+    height: 1px;
+    margin: 12px 4px;
+    padding: 0;
+    color: transparent;
+    background: var(--labelDivider);
+    transition:
+      height 0.38s var(--ot-ease-settle),
+      margin 0.38s var(--ot-ease-settle),
+      padding 0.38s var(--ot-ease-settle),
+      color 0.1s ease,
+      background-color 0.2s ease 0.15s;
+  }
+  .ot-side[data-folded="true"] :is(.ot-side-extra, .ot-side-full) {
+    max-height: 0;
+    opacity: 0;
+    transition:
+      max-height 0.38s var(--ot-ease-settle),
+      opacity 0.12s ease;
+  }
+  .ot-side[data-folded="true"] .ot-side-compact {
+    max-height: 48px;
+    opacity: 1;
+  }
+  /* Folded, the extension icon, the account photo and Settings share one centre line down the rail:
+     the Android link next to Settings takes no room, so Settings no longer sits off to the right. */
+  .ot-side-android {
+    max-width: 240px;
+    transition:
+      opacity 0.22s ease 0.14s,
+      visibility 0s linear 0s,
+      max-width 0.38s var(--ot-ease-settle);
+  }
+  .ot-side[data-folded="true"] .ot-side-android {
+    max-width: 0;
+    padding: 0;
+  }
+  .ot-side[data-folded="true"] .ot-side-foot {
+    justify-content: center;
+  }
+  .ot-side[data-folded="true"] .ot-side-compact {
+    align-items: center;
+  }
+  .ot-side[data-folded="true"] .ot-side-badge {
+    position: absolute;
+    top: 5px;
+    right: 9px;
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 0;
+  }
+}
+:root[data-motion="false"] {
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    transition: none !important;
+  }
+  .ot-side * {
+    transition: none !important;
+  }
+}
+/* A switch-like button that is on (shuffle, repeat, lyrics, Up Next): a fill of its own colour behind the
+   icon and a dot under it, so the state reads at a glance and not only as a slightly brighter glyph. */
+/* Relative only for toggles that aren't placed already: this sheet is outside Tailwind's layers, so a
+   plain position here beat the `absolute` on the full-screen player's corner toggles (Lyrics, Up Next),
+   and dropped them into the flow under the player, off the bottom of the screen. */
+.ot-toggle {
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    scale 0.1s ease-out;
+}
+.ot-toggle:not(.absolute, .fixed) {
+  position: relative;
+}
+.ot-toggle[aria-pressed="true"] {
+  background-color: color-mix(in srgb, currentColor 20%, transparent);
+}
+.ot-toggle::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0;
+  scale: 0.2;
+  transition:
+    opacity 0.2s ease,
+    scale 0.25s var(--ot-ease-settle);
+}
+.ot-toggle[aria-pressed="true"]::after {
+  opacity: 1;
+  scale: 1;
+}

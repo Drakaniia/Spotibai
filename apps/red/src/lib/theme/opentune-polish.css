@@ -1,0 +1,440 @@
+/* Hide scrollbars by default; Settings > Appearance > Always show scrollbars opts back in. */
+:root:not([data-scrollbars="always"]) * {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+:root:not([data-scrollbars="always"]) ::-webkit-scrollbar {
+  display: none;
+}
+:root[data-scrollbars="always"] * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--systemQuaternary) transparent;
+}
+:root[data-scrollbars="always"] ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+:root[data-scrollbars="always"] ::-webkit-scrollbar-track {
+  background: transparent;
+}
+:root[data-scrollbars="always"] ::-webkit-scrollbar-thumb {
+  background: var(--systemQuaternary);
+  border-radius: 999px;
+}
+:root[data-scrollbars="always"] ::-webkit-scrollbar-thumb:hover {
+  background: var(--systemTertiary);
+}
+
+/* The side panel moving from Up Next to Lyrics or Devices while open: the new one comes in with a
+   short fade and lift, as the panel itself slides in when it opens. */
+@keyframes ot-panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+.ot-panel-enter {
+  animation: ot-panel-enter 0.34s 0.08s var(--ot-ease-emph) both;
+}
+@keyframes ot-panel-swap {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.ot-panel-swap {
+  animation: ot-panel-swap 0.26s var(--ease-out-panel) both;
+}
+@keyframes ot-panel-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.ot-panel-out {
+  animation: ot-panel-out 0.18s var(--ot-ease-exit) forwards;
+}
+:root[data-motion="false"] :is(.ot-panel-enter, .ot-panel-swap, .ot-panel-out) {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ot-panel-enter,
+  .ot-panel-swap,
+  .ot-panel-out {
+    animation: none !important;
+  }
+}
+
+/* Where focus is, for someone using the keyboard only (lib/keyboardFocus.ts): the text colour, not the key colour. */
+:root[data-keyboard] :focus-visible {
+  outline: 2px solid var(--systemPrimary);
+  outline-offset: 2px;
+}
+:root[data-keyboard] :is(input, textarea, select):focus-visible {
+  outline-offset: 0;
+}
+
+/*
+ * Names that link somewhere (artists, albums, the now-playing title): no underline on hover. The
+ * name takes the key colour instead; on a page tinted by its artwork, where the key colour may
+ * clash with the tint, it dims a little. Keyboard focus gets a ring.
+ */
+.ot-link,
+.ot-circle-name {
+  transition:
+    color 0.18s ease,
+    opacity 0.18s ease;
+  border-radius: 4px;
+}
+@media (hover: hover) {
+  .ot-link:hover,
+  .ot-circle-lockup:hover .ot-circle-name {
+    color: var(--keyColor);
+  }
+  [data-tint] .ot-link:hover,
+  [data-tint] .ot-circle-lockup:hover .ot-circle-name {
+    color: inherit;
+    opacity: 0.7;
+  }
+}
+.ot-link:focus-visible {
+  outline: 2px solid var(--keyColor);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ot-link,
+  .ot-circle-name {
+    transition: none;
+  }
+}
+
+/*
+ * Home's accent glow (Settings › Appearance, dark mode only): one broad wash of the accent colour
+ * (the playing song's, when colours come from artwork) rising from the top edge. Its light comes
+ * from wide ellipses centred on the edge itself, blurred far past their shapes, so it has no
+ * spot or centre anywhere; a mask fades it into the page. It breathes very slowly, moving only
+ * transform and opacity, so it stays on the compositor.
+ */
+@property --ot-glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+.ot-home {
+  position: relative;
+  isolation: isolate;
+}
+.ot-home-glow {
+  display: none;
+}
+:root[data-appearance="dark"][data-home-glow="true"] .ot-home-glow {
+  --ot-glow: var(--ot-glow-source, var(--ot-seed));
+  transition: --ot-glow 1.6s ease;
+  display: block;
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  inset: calc(-1 * var(--ot-home-glow-top, 64px)) 0 auto 0;
+  height: 760px;
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    #000 0%,
+    #000 30%,
+    rgb(0 0 0 / 0.6) 58%,
+    rgb(0 0 0 / 0.2) 80%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    180deg,
+    #000 0%,
+    #000 30%,
+    rgb(0 0 0 / 0.6) 58%,
+    rgb(0 0 0 / 0.2) 80%,
+    transparent 100%
+  );
+  animation: ot-glow-in 1.2s ease-out both;
+}
+:root[data-appearance="dark"][data-home-glow="true"] .ot-home-glow i {
+  display: none;
+}
+:root[data-appearance="dark"][data-home-glow="true"]
+  .ot-home-glow
+  i:first-child {
+  display: block;
+  position: absolute;
+  inset: -120px -10% 0 -10%;
+  background:
+    radial-gradient(
+      70% 85% at 28% 0%,
+      color-mix(in oklab, var(--ot-glow) 42%, transparent),
+      transparent 100%
+    ),
+    radial-gradient(
+      60% 75% at 78% 0%,
+      color-mix(in oklab, var(--ot-glow) 30%, transparent),
+      transparent 100%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--ot-glow) 14%, transparent),
+      transparent 70%
+    );
+  filter: blur(70px);
+  transform-origin: 50% 0;
+  animation: ot-glow-breathe 18s ease-in-out infinite alternate;
+}
+@keyframes ot-glow-breathe {
+  from {
+    transform: scale(1) translate3d(0, 0, 0);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.06) translate3d(2%, 12px, 0);
+    opacity: 1;
+  }
+}
+@keyframes ot-glow-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+:root[data-motion="false"] .ot-home-glow i {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ot-home-glow i {
+    animation: none !important;
+  }
+}
+
+.ot-mobile-dock {
+  --dock-size: 64px;
+  --compact-size: 56px;
+  --dock-gap: 10px;
+  --dock-inset: 5px;
+  --dock-shift: 0.28s var(--ot-ease-settle);
+  position: fixed;
+  z-index: 9900;
+  bottom: max(12px, var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
+  inset-inline: 12px;
+  max-width: 560px;
+  margin-inline: auto;
+  container-type: inline-size;
+  contain: layout style;
+  pointer-events: none;
+}
+.ot-mobile-dock > * {
+  pointer-events: auto;
+}
+.ot-mobile-dock > :is(.ot-mini, .ot-bottom-nav, .ot-dock-search) {
+  position: absolute;
+  border-radius: 999px;
+  height: var(--dock-size);
+  contain: layout style;
+  will-change: width, height, left, bottom;
+  transition:
+    width var(--dock-shift),
+    height var(--dock-shift),
+    left var(--dock-shift),
+    bottom var(--dock-shift),
+    color 0.2s;
+}
+.ot-mobile-dock[data-collapsed="true"] > * {
+  height: var(--compact-size);
+}
+.ot-mini {
+  bottom: calc(var(--dock-size) + var(--dock-gap));
+  left: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  padding: 8px;
+  gap: 4px;
+}
+.ot-mobile-dock[data-collapsed="true"] .ot-mini {
+  bottom: 0;
+  left: calc(var(--compact-size) + var(--dock-gap));
+  width: calc(100% - 2 * (var(--compact-size) + var(--dock-gap)));
+}
+.ot-mini > button:not(:first-child) {
+  flex: 0 0 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.ot-mini-play {
+  box-shadow: inset 0 0 0 2px var(--systemQuaternary);
+}
+.ot-mini-track {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+}
+.ot-mini-track img {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 15px;
+  object-fit: cover;
+}
+.ot-mini-track span {
+  min-width: 0;
+}
+.ot-mini-track strong,
+.ot-mini-track small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ot-mini-track strong {
+  font: var(--body-emphasized);
+}
+.ot-mini-track small {
+  font: var(--callout);
+  color: var(--systemSecondary);
+  margin-top: 3px;
+}
+.ot-bottom-nav {
+  --open-width: calc(100cqw - var(--dock-size) - var(--dock-gap));
+  --tab-width: calc((var(--open-width) - 2 * var(--dock-inset)) / 3);
+  bottom: 0;
+  left: 0;
+  width: var(--open-width);
+  overflow: hidden;
+}
+.ot-mobile-dock[data-collapsed="true"] .ot-bottom-nav {
+  width: var(--compact-size);
+}
+.ot-dock-tabs {
+  position: absolute;
+  inset-block: var(--dock-inset);
+  left: var(--dock-inset);
+  width: calc(3 * var(--tab-width));
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  transition: left var(--dock-shift);
+}
+.ot-mobile-dock[data-collapsed="true"] .ot-dock-tabs {
+  left: calc(var(--compact-size) / 2 - (var(--i) + 0.5) * var(--tab-width));
+}
+.ot-bottom-nav a {
+  position: relative;
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--systemSecondary);
+  border-radius: 999px;
+  transition:
+    color 0.2s,
+    opacity 0.2s,
+    gap var(--dock-shift);
+}
+.ot-bottom-nav a span {
+  max-height: 16px;
+  transition:
+    opacity 0.16s,
+    max-height var(--dock-shift);
+}
+.ot-bottom-nav a[aria-current],
+.ot-dock-search[aria-current] {
+  color: var(--keyColor);
+}
+.ot-mobile-dock[data-collapsed="true"] .ot-bottom-nav a {
+  gap: 0;
+}
+.ot-mobile-dock[data-collapsed="true"] .ot-bottom-nav a:not([data-active]),
+.ot-mobile-dock[data-collapsed="true"] .ot-bottom-nav a span,
+.ot-mobile-dock[data-collapsed="true"] .ot-dock-pill {
+  opacity: 0;
+}
+.ot-mobile-dock[data-collapsed="true"] .ot-bottom-nav a span {
+  max-height: 0;
+}
+.ot-dock-expand {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.ot-dock-search {
+  bottom: 0;
+  right: 0;
+  width: var(--dock-size);
+  display: grid;
+  place-items: center;
+}
+.ot-mobile-dock[data-collapsed="true"] .ot-dock-search {
+  width: var(--compact-size);
+}
+.ot-dock-search[aria-current] {
+  background: var(--navSidebarSelectedState);
+}
+:root[data-keyboard] .ot-dock-expand:focus-visible {
+  outline-offset: -5px;
+}
+
+@media (max-width: 364px) {
+  .ot-mobile-dock {
+    --compact-size: 50px;
+    --dock-gap: 8px;
+  }
+  .ot-mobile-dock[data-collapsed="true"] .ot-mini {
+    padding-inline: 5px;
+  }
+  .ot-mobile-dock[data-collapsed="true"] .ot-mini-track {
+    gap: 5px;
+  }
+  .ot-mobile-dock[data-collapsed="true"] .ot-mini-track img {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+  }
+}
+:root[data-motion="false"] .ot-mobile-dock {
+  --dock-shift: 0s;
+}
+
+/* Spotibai: a phone app without the desktop sidebar. The floating dock and mini player above sit over
+   the page at every width; the page clears them, and the top edge clears the status bar. */
+:root {
+  --web-navigation-width: 0px;
+}
+#scrollable-page {
+  padding-top: var(--safe-top, env(safe-area-inset-top, 0px));
+}
+#scrollable-page > div {
+  padding-bottom: calc(
+    96px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))
+  );
+}
+#scrollable-page[data-mini] > div {
+  padding-bottom: calc(
+    170px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))
+  );
+}
+@media (max-width: 767.98px) {
+  .ot-home-heading {
+    margin-top: 16px;
+  }
+}
+@media (min-width: 768px) {
+  #scrollable-page > div,
+  #scrollable-page[data-mini] > div {
+    padding-bottom: 32px;
+  }
+}
+.ot-scroll-edge {
+  height: calc(64px + var(--safe-top, env(safe-area-inset-top, 0px)));
+}

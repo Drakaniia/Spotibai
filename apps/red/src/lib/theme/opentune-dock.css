@@ -1,0 +1,320 @@
+/* Spotibai: the phone dock is the only navigation, at every width (the 483px rules moved below). */
+.ot-source-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.ot-source-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 16px 28px minmax(0, 1fr) 44px 32px;
+  gap: 0 12px;
+  align-items: center;
+  padding: 12px 12px 12px 16px;
+  border-bottom: 0.5px solid var(--labelDivider);
+  transition:
+    background-color 0.18s,
+    box-shadow 0.18s,
+    border-radius 0.18s;
+}
+.ot-source-row[data-dragging="true"] {
+  z-index: 2;
+  background: var(--opaqueShelfBG);
+  box-shadow: 0 12px 30px #0005;
+  border-radius: 14px;
+}
+.ot-source-row strong {
+  display: block;
+  overflow-wrap: anywhere;
+  font: var(--title-3);
+}
+.ot-source-row small {
+  display: block;
+  margin-top: 2px;
+  font: var(--callout);
+  color: var(--systemSecondary);
+}
+.ot-source-index {
+  font: var(--callout-emphasized);
+  color: var(--systemTertiary);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.ot-source-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--systemQuaternary);
+  color: var(--systemPrimary);
+}
+.ot-grab {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 36px;
+  border-radius: 8px;
+  color: var(--systemTertiary);
+  cursor: grab;
+  touch-action: none;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+@media (hover: hover) {
+  .ot-grab:hover {
+    background: var(--systemQuinary);
+    color: var(--systemPrimary);
+  }
+}
+.ot-grab:active {
+  cursor: grabbing;
+}
+.ot-source-row details {
+  grid-column: 3 / -1;
+  margin-top: 6px;
+  font: var(--callout);
+  color: var(--systemSecondary);
+}
+.ot-source-row summary {
+  width: fit-content;
+  cursor: pointer;
+  border-radius: 6px;
+}
+@media (hover: hover) {
+  .ot-source-row summary:hover {
+    color: var(--systemPrimary);
+  }
+}
+.ot-source-row details button {
+  margin: 8px 6px 0 0;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--systemQuaternary);
+  color: var(--systemPrimary);
+  font: var(--callout-emphasized);
+}
+.ot-source-row details button:disabled {
+  opacity: 0.4;
+}
+.ot-field {
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--systemQuaternary);
+  color: var(--systemPrimary);
+  font: var(--body-reduced);
+  outline-offset: 2px;
+}
+.ot-field::placeholder {
+  color: var(--systemTertiary);
+}
+@media (max-width: 767px) {
+  .ot-home-heading {
+    align-items: center;
+  }
+  .ot-home-heading h1 {
+    font-size: 31px;
+  }
+}
+@media (max-width: 483px) {
+  :root {
+    --body-gutter: 22px;
+    --mobile-top-bar-height: 48px;
+  }
+  /* One column no wider than the screen: a long title in the mini player truncates instead of widening the dock past the edge. */
+  .ot-quality {
+    font-size: 11px;
+  }
+}
+:root[data-motion="false"] *,
+:root[data-motion="false"] *::before,
+:root[data-motion="false"] *::after {
+  animation: none !important;
+  transition-duration: 0s !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ot-quality span,
+  .ot-player-cover {
+    animation: none !important;
+  }
+}
+@media (prefers-contrast: more) {
+  :root[data-appearance] {
+    --systemSecondary: var(--systemPrimary);
+    --glassMaterialBackground: var(--pageBG);
+    --glassMaterialBackdropFilter: none;
+  }
+}
+
+.ot-audio-details::backdrop {
+  background: #0009;
+}
+[data-player-style="minimal"][data-full-screen] .ot-player-cover {
+  border-radius: 8px;
+  box-shadow: none;
+}
+[data-player-style="minimal"][data-full-screen]
+  .ot-player-cover
+  img:first-child {
+  visibility: hidden;
+}
+[data-player-style="minimal"][data-full-screen] .ot-playing-from {
+  display: none;
+}
+.ot-quality .ot-hq {
+  flex: none;
+  display: grid;
+  place-items: center;
+  height: 14px;
+  padding: 0 3px;
+  border: 1.4px solid currentColor;
+  border-radius: 4px;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+.ot-saavn-mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: #2bc5b4;
+  color: #08201d;
+  font-weight: 800;
+}
+.ot-access {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--keyColor) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--keyColor) 30%, transparent);
+}
+.ot-access p {
+  flex: 1 1 260px;
+  margin: 0;
+  color: var(--systemSecondary);
+}
+.ot-access strong {
+  display: block;
+  color: var(--systemPrimary);
+}
+.ot-allow {
+  display: block;
+  width: fit-content;
+  margin-top: 8px;
+  padding: 6px 14px;
+  border-radius: 99px;
+  background: var(--keyColorBG);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 650;
+}
+.ot-access .ot-allow {
+  margin-top: 0;
+  padding: 9px 18px;
+  font-size: 14px;
+}
+.ot-room-card {
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      color-mix(in srgb, var(--keyColor) 16%, transparent),
+      transparent 70%
+    ),
+    var(--systemQuinary);
+}
+.ot-room-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--systemSecondary);
+}
+.ot-room-status::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--systemGray);
+}
+.ot-room-status[data-phase="live"]::before {
+  background: var(--systemGreen);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--systemGreen) 25%, transparent);
+}
+.ot-room-status[data-phase="lost"]::before,
+.ot-room-status[data-phase="ended"]::before {
+  background: var(--systemRed);
+}
+.ot-room-chat {
+  list-style: none;
+  margin: 0;
+  padding: 4px 6px;
+  max-height: 280px;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  display: grid;
+  gap: 8px;
+}
+.ot-chat-system {
+  text-align: center;
+  font-size: 12px;
+  color: var(--systemSecondary);
+}
+.ot-chat-line {
+  justify-self: start;
+  max-width: 85%;
+  padding: 8px 12px;
+  border-radius: 16px 16px 16px 4px;
+  background: var(--systemQuaternary);
+  overflow-wrap: anywhere;
+}
+.ot-chat-line[data-mine] {
+  justify-self: end;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--keyColorBG);
+  color: #fff;
+}
+.ot-chat-line strong {
+  display: block;
+  font-size: 12px;
+  opacity: 0.75;
+}
+.ot-room-notice {
+  position: absolute;
+  z-index: 9950;
+  left: 50%;
+  bottom: calc(
+    var(--player-pill-height) + var(--player-bottom-offset, 16px) + 16px
+  );
+  translate: -50% 12px;
+  max-width: min(440px, calc(100% - 32px));
+  margin: 0;
+  padding: 12px 18px;
+  border-radius: 20px;
+  text-align: center;
+  font-size: 14px;
+  opacity: 0;
+  transition:
+    opacity 0.25s,
+    translate 0.35s var(--ot-ease-emph);
+  pointer-events: none;
+}
+.ot-room-notice[data-shown] {
+  opacity: 1;
+  translate: -50% 0;
+}
+@media (max-width: 483px) {
+  .ot-room-notice {
+    bottom: 170px;
+  }
+}
