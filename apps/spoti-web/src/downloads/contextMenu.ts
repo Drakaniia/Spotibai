@@ -169,19 +169,24 @@ function isMediaContextMenu(
   menu: Element,
   isProfileMenu: (m: Element) => boolean,
 ): boolean {
+  if (menu.id === "spotibai-profile-tooltip") return false;
   if (isProfileMenu(menu)) return false;
-  const items = Array.from(menu.querySelectorAll('[role="menuitem"]'));
-  if (items.length < 3) return false;
+  const items = Array.from(
+    menu.querySelectorAll('[role="menuitem"], ul li button, ul li a'),
+  );
+  if (items.length < 2) return false;
   const labels = items.map(normalizeMenuLabel);
   return labels.some(
     (l) =>
       l.includes("add to queue") ||
       l.includes("add to playlist") ||
       l.includes("go to song radio") ||
+      l.includes("go to radio") ||
       l.includes("go to album") ||
       l.includes("view credits") ||
       l.includes("remove from liked songs") ||
-      l.includes("save to your liked songs"),
+      l.includes("save to your liked songs") ||
+      l.includes("copy link"),
   );
 }
 
@@ -412,7 +417,13 @@ export function injectContextMenuDownloadItem(
   const target = resolveCurrentTarget();
   if (!target) return;
 
-  for (const menu of document.querySelectorAll<HTMLElement>('[role="menu"]')) {
+  for (const menu of document.querySelectorAll<HTMLElement>(
+    '[role="menu"], [role="dialog"]',
+  )) {
+    if (menu.id === "spotibai-profile-tooltip") continue;
+    if (menu.closest("#spotibai-downloads-host, #spotibai-update-host")) {
+      continue;
+    }
     if (!isMediaContextMenu(menu, isProfileMenu)) continue;
     if (menu.querySelector(`[${CONTEXT_DL_ITEM_ATTR}]`)) continue;
 

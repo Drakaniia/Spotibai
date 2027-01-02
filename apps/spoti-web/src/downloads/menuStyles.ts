@@ -227,4 +227,138 @@ export const MENU_CSS = `
   button[${PLAYLIST_DL_BTN_ATTR}][data-state="done"] {
     color: #1ed760;
   }
+
+  /* ---- Desktop-style Floating Profile Tooltip (Android mobile web) ---- */
+  #spotibai-profile-tooltip {
+    position: fixed;
+    z-index: 9600;
+    min-width: 212px;
+    max-width: calc(100vw - 24px);
+    padding: 6px;
+    border-radius: 12px;
+    border: 1px solid rgb(246 237 233 / 0.14);
+    background: rgb(28 24 22 / 0.96);
+    -webkit-backdrop-filter: saturate(180%) blur(26px);
+    backdrop-filter: saturate(180%) blur(26px);
+    box-shadow: 0 18px 44px rgb(0 0 0 / 0.62), inset 0 1px 0 rgb(255 255 255 / 0.06);
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    transform-origin: top right;
+    box-sizing: border-box;
+    font-family: var(--spotibai-font, "Spotibai DM Sans", system-ui, sans-serif);
+  }
+
+  #spotibai-profile-tooltip[data-open="true"] {
+    display: flex;
+    animation: spotibai-tip-pop 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes spotibai-tip-pop {
+    from {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  #spotibai-profile-tooltip .spotibai-tip-item {
+    width: 100%;
+    min-height: 40px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #f6ede9;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    padding: 9px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    text-align: left;
+    cursor: pointer;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 110ms ease;
+  }
+
+  #spotibai-profile-tooltip .spotibai-tip-item:hover,
+  #spotibai-profile-tooltip .spotibai-tip-item:focus-visible,
+  #spotibai-profile-tooltip .spotibai-tip-item:active {
+    background: rgb(246 237 233 / 0.11);
+    outline: none;
+  }
+
+  #spotibai-profile-tooltip .spotibai-tip-left {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+  }
+
+  #spotibai-profile-tooltip .spotibai-tip-left svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    color: rgb(246 237 233 / 0.72);
+  }
+
+  #spotibai-profile-tooltip .spotibai-tip-sep {
+    height: 1px;
+    margin: 4px 6px;
+    background: rgb(246 237 233 / 0.1);
+  }
+
+  /* ---- Restyled Spotify 3-Dots Menu -> Compact Floating Tooltip ---- */
+  [data-spotibai-drawer-proxy="true"] {
+    position: fixed !important;
+    left: -9999px !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  [data-spotibai-tooltip-backdrop="true"] {
+    background: rgb(0 0 0 / 0.36) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  [data-spotibai-floating-tooltip="true"] {
+    position: fixed !important;
+    inset-block-end: auto !important;
+    margin: 0 !important;
+    padding: 6px !important;
+    height: auto !important;
+    max-height: min(65dvh, 460px) !important;
+    overflow-y: auto !important;
+    border-radius: 14px !important;
+    border: 1px solid rgb(246 237 233 / 0.14) !important;
+    background: rgb(28 24 22 / 0.96) !important;
+    -webkit-backdrop-filter: saturate(180%) blur(26px) !important;
+    backdrop-filter: saturate(180%) blur(26px) !important;
+    box-shadow: 0 18px 44px rgb(0 0 0 / 0.64), inset 0 1px 0 rgb(255 255 255 / 0.06) !important;
+    transform: none !important;
+    animation: spotibai-tip-pop 140ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+    z-index: 9550 !important;
+  }
+
+  [data-spotibai-floating-tooltip="true"] [role="menuitem"],
+  [data-spotibai-floating-tooltip="true"] ul li > :is(button, a) {
+    min-height: 40px !important;
+    padding: 8px 10px !important;
+    border-radius: 8px !important;
+    font-size: 14px !important;
+    color: #f6ede9 !important;
+  }
+
+  [data-spotibai-floating-tooltip="true"] [role="menuitem"]:active,
+  [data-spotibai-floating-tooltip="true"] ul li > :is(button, a):active {
+    background: rgb(246 237 233 / 0.11) !important;
+  }
 `;

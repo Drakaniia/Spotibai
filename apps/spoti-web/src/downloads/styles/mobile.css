@@ -283,10 +283,10 @@
     min-height: 40px;
   }
 
-  /* Keep Spotify's native desktop player bar mounted for state/controls, hidden visually behind our red-style mini-player */
+  /* Keep Spotify's native player bar mounted for state/controls; hide mobile native mini only once our mini-player renders. */
   .Root > div > div:has(> [data-testid="now-playing-bar"]),
   :root[data-spotibai-mobile-web] [data-spotibai-native-nav="true"],
-  :root[data-spotibai-mobile-web] [data-spotibai-native-mini="true"] {
+  :root[data-spotibai-mobile-web] body:has(.ot-mini) [data-spotibai-native-mini="true"] {
     position: fixed !important;
     bottom: 0 !important;
     left: 0 !important;
@@ -301,10 +301,29 @@
   }
   :root[data-spotibai-mobile-web] main,
   :root[data-spotibai-mobile-web] [role="main"] {
-    padding-bottom: calc(var(--spotibai-dock) + 16px) !important;
+    padding-bottom: calc(var(--spotibai-dock) + 20px) !important;
   }
   :root[data-spotibai-mobile-web] .ot-mini-connect {
     display: none !important;
+  }
+  :root[data-spotibai-mobile-web]
+    :is(
+      footer:not([data-testid="now-playing-bar"]):not(.mini-player):not(.spotibai-fs-bottom):not([data-spotibai-native-mini="true"]):not(:has([data-spotibai-native-mini="true"], [data-testid="now-playing-bar"], [data-testid="control-button-playpause"], button[aria-label="Play" i], button[aria-label="Pause" i], button[aria-label^="Play " i], button[aria-label^="Pause " i])),
+      [data-testid="footer"],
+      [data-testid="footer-div"],
+      [data-testid="open-app-button"],
+      [data-testid="signup-button"],
+      [data-testid="signup-bar"],
+      a[href^="spotify:"],
+      a[href*="spotify.app.link"],
+      a[href*="spotify.link"],
+      a[href*="/signup"]
+    ) {
+    display: none !important;
+  }
+  :root[data-spotibai-mobile-web] [role="menu"][data-spotibai-floating-tooltip="true"] {
+    max-width: min(268px, calc(100vw - 24px)) !important;
+    max-height: min(65dvh, 460px) !important;
   }
   #spotibai-downloads-host .mini-player {
     border-radius: 999px !important;

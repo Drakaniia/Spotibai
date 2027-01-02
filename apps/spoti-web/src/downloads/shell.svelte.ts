@@ -1,8 +1,10 @@
 import { mount } from "svelte";
 import { createPlayerBarIconSync } from "../player/playerBarIcons";
+import { findPlayButtonInBar } from "../player/spotifyControls";
 import { findMobileMiniBar } from "../player/spotifyState";
 import MobileLibrary from "./MobileLibrary.svelte";
 import Navigation from "./Navigation.svelte";
+import { closeProfileTooltip } from "./mobileTooltips";
 import baseCss from "./styles/base.css?inline";
 import downloadsBaseCss from "./styles/downloadsBase.css?inline";
 import downloadsControlsCss from "./styles/downloadsControls.css?inline";
@@ -116,6 +118,7 @@ export function createShell(
   }
 
   function handleBack(): boolean {
+    if (closeProfileTooltip()) return true;
     if (downloadsOpen() || library || hasOpenRightPanel()) {
       dismiss();
       return true;
@@ -126,6 +129,7 @@ export function createShell(
   window.__spotibaiHandleBack = handleBack;
 
   function dismiss() {
+    closeProfileTooltip();
     setLibrary(false);
     closeRightPanel();
     if (downloadsOpen()) closeDownloads();
@@ -351,33 +355,54 @@ export function createShell(
     const existing = document.querySelector<HTMLElement>(
       '[data-spotibai-native-nav="true"]',
     );
-    if (existing?.isConnected) return;
+    if (existing?.isConnected) {
+      // Untag if a wrapper swallowed the native mini-player when playback started.
+      if (
+        existing.querySelector(
+          '[data-spotibai-native-mini="true"], [data-testid="now-playing-bar"]',
+        ) ||
+        findPlayButtonInBar(existing)
+      ) {
+        existing.removeAttribute("data-spotibai-native-nav");
+      } else {
+        return;
+      }
+    }
+
+    const hasPlayerChrome = (el: HTMLElement) =>
+      Boolean(
+        el.querySelector(
+          '[data-spotibai-native-mini="true"], [data-testid="now-playing-bar"]',
+        ) || findPlayButtonInBar(el),
+      );
 
     const known = document.querySelector<HTMLElement>(
       '[data-testid="bottom-navigation-bar"]',
     );
-    if (known && !known.closest("#spotibai-navigation")) {
+    if (
+      known &&
+      !known.closest("#spotibai-navigation") &&
+      !hasPlayerChrome(known)
+    ) {
       known.setAttribute("data-spotibai-native-nav", "true");
       return;
     }
 
     const vh = window.innerHeight || 800;
-    const candidates = document.querySelectorAll<HTMLElement>(
-      'nav, [role="navigation"], footer, div',
-    );
-    for (const el of candidates) {
+    const isBottomNavCandidate = (el: HTMLElement): boolean => {
       if (
         el.closest(
           "#spotibai-navigation, #spotibai-downloads-host, #spotibai-library-host, #spotibai-fullscreen-host, #spotibai-update-host",
         )
       ) {
-        continue;
+        return false;
       }
+      if (hasPlayerChrome(el)) return false;
       const r = el.getBoundingClientRect();
       if (r.height < 36 || r.height > 96 || r.width < window.innerWidth * 0.7) {
-        continue;
+        return false;
       }
-      if (r.bottom < vh - 24) continue;
+      if (r.bottom < vh - 24) return false;
       const hasHome = Boolean(
         el.querySelector(
           'a[href="/"], [data-testid="home-button"], button[aria-label="Home" i]',
@@ -388,21 +413,22 @@ export function createShell(
           'a[href="/search"], [data-testid="search-button"], button[aria-label="Search" i]',
         ),
       );
-      if (hasHome && hasSearch) {
-        // Prefer the outermost wrapper that still only spans this bottom bar height.
-        let root: HTMLElement = el;
-        while (
-          root.parentElement &&
-          root.parentElement !== document.body &&
-          root.parentElement.getBoundingClientRect().height <= 96 &&
-          root.parentElement.getBoundingClientRect().bottom >= vh - 24
-        ) {
-          root = root.parentElement;
-        }
-        root.setAttribute("data-spotibai-native-nav", "true");
-        return;
+      return hasHome && hasSearch;
+    };
+
+    // Prefer explicit nav landmarks, and pick the innermost match so we never hide a parent wrapper holding the mini-player.
+    let match: HTMLElement | null = null;
+    for (const el of document.querySelectorAll<HTMLElement>(
+      'nav, [role="navigation"]',
+    )) {
+      if (isBottomNavCandidate(el)) match = el;
+    }
+    if (!match) {
+      for (const el of document.querySelectorAll<HTMLElement>("footer, div")) {
+        if (isBottomNavCandidate(el)) match = el;
       }
     }
+    if (match) match.setAttribute("data-spotibai-native-nav", "true");
   }
 
   function sync() {

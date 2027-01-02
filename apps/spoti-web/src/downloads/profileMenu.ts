@@ -89,6 +89,7 @@ export interface ProfileMenuCallbacks {
 
 export function injectProfileMenuItem(cb: ProfileMenuCallbacks): void {
   for (const menu of document.querySelectorAll<HTMLElement>('[role="menu"]')) {
+    if (menu.id === "spotibai-profile-tooltip") continue;
     if (!isProfileMenu(menu)) continue;
     const isMobileDrawer =
       document.documentElement.hasAttribute("data-spotibai-mobile-web") ||

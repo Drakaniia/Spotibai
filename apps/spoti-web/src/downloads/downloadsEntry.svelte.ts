@@ -37,6 +37,11 @@ import {
   updateMenuBadges,
   updateMenuButtons,
 } from "./profileMenu";
+import {
+  closeProfileTooltip,
+  installMobileTooltips,
+  syncMobileFloatingTooltips,
+} from "./mobileTooltips";
 
 const IS_SPOTIFY = window.location.hostname === "open.spotify.com";
 
@@ -279,6 +284,7 @@ function scheduleSync(): void {
     scheduled = false;
     injectProfileMenuItem(menuCallbacks);
     injectContextMenuDownloadItem(isProfileMenu, handleContextDownload);
+    syncMobileFloatingTooltips();
     syncPlaylistDownloadButton(handleContextDownload);
     syncShell?.();
     if (ui.open || !mainPanel?.isConnected) positionHost();
@@ -330,6 +336,7 @@ if (IS_SPOTIFY && window.top === window && !window.__spotibaiDownloads) {
     });
     startUpdater();
     installContextTargetCapture();
+    installMobileTooltips(menuCallbacks);
     interceptNativePlaylistDownloadClick(handleContextDownload);
     syncShell = createShell(
       () => ui.open,
@@ -344,6 +351,7 @@ if (IS_SPOTIFY && window.top === window && !window.__spotibaiDownloads) {
     syncShell();
     injectProfileMenuItem(menuCallbacks);
     injectContextMenuDownloadItem(isProfileMenu, handleContextDownload);
+    syncMobileFloatingTooltips();
     syncPlaylistDownloadButton(handleContextDownload);
     callBackend<DownloadsSnapshot>("snapshot")
       .then((snap) => {
@@ -369,6 +377,7 @@ if (IS_SPOTIFY && window.top === window && !window.__spotibaiDownloads) {
       },
       { capture: true },
     );
+    window.addEventListener("popstate", () => closeProfileTooltip());
   };
 
   if (document.body) {
