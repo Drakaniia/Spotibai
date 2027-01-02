@@ -8,8 +8,12 @@ declare global {
     auth: string | null;
     clientToken: string | null;
     appVersion: string | null;
+    appPlatform?: string | null;
     currentTrackId: string | null;
     lyricsCache: Map<string, unknown>;
+    libraryV3Hash?: string | null;
+    libraryV3Url?: string | null;
+    libraryV3Cache?: unknown;
   }
 
   interface SpotibaiMediaSessionBridge {

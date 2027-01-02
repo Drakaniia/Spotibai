@@ -2,6 +2,7 @@
   import { Heart, Music2, RefreshCw, Search, Disc3, UserRound, ListMusic } from "@lucide/svelte";
   import {
     fetchLibraryData,
+    fetchLikedTracks,
     fetchMoreLiked,
     playLikedTrackViaApi,
     type LibraryItem,
@@ -23,29 +24,52 @@
   let loaded = $state(false);
   let attempted = false;
   let error = $state<string | null>(null);
+  let warning = $state<string | null>(null);
   let items = $state<LibraryItem[]>([]);
-  let likedTotal = $state(0);
+  let likedTotal = $state<number | null>(null);
   let likedTracks = $state<LikedTrack[]>([]);
   let likedNextUrl = $state<string | null>(null);
+  let likedLoaded = $state(false);
+  let likedLoading = $state(false);
+  let likedError = $state<string | null>(null);
   let loadingMoreLiked = $state(false);
 
   async function loadLibrary(force = false): Promise<void> {
     if (loading || (loaded && !force)) return;
     loading = true;
     error = null;
+    warning = null;
     try {
-      const result = await fetchLibraryData();
+      const result = await fetchLibraryData(force);
       if (!result.ok) {
         error = result.error;
         return;
       }
       items = result.items;
-      likedTracks = result.likedTracks;
-      likedTotal = result.likedTotal;
-      likedNextUrl = result.likedNextUrl;
+      if (result.likedTotal !== null) likedTotal = result.likedTotal;
+      warning = result.warning ?? null;
       loaded = true;
     } finally {
       loading = false;
+    }
+  }
+
+  async function loadLiked(force = false): Promise<void> {
+    if (likedLoading || (likedLoaded && !force)) return;
+    likedLoading = true;
+    likedError = null;
+    try {
+      const result = await fetchLikedTracks();
+      if (!result.ok) {
+        likedError = result.error;
+        return;
+      }
+      likedTracks = result.tracks;
+      likedTotal = result.total;
+      likedNextUrl = result.nextUrl;
+      likedLoaded = true;
+    } finally {
+      likedLoading = false;
     }
   }
 
@@ -66,6 +90,12 @@
     if (open && !loaded && !attempted) {
       attempted = true;
       void loadLibrary();
+    }
+  });
+
+  $effect(() => {
+    if (open && filter === "liked" && !likedLoaded && !likedLoading && !likedError) {
+      void loadLiked();
     }
   });
 
@@ -127,10 +157,13 @@
           type="button"
           class="mlib-icon-btn"
           aria-label="Refresh library"
-          disabled={loading}
-          onclick={() => void loadLibrary(true)}
+          disabled={loading || likedLoading}
+          onclick={() => {
+            if (filter === "liked") void loadLiked(true);
+            else void loadLibrary(true);
+          }}
         >
-          <RefreshCw size={18} class={loading ? "mlib-spin" : ""} />
+          <RefreshCw size={18} class={loading || likedLoading ? "mlib-spin" : ""} />
         </button>
       </div>
 
@@ -154,15 +187,25 @@
     </header>
 
     <div class="mlib-body">
-      {#if loading && !loaded}
+      {#if warning && filter !== "liked"}
+        <p class="mlib-banner">{warning}</p>
+      {/if}
+      {#if loading && !loaded && filter !== "liked"}
         <p class="mlib-state">Loading your library…</p>
-      {:else if error}
+      {:else if error && filter !== "liked"}
         <div class="mlib-state">
           <p>{error}</p>
           <button type="button" class="mlib-retry" onclick={() => void loadLibrary(true)}>Try again</button>
         </div>
       {:else if filter === "liked"}
-        {#if filteredLiked.length === 0}
+        {#if likedLoading && !likedLoaded}
+          <p class="mlib-state">Loading liked songs…</p>
+        {:else if likedError && !likedLoaded}
+          <div class="mlib-state">
+            <p>{likedError}</p>
+            <button type="button" class="mlib-retry" onclick={() => void loadLiked(true)}>Try again</button>
+          </div>
+        {:else if filteredLiked.length === 0}
           <p class="mlib-state">No liked songs found.</p>
         {:else}
           <ul class="mlib-list">
@@ -198,7 +241,7 @@
                 </span>
                 <span class="mlib-meta">
                   <strong>Liked Songs</strong>
-                  <small>Playlist · {likedTotal} songs</small>
+                  <small>{likedTotal !== null ? `Playlist · ${likedTotal} songs` : "Playlist · Saved tracks"}</small>
                 </span>
               </button>
             </li>
@@ -416,6 +459,16 @@
   .mlib-meta small {
     font-size: 12.5px;
     color: var(--spotibai-secondary, rgb(246 237 233 / 0.62));
+  }
+  .mlib-banner {
+    margin: 4px 4px 8px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--spotibai-line, rgb(246 237 233 / 0.09));
+    background: var(--spotibai-panel, #191615);
+    color: var(--spotibai-secondary, rgb(246 237 233 / 0.62));
+    font-size: 12.5px;
+    line-height: 1.35;
   }
   .mlib-state {
     padding: 36px 16px;

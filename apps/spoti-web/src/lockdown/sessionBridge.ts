@@ -59,8 +59,12 @@ export function installSpotifySessionCapture(): void {
     auth: null,
     clientToken: null,
     appVersion: null,
+    appPlatform: null,
     currentTrackId: null,
     lyricsCache: new Map<string, unknown>(),
+    libraryV3Hash: null,
+    libraryV3Url: null,
+    libraryV3Cache: null,
   });
 
   const captureHeader = (name: string, value: string | null | undefined) => {
@@ -72,6 +76,8 @@ export function installSpotifySessionCapture(): void {
       session.clientToken = value;
     } else if (lower === "spotify-app-version") {
       session.appVersion = value;
+    } else if (lower === "app-platform") {
+      session.appPlatform = value;
     }
   };
 
@@ -104,7 +110,52 @@ export function installSpotifySessionCapture(): void {
         readHeaders(init?.headers);
       } catch {}
     }
+    let isLibraryV3 = false;
+    if (/api-partner\.spotify\.com\/pathfinder\/v[12]\/query\b/i.test(reqUrl)) {
+      try {
+        const parsedUrl = new URL(reqUrl);
+        if (parsedUrl.searchParams.get("operationName") === "libraryV3") {
+          isLibraryV3 = true;
+          session.libraryV3Url = `${parsedUrl.origin}${parsedUrl.pathname}`;
+          const extRaw = parsedUrl.searchParams.get("extensions");
+          if (extRaw) {
+            const ext = JSON.parse(extRaw) as {
+              persistedQuery?: { sha256Hash?: string };
+            };
+            if (ext?.persistedQuery?.sha256Hash) {
+              session.libraryV3Hash = ext.persistedQuery.sha256Hash;
+            }
+          }
+        } else if (typeof init?.body === "string") {
+          const body = JSON.parse(init.body) as {
+            operationName?: string;
+            extensions?: { persistedQuery?: { sha256Hash?: string } };
+          };
+          if (body?.operationName === "libraryV3") {
+            isLibraryV3 = true;
+            session.libraryV3Url = `${parsedUrl.origin}${parsedUrl.pathname}`;
+            if (body.extensions?.persistedQuery?.sha256Hash) {
+              session.libraryV3Hash = body.extensions.persistedQuery.sha256Hash;
+            }
+          }
+        }
+      } catch {}
+    }
     const promise = Reflect.apply(origSessionFetch, this, [input, init]);
+    if (isLibraryV3) {
+      promise
+        .then((resp) => {
+          if (!resp || !resp.ok) return;
+          return resp
+            .clone()
+            .json()
+            .then((data) => {
+              session.libraryV3Cache = data;
+            })
+            .catch(() => {});
+        })
+        .catch(() => {});
+    }
     const lyricsMatch = reqUrl.match(
       /\/color-lyrics\/v2\/track\/([A-Za-z0-9]{22})\b/,
     );
