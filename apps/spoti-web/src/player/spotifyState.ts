@@ -242,15 +242,40 @@ function readRangePositionSec(
   return Math.abs(sec - fallbackSec) <= 2.5 ? sec : fallbackSec;
 }
 
+const CONTROL_BUTTON_RE =
+  /^(?:play|pause|next|previous|skip|shuffle|repeat|like|save|remove|add to|connect|device|close|dismiss|more|options|mute|unmute|volume)\b/i;
+
+function isControlButton(btn: Element): boolean {
+  const tid = (btn.getAttribute("data-testid") ?? "").toLowerCase();
+  if (
+    tid.startsWith("control-button-") ||
+    tid === "add-button" ||
+    tid === "more-button"
+  ) {
+    return true;
+  }
+  const label = (btn.getAttribute("aria-label") ?? "").trim();
+  return CONTROL_BUTTON_RE.test(label);
+}
+
 function readMobileBarText(bar: HTMLElement): {
   title: string;
   artist: string;
 } {
   const texts: string[] = [];
   for (const el of bar.querySelectorAll<HTMLElement>("a, p, span, div")) {
-    if (el.closest("button") || el.children.length > 0) continue;
+    if (el.closest('[aria-hidden="true"]')) continue;
+    const btn = el.closest("button");
+    if (btn && isControlButton(btn)) continue;
+    const onlySvgChildren =
+      el.children.length > 0 &&
+      Array.from(el.children).every((c) => c.tagName.toLowerCase() === "svg");
+    if (el.children.length > 0 && !onlySvgChildren) continue;
+    if ((el.getAttribute("aria-label") ?? "").toLowerCase() === "explicit") {
+      continue;
+    }
     const t = el.textContent?.trim() ?? "";
-    if (!t || texts.includes(t)) continue;
+    if (!t || t.toLowerCase() === "explicit" || texts.includes(t)) continue;
     texts.push(t);
     if (texts.length >= 2) break;
   }

@@ -11,6 +11,22 @@ function isSpotibaiUi(el: Element | null): boolean {
   );
 }
 
+function isInFixedChrome(el: HTMLElement): boolean {
+  let cur: HTMLElement | null = el;
+  while (cur && cur !== document.body && cur !== document.documentElement) {
+    const cs = getComputedStyle(cur);
+    if (cs.position === "fixed" || cs.position === "sticky") return true;
+    if (
+      cur !== el &&
+      (cs.overflowY === "auto" || cs.overflowY === "scroll")
+    ) {
+      return false;
+    }
+    cur = cur.parentElement;
+  }
+  return false;
+}
+
 /**
  * Locate Spotify's native Mobile Web Player mini-player bar (which does not use
  * `[data-testid="now-playing-bar"]`). Tags the detected container with
@@ -24,7 +40,14 @@ export function findMobileMiniBar(): HTMLElement | null {
     '[data-spotibai-native-mini="true"]',
   );
   if (existing && existing.isConnected && !isSpotibaiUi(existing)) {
-    return existing;
+    if (
+      !existing.hasAttribute("data-spotibai-native-nav") &&
+      !existing.closest('[data-spotibai-native-nav="true"]') &&
+      findPlayButtonInBar(existing)
+    ) {
+      return existing;
+    }
+    existing.removeAttribute("data-spotibai-native-mini");
   }
 
   const known = document.querySelector<HTMLElement>(
@@ -35,7 +58,7 @@ export function findMobileMiniBar(): HTMLElement | null {
     return known;
   }
 
-  // Heuristic for Spotify Mobile Web: a fixed/bottom bar containing cover art + play/pause button.
+  // Heuristic for Spotify Mobile Web: a fixed/shell bottom bar containing play/pause + art or transport controls.
   const vh = window.innerHeight || 800;
   const playButtons = document.querySelectorAll<HTMLButtonElement>(
     'button[data-testid="control-button-playpause"], button[aria-label="Play" i], button[aria-label="Pause" i], button[aria-label^="Play " i], button[aria-label^="Pause " i]',
@@ -44,26 +67,43 @@ export function findMobileMiniBar(): HTMLElement | null {
     if (isSpotibaiUi(btn)) continue;
     if (
       btn.closest(
-        '[role="menu"], [role="dialog"], [data-testid="tracklist-row"]',
+        '[role="menu"], [role="dialog"], [data-testid="tracklist-row"], [data-spotibai-native-nav="true"]',
       )
+    ) {
+      continue;
+    }
+    const label = (btn.getAttribute("aria-label") || "").toLowerCase();
+    if (
+      label.includes("open app") ||
+      label.includes("play all") ||
+      label.includes("playlist")
     ) {
       continue;
     }
     const btnRect = btn.getBoundingClientRect();
     if (btnRect.width === 0 || btnRect.height === 0) continue;
-    if (btnRect.bottom < vh - 210) continue;
+    if (btnRect.bottom < vh - 260) continue;
 
     let cur: HTMLElement | null = btn.parentElement;
     for (let depth = 0; depth < 6 && cur && cur !== document.body; depth++) {
       const r = cur.getBoundingClientRect();
+      const hasMiniMediaOrControls = Boolean(
+        cur.querySelector("img") ||
+          cur.querySelector(
+            'button[data-testid="control-button-playpause"], button[aria-label="Pause" i], button[aria-label^="Pause " i], button[aria-label="Next" i], button[aria-label="Previous" i]',
+          ),
+      );
       if (
-        r.height >= 44 &&
-        r.height <= 112 &&
+        r.height >= 40 &&
+        r.height <= 128 &&
         r.width >= Math.min(260, window.innerWidth * 0.7) &&
-        r.bottom >= vh - 180 &&
-        cur.querySelector("img") &&
-        !cur.querySelector('a[href="/search"]') &&
-        !cur.matches("main, #main, nav")
+        r.bottom >= vh - 220 &&
+        hasMiniMediaOrControls &&
+        !cur.hasAttribute("data-spotibai-native-nav") &&
+        !cur.querySelector('a[href="/search"], [data-spotibai-native-nav="true"]') &&
+        !cur.matches("main, #main, nav") &&
+        // Avoid tagging scrolled tracklist rows inside <main>.
+        (isInFixedChrome(cur) || !cur.closest('main, [role="main"]'))
       ) {
         cur.setAttribute("data-spotibai-native-mini", "true");
         return cur;
