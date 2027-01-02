@@ -11,17 +11,17 @@ Click any link below to download directly from [GitHub Releases](https://github.
 
 ### Spotibai YTM (`ytm-v0.27.0`)
 
-| Platform | Direct Download |
-| --- | --- |
-| **Android (Universal APK)** | [Spotibai.YTM_0.27.0_universal.apk](https://github.com/Drakaniia/Spotibai/releases/download/ytm-v0.27.0/Spotibai.YTM_0.27.0_universal.apk) |
-| **Windows (Installer)** | [NSIS Setup (`.exe`)](https://github.com/Drakaniia/Spotibai/releases/download/ytm-v0.27.0/Spotibai.YTM_0.27.0_x64-setup.exe) · [MSI (`.msi`)](https://github.com/Drakaniia/Spotibai/releases/download/ytm-v0.27.0/Spotibai.YTM_0.27.0_x64_en-US.msi) |
+| Platform                    | Direct Download                                                                                                                                                                                                                                      |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Android (Universal APK)** | [Spotibai.YTM_0.27.0_universal.apk](https://github.com/Drakaniia/Spotibai/releases/download/ytm-v0.27.0/Spotibai.YTM_0.27.0_universal.apk)                                                                                                           |
+| **Windows (Installer)**     | [NSIS Setup (`.exe`)](https://github.com/Drakaniia/Spotibai/releases/download/ytm-v0.27.0/Spotibai.YTM_0.27.0_x64-setup.exe) · [MSI (`.msi`)](https://github.com/Drakaniia/Spotibai/releases/download/ytm-v0.27.0/Spotibai.YTM_0.27.0_x64_en-US.msi) |
 
 ### Spotibai Spotify (`spotify-v0.27.0`)
 
-| Platform | Direct Download |
-| --- | --- |
-| **Android (Universal APK)** | [Spotibai.Spotify_0.27.0_universal.apk](https://github.com/Drakaniia/Spotibai/releases/download/spotify-v0.27.0/Spotibai.Spotify_0.27.0_universal.apk) |
-| **Windows (Installer)** | [NSIS Setup (`.exe`)](https://github.com/Drakaniia/Spotibai/releases/download/spotify-v0.27.0/Spotibai.Spotify_0.27.0_x64-setup.exe) · [MSI (`.msi`)](https://github.com/Drakaniia/Spotibai/releases/download/spotify-v0.27.0/Spotibai.Spotify_0.27.0_x64_en-US.msi) |
+| Platform                    | Direct Download                                                                                                                                                                                                                                                      |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Android (Universal APK)** | [Spotibai.Spotify_0.27.0_universal.apk](https://github.com/Drakaniia/Spotibai/releases/download/spotify-v0.27.0/Spotibai.Spotify_0.27.0_universal.apk)                                                                                                               |
+| **Windows (Installer)**     | [NSIS Setup (`.exe`)](https://github.com/Drakaniia/Spotibai/releases/download/spotify-v0.27.0/Spotibai.Spotify_0.27.0_x64-setup.exe) · [MSI (`.msi`)](https://github.com/Drakaniia/Spotibai/releases/download/spotify-v0.27.0/Spotibai.Spotify_0.27.0_x64_en-US.msi) |
 
 ## Build from source
 

@@ -1,0 +1,19 @@
+# External reference submodules
+reference/
+
+# Dependencies & build outputs
+node_modules/
+dist/
+build/
+.svelte-kit/
+target/
+
+# Generated / compiled Tauri assets & Android/iOS projects
+apps/spoti-web/src-tauri/assets/*.js
+apps/spoti-web/src-tauri/gen/
+apps/red/src-tauri/gen/
+plugins/*/android/
+
+# Lockfiles
+pnpm-lock.yaml
+Cargo.lock

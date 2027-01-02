@@ -151,7 +151,10 @@ function hideAccountMenuItems(): void {
       row.style.setProperty("display", "none", "important");
       if (label === "open in desktop app") {
         const prev = row.previousElementSibling;
-        if (prev instanceof HTMLElement && (prev.getAttribute("role") === "separator" || prev.tagName === "HR")) {
+        if (
+          prev instanceof HTMLElement &&
+          (prev.getAttribute("role") === "separator" || prev.tagName === "HR")
+        ) {
           prev.style.setProperty("display", "none", "important");
         }
       }

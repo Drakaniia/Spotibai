@@ -21,7 +21,9 @@ test("parseAdBreakMeta parses multi-ad break counter and countdown", () => {
     remainingSec: 28,
   });
 
-  const firstAd = parseAdBreakMeta("Advertisement · 1 of 3 58s left in the break");
+  const firstAd = parseAdBreakMeta(
+    "Advertisement · 1 of 3 58s left in the break",
+  );
   assert.deepEqual(firstAd, {
     index: 1,
     total: 3,
@@ -34,11 +36,21 @@ test("parseAdBreakMeta parses multi-ad break counter and countdown", () => {
 
 test("reloadThresholdFor triggers faster on the last ad", () => {
   assert.equal(
-    reloadThresholdFor({ index: 3, total: 3, isLastAd: true, remainingSec: 28 }),
+    reloadThresholdFor({
+      index: 3,
+      total: 3,
+      isLastAd: true,
+      remainingSec: 28,
+    }),
     LAST_AD_RELOAD_MS,
   );
   assert.equal(
-    reloadThresholdFor({ index: 1, total: 3, isLastAd: false, remainingSec: 58 }),
+    reloadThresholdFor({
+      index: 1,
+      total: 3,
+      isLastAd: false,
+      remainingSec: 58,
+    }),
     DEFAULT_AD_RELOAD_MS,
   );
   assert.equal(reloadThresholdFor(null), DEFAULT_AD_RELOAD_MS);

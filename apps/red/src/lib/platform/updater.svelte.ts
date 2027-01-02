@@ -18,8 +18,7 @@ export type UpdateStatus =
 
 const RELEASES_LIST_URL =
   "https://api.github.com/repos/Drakaniia/Spotibai/releases?per_page=30";
-const RELEASES_PAGE_URL =
-  "https://github.com/Drakaniia/Spotibai/releases";
+const RELEASES_PAGE_URL = "https://github.com/Drakaniia/Spotibai/releases";
 const REPO_URL_PREFIX = "https://github.com/Drakaniia/Spotibai/";
 const APK_PROGRESS_EVENT = "apk-installer://progress";
 // Must match InstallerPlugin.NEEDS_PERMISSION in the Android shell.

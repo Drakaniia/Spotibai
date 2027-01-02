@@ -21,7 +21,6 @@ Default permissions for the Spotibai player plugin
 <th>Description</th>
 </tr>
 
-
 <tr>
 <td>
 
