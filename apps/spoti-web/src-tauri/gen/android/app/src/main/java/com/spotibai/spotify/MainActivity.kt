@@ -353,7 +353,9 @@ class MainActivity : TauriActivity() {
       databaseEnabled = true
       mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
     }
-    applyDesktopBrowserIdentity(webView.settings)
+    // Use authentic Android mobile Chrome identity (stripped of WebView `; wv` markers) so
+    // Spotify's connect-state/track-playback backend delivers playback commands on Android WebView.
+    applyAndroidMobileChromeIdentity(webView.settings)
 
     // Third-party cookies are disabled by default on Android WebView; Spotify login,
     // reCAPTCHA, and OAuth providers require them.
