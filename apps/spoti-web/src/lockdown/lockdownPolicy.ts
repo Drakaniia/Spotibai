@@ -53,6 +53,10 @@ export function isEditable(el: EventTarget | null): boolean {
 
 // Baseline Spotify upsell, ad-slot, lyrics & miniplayer hiding CSS
 export const BASE_CSS = `
+  html, body {
+    touch-action: pan-x pan-y !important;
+    overscroll-behavior: none;
+  }
   body, body * {
     user-select: none !important;
     -webkit-user-select: none !important;
@@ -74,8 +78,20 @@ export const BASE_CSS = `
   button[aria-label="Download app" i],
   a[aria-label="Download Spotify" i],
   button[aria-label="Download Spotify" i],
+  a[aria-label="Open App" i],
+  button[aria-label="Open App" i],
+  a[aria-label="Open in App" i],
+  button[aria-label="Open in App" i],
+  a[aria-label="Get App" i],
+  button[aria-label="Get App" i],
+  a[aria-label="Use App" i],
+  button[aria-label="Use App" i],
   [data-testid="install-app-button"],
   [data-testid="download-app-button"],
+  [data-testid="open-app-button"],
+  [data-testid="open-in-app-button"],
+  [data-testid="web-player-download-button"],
+  [data-testid="mobile-web-open-app"],
   [data-testid="home-banner"],
   [data-testid="premium-upsell"],
   [data-testid="upsell-banner"],
@@ -83,6 +99,19 @@ export const BASE_CSS = `
   [data-testid="mobile-upsell"],
   a[href^="/download"],
   a[href*="spotify.com/download"],
+  a[href^="spotify:"],
+  a[href*="spotify.app.link"],
+  a[href*="spotify.link"],
+  a[href*="play.google.com/store"],
+  a[href*="apps.apple.com"],
+  [data-testid="footer-div"],
+  [data-testid="footer"],
+  [data-testid="footer-section"],
+  nav[aria-label="Footer" i],
+  nav[aria-label="Company" i],
+  nav[aria-label="Communities" i],
+  nav[aria-label="Useful links" i],
+  footer:not([data-testid="now-playing-bar"]):not(.mini-player):not(.spotibai-fs-bottom),
   [data-testid="leaderboard-ad-slot"],
   [data-testid="ad-slot-container"],
   [data-testid="hpto-parent-container"],
@@ -91,9 +120,13 @@ export const BASE_CSS = `
   [data-testid="signup-button"],
   [data-testid="signup-link"],
   [data-testid="sign-up-link"],
+  [data-testid="signup-banner"],
+  [data-testid="unauth-banner"],
+  [data-testid="login-signup-banner"],
   #sign-up-link,
   a[href*="/signup"],
   a[href*="spotify.com/signup"],
+  a[href*="/get-started"],
   div[aria-label="Advertisement"],
   a[data-context-item-type="ad"],
   #leaderboard-ad-element,

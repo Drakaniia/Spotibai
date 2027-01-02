@@ -4,8 +4,29 @@ const HIDDEN_DOWNLOAD_LABELS = new Set([
   "download spotify",
   "download the free app",
   "get the app",
+  "get app",
+  "get the free app",
+  "open app",
+  "open in app",
   "open in desktop app",
+  "use app",
+  "use the app",
+  "continue in app",
+  "listen in app",
+  "switch to app",
 ]);
+
+const SIGNUP_LABELS = new Set([
+  "sign up",
+  "sign up free",
+  "sign up for free",
+  "get spotify free",
+  "create account",
+  "join for free",
+]);
+
+const SPOTIBAI_UI_GUARD =
+  "#spotibai-downloads-host, #spotibai-update-host, #spotibai-navigation, #spotibai-library-host, #spotibai-fullscreen-host, #spotibai-profile-tooltip";
 
 const CORE_PROFILE_MENU_LABELS = new Set([
   "profile",
@@ -31,21 +52,47 @@ const hideEl = (target: HTMLElement) => {
 
 const isSpotifyDownloadEl = (el: Element): boolean => {
   if (
-    el.closest("#spotibai-downloads-host") ||
-    el.closest("#spotibai-update-host") ||
+    el.closest(SPOTIBAI_UI_GUARD) ||
     el.hasAttribute("data-spotibai-context-dl") ||
     el.hasAttribute("data-spotibai-downloads-item") ||
-    el.hasAttribute("data-spotibai-update-item")
+    el.hasAttribute("data-spotibai-update-item") ||
+    el.hasAttribute("data-spotibai-playlist-dl")
   ) {
     return false;
   }
   const href = el.getAttribute("href") || "";
   const aria = el.getAttribute("aria-label") || "";
+  const testId = (el.getAttribute("data-testid") || "").toLowerCase();
   return (
     /^\/download(?:[/?#]|$)/i.test(href) ||
     /spotify\.com\/download/i.test(href) ||
+    /^spotify:/i.test(href) ||
+    /spotify\.(?:app\.)?link/i.test(href) ||
+    /play\.google\.com\/store|apps\.apple\.com/i.test(href) ||
+    testId.includes("open-app") ||
+    testId.includes("open-in-app") ||
+    testId.includes("get-app") ||
+    testId.includes("install-app") ||
+    testId.includes("download-app") ||
     HIDDEN_DOWNLOAD_LABELS.has(normalizeLabel(aria)) ||
     HIDDEN_DOWNLOAD_LABELS.has(normalizeLabel(el.textContent || ""))
+  );
+};
+
+const isSignupEl = (el: Element): boolean => {
+  if (el.closest(SPOTIBAI_UI_GUARD)) return false;
+  const label = normalizeLabel(el.textContent || "");
+  const aria = normalizeLabel(el.getAttribute("aria-label") || "");
+  const href = el.getAttribute("href") || "";
+  const testId = (el.getAttribute("data-testid") || "").toLowerCase();
+  return (
+    SIGNUP_LABELS.has(label) ||
+    SIGNUP_LABELS.has(aria) ||
+    testId === "signup-button" ||
+    testId === "signup-link" ||
+    testId === "sign-up-link" ||
+    /\/signup(?:[/?#]|$)/i.test(href) ||
+    /\/get-started(?:[/?#]|$)/i.test(href)
   );
 };
 
@@ -238,6 +285,62 @@ function hideSettingsPlaybackUpsell(): void {
   }
 }
 
+function hideMobileWebFooterAndBanners(): void {
+  for (const footer of document.querySelectorAll<HTMLElement>("footer")) {
+    if (
+      footer.dataset.spotibaiHidden === "1" ||
+      footer.closest(SPOTIBAI_UI_GUARD) ||
+      footer.matches(
+        '[data-testid="now-playing-bar"], .mini-player, .spotibai-fs-bottom',
+      )
+    ) {
+      continue;
+    }
+    hideEl(footer);
+  }
+
+  for (const el of document.querySelectorAll<HTMLElement>(
+    'section, nav, div[role="contentinfo"], div',
+  )) {
+    if (
+      el.dataset.spotibaiHidden === "1" ||
+      el.closest('[data-spotibai-hidden="1"]') ||
+      el.closest(SPOTIBAI_UI_GUARD) ||
+      el.matches("main, #main, #main-view, body, html")
+    ) {
+      continue;
+    }
+    const text = normalizeLabel(el.textContent || "");
+    if (text.length < 30 || text.length > 900) continue;
+
+    const isLegalFooter =
+      /©\s*\d{4}\s*spotify/.test(text) &&
+      text.includes("legal") &&
+      text.includes("privacy");
+    const isSignupPromo =
+      (text.includes("preview of spotify") &&
+        text.includes("sign up to get unlimited")) ||
+      (text.includes("sign up free") &&
+        text.includes("unlimited songs and podcasts"));
+
+    if (!isLegalFooter && !isSignupPromo) continue;
+    const hasMatchingChild = Array.from(el.children).some((child) => {
+      const ct = normalizeLabel(child.textContent || "");
+      return (
+        (isLegalFooter &&
+          /©\s*\d{4}\s*spotify/.test(ct) &&
+          ct.includes("legal") &&
+          ct.includes("privacy")) ||
+        (isSignupPromo &&
+          ct.includes("sign up") &&
+          (ct.includes("preview of spotify") || ct.includes("unlimited songs")))
+      );
+    });
+    if (hasMatchingChild) continue;
+    hideEl(el);
+  }
+}
+
 function hideMobileWebUpsells(): void {
   for (const el of document.querySelectorAll<HTMLElement>(
     '[role="dialog"], [role="alertdialog"], [role="tooltip"], [data-tippy-root], div',
@@ -282,6 +385,7 @@ function hideMobileWebUpsells(): void {
   }
 
   for (const menu of document.querySelectorAll<HTMLElement>('[role="menu"]')) {
+    if (menu.id === "spotibai-profile-tooltip") continue;
     if (!isProfileMenuRoot(menu)) continue;
     for (const item of menu.querySelectorAll<HTMLElement>(
       '[role="menuitem"], a, button',
@@ -352,21 +456,10 @@ function cleanupSpotifyUi(): void {
     'a, button, [role="button"], [role="menuitem"]',
   )) {
     if (el.dataset.spotibaiHidden === "1") continue;
-    if (
-      el.closest("#spotibai-downloads-host") ||
-      el.closest("#spotibai-update-host")
-    ) {
+    if (el.closest(SPOTIBAI_UI_GUARD)) {
       continue;
     }
-    const label = normalizeLabel(el.textContent || "");
-    const aria = normalizeLabel(el.getAttribute("aria-label") || "");
-    const isSignup =
-      label === "sign up" ||
-      label === "sign up free" ||
-      aria === "sign up" ||
-      aria === "sign up free" ||
-      el.getAttribute("data-testid") === "signup-button";
-    if (isSpotifyDownloadEl(el) || isSignup) {
+    if (isSpotifyDownloadEl(el) || isSignupEl(el)) {
       hideEl(el.closest<HTMLElement>('[role="menu"] li') ?? el);
     }
   }
@@ -374,6 +467,7 @@ function cleanupSpotifyUi(): void {
   hideYourUpdates();
   hideSettingsPlaybackUpsell();
   hideMobileWebUpsells();
+  hideMobileWebFooterAndBanners();
 }
 
 export function installSpotifyUiCleanup(): void {

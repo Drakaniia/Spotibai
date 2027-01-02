@@ -343,8 +343,8 @@ class MainActivity : TauriActivity() {
     webView.settings.apply {
       useWideViewPort = true
       loadWithOverviewMode = true
-      setSupportZoom(true)
-      builtInZoomControls = true
+      setSupportZoom(false)
+      builtInZoomControls = false
       displayZoomControls = false
       setSupportMultipleWindows(true)
       javaScriptCanOpenWindowsAutomatically = true
@@ -600,8 +600,8 @@ class MainActivity : TauriActivity() {
           databaseEnabled = true
           useWideViewPort = true
           loadWithOverviewMode = true
-          setSupportZoom(true)
-          builtInZoomControls = true
+          setSupportZoom(false)
+          builtInZoomControls = false
           displayZoomControls = false
           setSupportMultipleWindows(true)
           javaScriptCanOpenWindowsAutomatically = true
@@ -757,8 +757,8 @@ class MainActivity : TauriActivity() {
         databaseEnabled = true
         useWideViewPort = true
         loadWithOverviewMode = true
-        setSupportZoom(true)
-        builtInZoomControls = true
+        setSupportZoom(false)
+        builtInZoomControls = false
         displayZoomControls = false
         setSupportMultipleWindows(false)
         javaScriptCanOpenWindowsAutomatically = false

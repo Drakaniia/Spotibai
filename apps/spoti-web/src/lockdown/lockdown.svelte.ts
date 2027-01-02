@@ -93,6 +93,44 @@ if (
     disablePictureInPicture();
   }
 
+  // Lock viewport scaling and block pinch-zoom gestures on touch webviews.
+  const lockViewportZoom = () => {
+    let meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+    const content =
+      "width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover";
+    if (!meta) {
+      if (!document.head) return;
+      meta = document.createElement("meta");
+      meta.name = "viewport";
+      document.head.appendChild(meta);
+    }
+    if (meta.getAttribute("content") !== content) {
+      meta.setAttribute("content", content);
+    }
+  };
+  lockViewportZoom();
+  document.addEventListener("DOMContentLoaded", lockViewportZoom, {
+    once: true,
+  });
+  window.addEventListener(
+    "touchstart",
+    (e) => {
+      if (e.touches.length > 1) e.preventDefault();
+    },
+    { capture: true, passive: false },
+  );
+  window.addEventListener(
+    "touchmove",
+    (e) => {
+      if (e.touches.length > 1) e.preventDefault();
+    },
+    { capture: true, passive: false },
+  );
+  window.addEventListener("gesturestart", (e) => e.preventDefault(), {
+    capture: true,
+    passive: false,
+  });
+
   window.__spotibaiInjectCss = (css: string) =>
     injectStyle("spotibai-cosmetic-css", css);
 
