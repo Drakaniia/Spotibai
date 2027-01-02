@@ -1,3 +1,28 @@
+import {
+  canTriggerReload,
+  decideWatchdogAction,
+  parseAdBreakMeta,
+  pruneReloadTimestamps,
+  readRecoveryStorage,
+  reloadThresholdFor,
+  writeRecoveryStorage,
+  type AdBreakMeta,
+} from "./adWatchdog";
+
+export {
+  canTriggerReload,
+  decideWatchdogAction,
+  DEFAULT_AD_RELOAD_MS,
+  LAST_AD_RELOAD_MS,
+  parseAdBreakMeta,
+  pruneReloadTimestamps,
+  reloadThresholdFor,
+  type AdBreakMeta,
+  type RecoveryStorageState,
+  type WatchdogAction,
+  type WatchdogDecisionInput,
+} from "./adWatchdog";
+
 // Neutralize and auto-skip Spotify audio/video ads immediately without stalling at 0:00.
 const NOOP_MP3_DATA_URI =
   "data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU2LjQwLjEwMQAAAAAAAAAAAAAA//tUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASW5mbwAAAA8AAAAGAAADAABgYGBgYGBgYGBgYGBgYGBggICAgICAgICAgICAgICAgICgoKCgoKCgoKCgoKCgoKCgwMDAwMDAwMDAwMDAwMDAwMDg4ODg4ODg4ODg4ODg4ODg4P////////////////////8AAAAATGF2YzU2LjYwAAAAAAAAAAAAAAAAJAAAAAAAAAAAAwDNZKlY//sUZAAP8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAETEFNRTMuOTkuNVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//sUZB4P8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//sUZDwP8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//sUZFoP8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//sUZHgP8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//sUZJYP8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV";
@@ -7,158 +32,17 @@ const STORAGE_RESOLVE_AD_RE =
 const AD_AUDIO_URL_RE =
   /https:\/\/[a-zA-Z0-9-]+\.?(?:spotifycdn\.com|scdn\.co)\/audio\/[0-9a-f]{40}(?:\?[^\s"\\]*)?/g;
 
-const RECOVERY_STORAGE_KEY = "__spotibai_ad_recover";
-const RELOAD_WINDOW_MS = 60_000;
-const MAX_RELOADS_PER_WINDOW = 2;
 const RESUME_MAX_AGE_MS = 30_000;
 const RESUME_POLL_MS = 250;
 const RESUME_TIMEOUT_MS = 12_000;
-
-export const LAST_AD_RELOAD_MS = 2_500;
-export const DEFAULT_AD_RELOAD_MS = 6_000;
-
-export interface AdBreakMeta {
-  index: number;
-  total: number;
-  isLastAd: boolean;
-  remainingSec: number | null;
-}
-
-export interface RecoveryStorageState {
-  pendingResume: boolean;
-  reloadTimestamps: number[];
-}
-
-export function parseAdBreakMeta(text: string): AdBreakMeta | null {
-  if (!text) return null;
-  const ofMatch = text.match(/Advertisement\s*[•·|-]\s*(\d+)\s+of\s+(\d+)/i);
-  const remMatch = text.match(/\b(\d+)\s*s\s+left\b/i);
-  const remainingSec = remMatch ? Number.parseInt(remMatch[1]!, 10) : null;
-  if (!ofMatch) {
-    return remainingSec !== null
-      ? { index: 0, total: 0, isLastAd: false, remainingSec }
-      : null;
-  }
-  const index = Number.parseInt(ofMatch[1]!, 10);
-  const total = Number.parseInt(ofMatch[2]!, 10);
-  return {
-    index,
-    total,
-    isLastAd: total > 0 && index >= total,
-    remainingSec,
-  };
-}
-
-export function pruneReloadTimestamps(
-  timestamps: number[],
-  now: number,
-  windowMs = RELOAD_WINDOW_MS,
-): number[] {
-  return timestamps.filter(
-    (ts) => Number.isFinite(ts) && ts <= now && now - ts < windowMs,
-  );
-}
-
-export function canTriggerReload(
-  timestamps: number[],
-  now: number,
-  online = true,
-): boolean {
-  if (!online) return false;
-  return pruneReloadTimestamps(timestamps, now).length < MAX_RELOADS_PER_WINDOW;
-}
-
-export function reloadThresholdFor(meta: AdBreakMeta | null): number {
-  return meta?.isLastAd ? LAST_AD_RELOAD_MS : DEFAULT_AD_RELOAD_MS;
-}
-
-export interface WatchdogDecisionInput {
-  stuckMs: number;
-  meta: AdBreakMeta | null;
-  playButtonPaused: boolean;
-  playAttempts: number;
-  msSinceLastPlay: number;
-  endedAttempts: number;
-  msSinceLastEnded: number;
-  swappedForCurrentAd: boolean;
-  hasStalledNonNoopMedia: boolean;
-  canReload: boolean;
-}
-
-export type WatchdogAction =
-  | "none"
-  | "swap-noop"
-  | "click-play"
-  | "dispatch-ended"
-  | "reload";
-
-export function decideWatchdogAction(
-  input: WatchdogDecisionInput,
-): WatchdogAction {
-  const threshold = reloadThresholdFor(input.meta);
-  if (
-    input.stuckMs >= threshold &&
-    input.canReload &&
-    (input.playAttempts > 0 ||
-      input.endedAttempts > 0 ||
-      input.playButtonPaused ||
-      input.stuckMs >= threshold + 500)
-  ) {
-    return "reload";
-  }
-  if (
-    input.stuckMs >= 700 &&
-    !input.swappedForCurrentAd &&
-    input.hasStalledNonNoopMedia
-  ) {
-    return "swap-noop";
-  }
-  if (
-    input.stuckMs >= 800 &&
-    input.playButtonPaused &&
-    input.playAttempts < 2 &&
-    input.msSinceLastPlay >= 900
-  ) {
-    return "click-play";
-  }
-  if (
-    input.stuckMs >= 1_400 &&
-    input.endedAttempts < 2 &&
-    input.msSinceLastEnded >= 800
-  ) {
-    return "dispatch-ended";
-  }
-  return "none";
-}
-
-function readRecoveryStorage(): RecoveryStorageState {
-  try {
-    const raw = window.sessionStorage.getItem(RECOVERY_STORAGE_KEY);
-    if (!raw) return { pendingResume: false, reloadTimestamps: [] };
-    const parsed = JSON.parse(raw) as Partial<RecoveryStorageState>;
-    const reloadTimestamps = Array.isArray(parsed.reloadTimestamps)
-      ? parsed.reloadTimestamps.filter((n): n is number => typeof n === "number")
-      : [];
-    return {
-      pendingResume: Boolean(parsed.pendingResume),
-      reloadTimestamps,
-    };
-  } catch {
-    return { pendingResume: false, reloadTimestamps: [] };
-  }
-}
-
-function writeRecoveryStorage(state: RecoveryStorageState): void {
-  try {
-    window.sessionStorage.setItem(RECOVERY_STORAGE_KEY, JSON.stringify(state));
-  } catch {}
-}
 
 function isPlayButtonPaused(btn: HTMLButtonElement | null): boolean {
   if (!btn || btn.disabled) return false;
   const label = (btn.getAttribute("aria-label") || "").trim().toLowerCase();
   if (!label) return false;
-  return label === "play" || (label.includes("play") && !label.includes("pause"));
+  return (
+    label === "play" || (label.includes("play") && !label.includes("pause"))
+  );
 }
 
 function isPlayButtonPlaying(btn: HTMLButtonElement | null): boolean {
@@ -173,7 +57,9 @@ function isNoopUri(src: string): boolean {
 
 function isDrmElement(el: HTMLMediaElement): boolean {
   try {
-    return Boolean((el as HTMLMediaElement & { mediaKeys?: unknown }).mediaKeys);
+    return Boolean(
+      (el as HTMLMediaElement & { mediaKeys?: unknown }).mediaKeys,
+    );
   } catch {
     return false;
   }
@@ -188,9 +74,7 @@ export function installAdSkipper(): void {
   const onResolved: ProxyHandler<(...args: unknown[]) => unknown> = {
     apply(target, thisArg, args) {
       try {
-        const item = args[0] as
-          | { _uri?: unknown; _url?: unknown }
-          | undefined;
+        const item = args[0] as { _uri?: unknown; _url?: unknown } | undefined;
         if (
           item &&
           typeof item._uri === "string" &&
@@ -270,12 +154,10 @@ export function installAdSkipper(): void {
   const adModifiedElements = new WeakSet<HTMLMediaElement>();
   let hasModifiedMedia = false;
 
-  const readAdAsideText = (): string => {
-    const aside = document.querySelector(
+  const readAdAsideText = (): string =>
+    document.querySelector(
       'aside[aria-label="Now playing view"], aside, #Desktop_PanelContainer_Id',
-    );
-    return aside?.textContent || "";
-  };
+    )?.textContent || "";
 
   const isAdBreakActive = (): boolean => {
     if (
@@ -303,14 +185,11 @@ export function installAdSkipper(): void {
       return true;
     }
     const text = readAdAsideText();
-    if (
+    return Boolean(
       text &&
       (text.includes("Your music will continue after the break") ||
-        /Advertisement\s*[•·|-]\s*\d+\s+of\s+\d+/i.test(text))
-    ) {
-      return true;
-    }
-    return false;
+        /Advertisement\s*[•·|-]\s*\d+\s+of\s+\d+/i.test(text)),
+    );
   };
 
   const isAdMedia = (el: HTMLMediaElement, adActive: boolean): boolean => {
@@ -362,7 +241,6 @@ export function installAdSkipper(): void {
           adModifiedElements.add(el);
           hasModifiedMedia = true;
         }
-        // Only jump currentTime on real long ads once playable; let 0.15s noop MP3 finish naturally (~9ms at 16x).
         const canSeek =
           el.duration > 0.5 &&
           el.readyState >= 2 &&
@@ -374,7 +252,6 @@ export function installAdSkipper(): void {
           el.currentTime = el.duration;
         }
       }
-      // Never call play() inside loadedmetadata/durationchange/pause-at-end, which can abort Spotify's own transition.
       const nearEnd =
         Number.isFinite(el.duration) &&
         el.duration > 0 &&
@@ -487,11 +364,11 @@ export function installAdSkipper(): void {
 
     const timer = window.setInterval(() => {
       const tickNow = Date.now();
-      if (tickNow - startedAt > RESUME_TIMEOUT_MS || clicks >= 4) {
-        cleanup();
-        return;
-      }
-      if (isAdBreakActive()) {
+      if (
+        tickNow - startedAt > RESUME_TIMEOUT_MS ||
+        clicks >= 4 ||
+        isAdBreakActive()
+      ) {
         cleanup();
         return;
       }
@@ -520,8 +397,7 @@ export function installAdSkipper(): void {
 
   resumeAfterAdRecovery();
 
-  // 5. Watchdog: track per-ad progress so multi-ad transitions reset timers cleanly,
-  //    run bounded soft recovery, and trigger silent reload+resume if Spotify deadlocks.
+  // 5. Watchdog: track per-ad progress so multi-ad transitions reset timers cleanly.
   let lastFingerprint = "";
   let adStuckSince = 0;
   let playAttempts = 0;
@@ -566,17 +442,13 @@ export function installAdSkipper(): void {
   window.setInterval(() => {
     if (reloadingNow) return;
 
-    const adActive = isAdBreakActive();
-    if (!adActive) {
+    if (!isAdBreakActive()) {
       if (adStuckSince !== 0) resetAdWatchdog();
       if (hasModifiedMedia) {
         let stillModified = false;
         for (const el of mediaElements) {
-          if (!isAdMedia(el, false)) {
-            restoreIfMusic(el);
-          } else if (adModifiedElements.has(el)) {
-            stillModified = true;
-          }
+          if (!isAdMedia(el, false)) restoreIfMusic(el);
+          else if (adModifiedElements.has(el)) stillModified = true;
         }
         hasModifiedMedia = stillModified;
       }
@@ -622,7 +494,6 @@ export function installAdSkipper(): void {
     const playPauseBtn = document.querySelector<HTMLButtonElement>(
       'button[data-testid="control-button-playpause"]',
     );
-    const playButtonPaused = isPlayButtonPaused(playPauseBtn);
     const saved = readRecoveryStorage();
     const canReload = canTriggerReload(
       saved.reloadTimestamps,
@@ -633,7 +504,7 @@ export function installAdSkipper(): void {
     const action = decideWatchdogAction({
       stuckMs,
       meta,
-      playButtonPaused,
+      playButtonPaused: isPlayButtonPaused(playPauseBtn),
       playAttempts,
       msSinceLastPlay: lastPlayClickAt ? now - lastPlayClickAt : Infinity,
       endedAttempts,
@@ -699,7 +570,10 @@ export function installAdSkipper(): void {
       });
       console.debug(
         "[spotibai:adSkipper] ad break deadlocked; reloading to resume queue",
-        { meta, stuckMs },
+        {
+          meta,
+          stuckMs,
+        },
       );
       window.location.reload();
     } else if (
@@ -710,7 +584,10 @@ export function installAdSkipper(): void {
       loopGuardLogged = true;
       console.debug(
         "[spotibai:adSkipper] ad deadlock reload skipped by loop guard",
-        { meta, stuckMs },
+        {
+          meta,
+          stuckMs,
+        },
       );
     }
   }, 350);

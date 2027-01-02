@@ -12,11 +12,20 @@ declare global {
     lyricsCache: Map<string, unknown>;
   }
 
+  interface SpotibaiMediaSessionBridge {
+    positionSec: number;
+    durationSec: number;
+    playbackRate: number;
+    updatedAtMs: number;
+    handlers: Partial<Record<MediaSessionAction, MediaSessionActionHandler>>;
+  }
+
   interface Window {
     __spotibaiLockdown?: boolean;
     __spotibaiDesktopChrome?: boolean;
     __spotibaiDownloads?: boolean;
     __spotibaiSpotifySession?: SpotibaiSpotifySession;
+    __spotibaiMediaSession?: SpotibaiMediaSessionBridge;
     __spotibaiInjectCss?: (css: string) => void;
     __spotibaiSetMaximized?: (maximized: boolean) => void;
     __spotibaiHandleBack?: () => boolean;
